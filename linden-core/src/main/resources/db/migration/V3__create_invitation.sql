@@ -7,7 +7,7 @@ CREATE TABLE invitation
     invited_by           uuid        NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
     token_hash           bytea       NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
     created_at           timestamptz NOT NULL DEFAULT now(),
-    expires_at           timestamptz NOT NULL,
+    expires_at           timestamptz NOT NULL DEFAULT (now() + interval '72 hours'),
     used_at              timestamptz,
     cancelled_at         timestamptz,
     account_requested_at timestamptz,
