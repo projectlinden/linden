@@ -35,4 +35,20 @@ public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
     @Query(nativeQuery = true, value = "UPDATE invitation SET cancelled_at = now() "
             + "WHERE id = :invitationId AND circle_id = :circleId AND" + OPEN)
     int cancelIfOpen(@Param("circleId") UUID circleId, @Param("invitationId") UUID invitationId);
+
+    /**
+     * Cancels every open invitation of the circle – after a member was removed (SEC-002, the "spare link" gap).
+     */
+    @Modifying
+    @Query(nativeQuery = true,
+            value = "UPDATE invitation SET cancelled_at = now() WHERE circle_id = :circleId AND" + OPEN)
+    int cancelAllOpen(@Param("circleId") UUID circleId);
+
+    /**
+     * Cancels one inviter's open invitations in the circle – after a change of owner.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "UPDATE invitation SET cancelled_at = now() "
+            + "WHERE circle_id = :circleId AND invited_by = :invitedBy AND" + OPEN)
+    int cancelAllOpenBy(@Param("circleId") UUID circleId, @Param("invitedBy") UUID invitedBy);
 }

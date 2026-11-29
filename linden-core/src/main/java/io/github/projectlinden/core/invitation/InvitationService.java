@@ -1,9 +1,9 @@
 package io.github.projectlinden.core.invitation;
 
-import io.github.projectlinden.core.circle.CircleService;
-import io.github.projectlinden.core.circle.NotAMemberException;
-import io.github.projectlinden.core.circle.NotCircleOwnerException;
+import io.github.projectlinden.core.circle.*;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -69,5 +69,25 @@ public class InvitationService {
         if (invitationRepository.cancelIfOpen(circleId, invitationId) == 0) {
             throw new InvitationNotFoundException();
         }
+    }
+
+    /**
+     * A removed member must not come back through a "spare link": all open invitations of the circle are cancelled
+     * (SEC-002). Runs inside the removal's transaction.
+     */
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void onMemberRemoved(MemberRemovedEvent event) {
+        invitationRepository.cancelAllOpen(event.circleId());
+    }
+
+    /**
+     * A person who is no longer the owner must not keep live links: their open invitations are cancelled (SEC-002).
+     * Runs inside the transaction that changed the owner.
+     */
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void onOwnerChanged(OwnerChangedEvent event) {
+        invitationRepository.cancelAllOpenBy(event.circleId(), event.previousOwnerId());
     }
 }

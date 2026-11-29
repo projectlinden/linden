@@ -11,10 +11,18 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -31,6 +39,7 @@ class InvitationServiceIT {
     private static final UUID MEMBER_ID = UUID.fromString("6c8e0a2b-4d6f-4a1c-8e3b-5d7f9a1c3e5b");
     private static final UUID STRANGER_ID = UUID.fromString("9e1b3d5f-7a2c-4b4d-a6e8-0c2e4a6c8e0f");
     private static final byte[] PAYLOAD = {0, 70, 97, 109};
+    private static final int RACE_ROUNDS = 20;
 
     @Autowired
     private InvitationService invitationService;
@@ -54,9 +63,11 @@ class InvitationServiceIT {
 
     @BeforeEach
     void ownerHasACircleWithOneMoreMember() {
-        appUserRepository.insertIfAbsent(OWNER_ID);
-        appUserRepository.insertIfAbsent(MEMBER_ID);
-        appUserRepository.insertIfAbsent(STRANGER_ID);
+        // JdbcTemplate, not insertIfAbsent: the race test runs without a transaction,
+        // and a @Modifying query refuses to run outside one
+        for (UUID userId : List.of(OWNER_ID, MEMBER_ID, STRANGER_ID)) {
+            jdbcTemplate.update("INSERT INTO app_user (id) VALUES (?) ON CONFLICT DO NOTHING", userId);
+        }
         circleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
         circleMemberRepository.save(new CircleMember(circleId, MEMBER_ID, CircleRole.MEMBER));
     }
@@ -168,5 +179,116 @@ class InvitationServiceIT {
         assertThat(invitationService.findOpenInvitations(circleId, OWNER_ID))
                 .extracting(Invitation::getId)
                 .containsExactly(created.id());
+    }
+
+    @Test
+    @DisplayName("removing a member cancels every open invitation of the circle – other circles' stay open")
+    void removeMember_cancelsAllOpenInvitationsOfTheCircle_only() {
+        // given
+        invitationService.createInvitation(circleId, OWNER_ID);
+        invitationService.createInvitation(circleId, OWNER_ID);
+        UUID otherCircleId = circleService.createCircle(STRANGER_ID, PAYLOAD).getId();
+        NewInvitation otherCircles = invitationService.createInvitation(otherCircleId, STRANGER_ID);
+
+        // when
+        circleService.removeMember(circleId, OWNER_ID, MEMBER_ID);
+
+        // then
+        assertThat(invitationService.findOpenInvitations(circleId, OWNER_ID)).isEmpty();
+        assertThat(invitationService.findOpenInvitations(otherCircleId, STRANGER_ID))
+                .extracting(Invitation::getId)
+                .containsExactly(otherCircles.id());
+    }
+
+    @Test
+    @DisplayName("a refused removal cancels nothing")
+    void removeMember_refused_leavesTheInvitationsOpen() {
+        // given
+        NewInvitation created = invitationService.createInvitation(circleId, OWNER_ID);
+
+        // when – a member who is not the owner tries to remove the owner
+        assertThatExceptionOfType(NotCircleOwnerException.class)
+                .isThrownBy(() -> circleService.removeMember(circleId, MEMBER_ID, OWNER_ID));
+
+        // then
+        assertThat(invitationService.findOpenInvitations(circleId, OWNER_ID))
+                .extracting(Invitation::getId)
+                .containsExactly(created.id());
+    }
+
+    @Test
+    @DisplayName("the owner leaves → their open invitations are cancelled; the new owner can invite again")
+    void leaveCircle_byTheOwner_cancelsTheOldOwnersInvitations() {
+        // given
+        invitationService.createInvitation(circleId, OWNER_ID);
+
+        // when – the member is the longest-standing other member and becomes owner
+        circleService.leaveCircle(circleId, OWNER_ID);
+        NewInvitation fresh = invitationService.createInvitation(circleId, MEMBER_ID);
+
+        // then
+        assertThat(invitationService.findOpenInvitations(circleId, MEMBER_ID))
+                .extracting(Invitation::getId)
+                .containsExactly(fresh.id());
+    }
+
+    @Test
+    @DisplayName("a member who is not the owner leaves → the owner's invitations stay open")
+    void leaveCircle_byAMember_leavesTheOwnersInvitationsOpen() {
+        // given
+        NewInvitation created = invitationService.createInvitation(circleId, OWNER_ID);
+
+        // when
+        circleService.leaveCircle(circleId, MEMBER_ID);
+
+        // then
+        assertThat(invitationService.findOpenInvitations(circleId, OWNER_ID))
+                .extracting(Invitation::getId)
+                .containsExactly(created.id());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
+    @DisplayName("the owner creates an invitation while leaving → no open invitation of the old owner survives")
+    void createInvitation_whileTheOwnerLeaves_leavesNoOpenInvitation() throws Exception {
+        List<UUID> circleIds = new ArrayList<>(List.of(circleId));   // @BeforeEach committed its circle too
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            for (int round = 1; round <= RACE_ROUNDS; round++) {
+                // given – a fresh circle with the owner and one member
+                UUID raceCircleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+                circleIds.add(raceCircleId);
+                circleMemberRepository.save(new CircleMember(raceCircleId, MEMBER_ID, CircleRole.MEMBER));
+                CountDownLatch startTogether = new CountDownLatch(1);
+                Future<?> ownerInvites = threads.submit(() -> {
+                    startTogether.await();
+                    try {
+                        invitationService.createInvitation(raceCircleId, OWNER_ID);
+                    } catch (NotAMemberException alreadyLeft) {
+                        // the leave came first – refusing is a correct outcome
+                    }
+                    return null;
+                });
+                Future<?> ownerLeaves = threads.submit(() -> {
+                    startTogether.await();
+                    circleService.leaveCircle(raceCircleId, OWNER_ID);
+                    return null;
+                });
+
+                // when
+                startTogether.countDown();
+                ownerInvites.get();   // rethrows any other error from the thread
+                ownerLeaves.get();
+
+                // then – either created first and cancelled by the leave, or refused
+                Integer open = jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM invitation WHERE circle_id = ? AND" + InvitationRepository.OPEN,
+                        Integer.class, raceCircleId);
+                assertThat(open).as("open invitations after round %d", round).isZero();
+            }
+        } finally {
+            // this test commits – clean up, so the other tests start from an empty database
+            circleIds.forEach(id -> jdbcTemplate.update("DELETE FROM circle WHERE id = ?", id));
+            jdbcTemplate.update("DELETE FROM app_user WHERE id IN (?, ?, ?)", OWNER_ID, MEMBER_ID, STRANGER_ID);
+        }
     }
 }

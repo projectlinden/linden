@@ -1,6 +1,7 @@
 package io.github.projectlinden.core.circle;
 
 import io.github.projectlinden.core.user.AppUserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,12 +18,15 @@ public class CircleService {
     private final CircleRepository circleRepository;
     private final CircleMemberRepository circleMemberRepository;
     private final AppUserRepository appUserRepository;
+    private final ApplicationEventPublisher events;
+
 
     public CircleService(CircleRepository circleRepository, CircleMemberRepository circleMemberRepository,
-                         AppUserRepository appUserRepository) {
+                         AppUserRepository appUserRepository, ApplicationEventPublisher events) {
         this.circleRepository = circleRepository;
         this.circleMemberRepository = circleMemberRepository;
         this.appUserRepository = appUserRepository;
+        this.events = events;
     }
 
     /**
@@ -109,7 +113,9 @@ public class CircleService {
         List<CircleMember> others = circleMemberRepository.findOtherMembersLongestStandingFirst(circleId, userId);
 
         if (membership.getRole() == CircleRole.OWNER && !others.isEmpty()) {
-            others.getFirst().becomeOwner();   // a circle always has an owner
+            CircleMember newOwner = others.getFirst();
+            newOwner.becomeOwner();   // a circle always has an owner
+            events.publishEvent(new OwnerChangedEvent(circleId, userId, newOwner.getId().userId()));
         }
         circleMemberRepository.delete(membership);
         if (others.isEmpty()) {
@@ -138,6 +144,7 @@ public class CircleService {
         CircleMember member = circleMemberRepository.findById(new CircleMemberId(circleId, memberId))
                 .orElseThrow(() -> new MemberNotFoundException(circleId, memberId));
         circleMemberRepository.delete(member);
+        events.publishEvent(new MemberRemovedEvent(circleId, memberId));
     }
 
     /**
