@@ -19,8 +19,7 @@ public class CircleService {
     private final CircleMemberRepository circleMemberRepository;
     private final AppUserRepository appUserRepository;
     private final ApplicationEventPublisher events;
-
-
+    
     public CircleService(CircleRepository circleRepository, CircleMemberRepository circleMemberRepository,
                          AppUserRepository appUserRepository, ApplicationEventPublisher events) {
         this.circleRepository = circleRepository;

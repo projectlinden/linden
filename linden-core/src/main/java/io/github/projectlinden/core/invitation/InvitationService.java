@@ -1,6 +1,10 @@
 package io.github.projectlinden.core.invitation;
 
-import io.github.projectlinden.core.circle.*;
+import io.github.projectlinden.core.circle.CircleService;
+import io.github.projectlinden.core.circle.MemberRemovedEvent;
+import io.github.projectlinden.core.circle.NotAMemberException;
+import io.github.projectlinden.core.circle.NotCircleOwnerException;
+import io.github.projectlinden.core.circle.OwnerChangedEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
