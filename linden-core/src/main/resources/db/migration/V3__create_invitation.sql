@@ -2,14 +2,15 @@
 -- fingerprint is stored – never the secret itself, and never who used the link.
 CREATE TABLE invitation
 (
-    id           uuid PRIMARY KEY,
-    circle_id    uuid        NOT NULL REFERENCES circle (id) ON DELETE CASCADE,
-    invited_by   uuid        NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
-    token_hash   bytea       NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
-    created_at   timestamptz NOT NULL DEFAULT now(),
-    expires_at   timestamptz NOT NULL,
-    used_at      timestamptz,
-    cancelled_at timestamptz,
+    id                   uuid PRIMARY KEY,
+    circle_id            uuid        NOT NULL REFERENCES circle (id) ON DELETE CASCADE,
+    invited_by           uuid        NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    token_hash           bytea       NOT NULL UNIQUE CHECK (octet_length(token_hash) = 32),
+    created_at           timestamptz NOT NULL DEFAULT now(),
+    expires_at           timestamptz NOT NULL,
+    used_at              timestamptz,
+    cancelled_at         timestamptz,
+    account_requested_at timestamptz,
     CHECK (expires_at > created_at)
 );
 
