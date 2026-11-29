@@ -128,16 +128,16 @@ Set the auth **once on the collection**, so every request inherits it:
 1. Collection settings → **Auth** → mode **OAuth 2.0**.
 2. Fill in:
 
-   | Field              | Value                                                                 |
-            |--------------------|-----------------------------------------------------------------------|
-   | Grant type         | Authorization Code                                                    |
-   | Callback URL       | `http://localhost:5173/`                                              |
-   | Authorization URL  | `http://localhost:8180/realms/linden/protocol/openid-connect/auth`    |
-   | Access Token URL   | `http://localhost:8180/realms/linden/protocol/openid-connect/token`   |
-   | Client ID          | `linden-web`                                                          |
-   | Client Secret      | *(empty – `linden-web` is a public client)*                           |
-   | Scope              | `openid`                                                              |
-   | Use PKCE           | **on**                                                                |
+| Field             | Value                                                               |
+|-------------------|---------------------------------------------------------------------|
+| Grant type        | Authorization Code                                                  |
+| Callback URL      | `http://localhost:5173/`                                            |
+| Authorization URL | `http://localhost:8180/realms/linden/protocol/openid-connect/auth`  |
+| Access Token URL  | `http://localhost:8180/realms/linden/protocol/openid-connect/token` |
+| Client ID         | `linden-web`                                                        |
+| Client Secret     | *(empty – `linden-web` is a public client)*                         |
+| Scope             | `openid`                                                            |
+| Use PKCE          | **on**                                                              |
 
 3. Click **Get Access Token**. Bruno opens a login window – log in as your test user. Bruno catches the redirect to
    `localhost:5173` itself (nothing needs to run there) and stores the token.
