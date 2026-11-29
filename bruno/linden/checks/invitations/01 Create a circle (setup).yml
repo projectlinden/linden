@@ -1,0 +1,36 @@
+info:
+  name: Create a circle (setup) → 201
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles"
+  body:
+    type: json
+    data: |-
+      {
+        "payload": "AEZhbWlseQ=="
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // Remember the new circle for the next requests in this folder
+        if (res.getStatus() === 201) {
+          bru.setVar("circleId", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("create a circle → 201 – I am its owner", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

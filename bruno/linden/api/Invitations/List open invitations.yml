@@ -1,0 +1,25 @@
+info:
+  name: List open invitations
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{API_URL}}/circles/{{circleId}}/invitations"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Owner only – open invitations, oldest first, never with a token
+        test("200", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

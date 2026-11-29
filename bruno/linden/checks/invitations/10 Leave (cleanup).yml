@@ -1,0 +1,25 @@
+info:
+  name: Leave (cleanup) → 204
+  type: http
+  seq: 10
+
+http:
+  method: DELETE
+  url: "{{API_URL}}/circles/{{circleId}}/members/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // I am the only member – leaving deletes the circle, and its invitations go with it (cascade)
+        test("leave → 204", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
