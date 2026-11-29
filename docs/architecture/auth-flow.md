@@ -3,9 +3,8 @@
 How Linden uses **Keycloak** for login and **Postgres** for everything the app itself knows about
 users and their circles – and how the two are connected.
 
-> **Status:** Phase 2. The split (Keycloak = identity, Postgres = circles and membership) is decided in ADR-0002;
-> invitations in ADR-0009 and ADR-0010. Details marked **(proposal)** are not decided yet; parts marked
-> **(coming)** are decided but not built yet.
+> **Status:** design for Phase 2. The split (Keycloak = identity, Postgres = circles and membership)
+> is agreed and will be recorded as ADR-0002. Details marked **(proposal)** are not decided yet.
 
 ---
 
@@ -83,13 +82,10 @@ erDiagram
     INVITATION {
         uuid id PK
         uuid circle_id FK
-        uuid invited_by FK "the actual inviter"
-        bytes token_hash "SHA-256 only, never the token"
-        timestamp created_at
-        timestamp expires_at "created_at + 72 h"
-        timestamp used_at "never who used it"
-        timestamp cancelled_at
-        timestamp account_requested_at "one account per link"
+        uuid invited_by FK
+        string token_hash "never the token itself"
+        timestamp expires_at
+        timestamp used_at
     }
 ```
 
@@ -105,12 +101,7 @@ API only accepts tokens whose `sub` is a lowercase UUID (`UuidSubjectAuthenticat
 opaque `payload` (first byte = format version, `0` = the fake lock – readable until real encryption replaces it); the
 creator becomes `owner` in the same transaction, and a writing request creates the caller's `APP_USER` row if it is
 their first request. Roles are stored as fixed lowercase text (`owner`, `member`) with a database `CHECK`. Deleting a
-circle removes its memberships (`ON DELETE CASCADE`), never users.
-**`INVITATION` exists** (migration `V3__create_invitation.sql`): only the SHA-256 fingerprint of the link's token is
-stored, never the token and never who used it (membership records that). The database sets `created_at` and
-`expires_at` (`now() + 72 hours`); `used_at`, `cancelled_at` and `account_requested_at` change only through single SQL
-statements with the database's clock. Deleting a circle or the inviter removes their invitations (`ON DELETE
-CASCADE`). See [section 4](#4-joining-through-an-invitation-link-invite-only).
+circle removes its memberships (`ON DELETE CASCADE`), never users. `INVITATION` is still a **(proposal)** for Step 7.
 
 ---
 
@@ -196,99 +187,36 @@ after a leave or removal) follows with real encryption.
 
 ## 4. Joining through an invitation link (invite-only)
 
-Linden has no public sign-up. A person joins a circle only through a one-time invitation link (shown as *bifrost* in
-the app). Decided in ADR-0009 and ADR-0010; today **only the circle's owner invites**.
-
-### 4.1 The link
-
-- **`https://<domain>/bifrost#<token>`** – the token is 32 random bytes from `SecureRandom`, written as 43 URL-safe
-  characters (`InvitationToken`).
-- **The token sits after `#`.** Browsers never send that part to a server, so link-preview robots, mail scanners and
-  our own access logs only ever see `/bifrost`. The web app reads the token, sends it in a `POST` body (never in a URL)
-  and removes it from the address bar.
-- **Only its SHA-256 fingerprint is stored** (`token_hash`); invitations are looked up by the fingerprint. The token
-  is sent once – in the answer to *create* – and never listed, stored or logged.
-- **Single use, 72 hours, cancellable.** *Accept* uses it up; the owner can cancel it before. **Removing a member
-  cancels all open invitations of the circle** (a spare link can't let them back in); **a change of owner cancels the
-  old owner's** (a person who left keeps no live link).
-- **Every invalid link gets the same answer** – unknown, expired, used or cancelled: `404 invitation_not_found`, so
-  nobody learns which links exist.
-
-### 4.2 Creating, listing and cancelling
-
-| Request | Answer |
-|---|---|
-| `POST /api/v1/circles/{circleId}/invitations` | `201` `{ "id", "token", "expiresAt" }` – the only time the token is sent; never cached (`Cache-Control: no-store`) |
-| `GET /api/v1/circles/{circleId}/invitations` | `200` `{ "invitations": [ { "id", "createdAt", "expiresAt" } ] }` – open ones, oldest first, no token |
-| `DELETE /api/v1/circles/{circleId}/invitations/{invitationId}` | `204`; not open (or another circle's) → `404 invitation_not_found` |
-
-Not a member (or no such circle) → `404 circle_not_found`; a member who may not invite → `403 not_circle_owner`.
+Linden has no public sign-up. A new person can only get an account through an invitation link (shown as *bifrost* in the app) from a
+member. **(proposal)** – the exact mechanism is decided in ADR-0002. The flow below uses Keycloak's
+Admin API with a dedicated, least-privilege service account.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor M as Owner (Anna)
-    participant W as linden-web
-    participant A as linden-api
-    participant C as linden-core
-    participant P as Postgres (linden)
-
-    M->>W: invite someone to "Family"
-    W->>A: POST /api/v1/circles/{circleId}/invitations + JWT
-    A->>C: createInvitation(circleId, sub)
-    C->>P: lock the circle's row (SELECT … FOR UPDATE)
-    C->>P: may sub invite? (today: owner only)
-    C->>C: token = 32 random bytes
-    C->>P: INSERT fingerprint – the database sets created_at and expires_at
-    C-->>A: id, token, expiresAt
-    A-->>W: 201 – the token, once
-    W->>M: share menu with …/bifrost#token
-```
-
-- **"May this user invite?" lives in one place** – `CircleService.requireMayInvite`. When the owner can later give
-  members the invite right, only that method changes.
-- **Creating takes the circle's row lock**, the same lock every membership change takes – so an owner who leaves at
-  the same moment can't leave a live invitation behind.
-- **Cancelling on remove and on a change of owner** happens through circle events (`MemberRemovedEvent`,
-  `OwnerChangedEvent`): `CircleService` announces the change, `InvitationService` listens and cancels – in the same
-  transaction, so both succeed or fail together. The circle package knows nothing about invitations.
-
-### 4.3 Joining **(coming)**
-
-**Only *Accept*, while logged in, makes someone a member** (ADR-0010) – for people with an account and for new people
-alike. Identity comes only from the login token, never from the request body.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor N as Invited person (Erik)
+    actor M as Member (Anna)
+    actor N as New person (Erik)
     participant W as linden-web
     participant A as linden-api + linden-core
     participant P as Postgres (linden)
     participant K as Keycloak
 
-    N->>W: opens …/bifrost#token
-    W->>W: reads the token, removes it from the address bar
-    opt Erik has no account yet
-        W->>A: POST /api/v1/invitations/account { token, email }
-        A->>P: mark "account requested" (one statement – one account per link)
-        A->>K: create the user (least-privilege service account, Admin API)
-        K-->>N: email: set your password or passkey
-        N->>K: sets it – and is logged in
-    end
-    W->>A: POST /api/v1/invitations/accept { token, profile } + JWT
-    A->>P: claim the open invitation in one statement – used_at = now()
-    A->>P: membership (role member) + sealed profile
-    A-->>W: 200 – the circle's id
-    W->>A: GET /api/v1/circles/{circleId}/members
-    A-->>W: the circle's real members (never from the link)
-    W->>N: "You're now in Family – Anna, Lars, Mum" + "This isn't right – leave"
-```
+    M->>W: invite to "Family"
+    W->>A: POST /api/circles/{id}/invitations
+    A->>P: Anna is a member? store hash(token), expires_at
+    A-->>W: invitation link with token (shown once)
+    M-->>N: sends the link (email, message, QR)
 
-- **The account step writes no membership.** A mistyped email address gets an empty account, never a circle.
-- **The screen after joining shows the circle as it really is**, from the member list – the names in the link's `#`
-  part are not verified, so they are never trusted.
-- **Old rows are deleted** 7 days after use, expiry or cancellation.
+    N->>W: opens invitation link
+    W->>A: check token
+    A->>P: hash matches, not expired, not used?
+    A->>K: create user (service account, Admin API)
+    K-->>A: new user id (sub)
+    A->>P: insert app_user(sub), circle_member, mark invitation used
+    A-->>W: continue to set up login
+    W->>K: Erik sets passkey or password
+    Note over N,K: From now on: normal login (section 2)
+```
 
 Afterwards Erik's devices still have to join the circle's MLS group (KeyPackage → Welcome), as in
 [encryption-flow.md](encryption-flow.md). Login gives him an account, not the keys.
@@ -334,11 +262,10 @@ Order and retry on partial failure are **(proposal)** – details in Phase 2.
 - Spring Boot never connects to the `keycloak` database.
 - Keycloak is self-hosted (no US identity services). Its version is pinned, and Dependabot updates
   are merged promptly – only the latest release gets security fixes.
-- Tokens, passwords and email addresses never appear in logs – nor invitation tokens or their fingerprints.
+- Tokens, passwords and email addresses never appear in logs.
 
 ## Related
 
-- ADR-0002 – Keycloak for identity only; circle membership in Postgres
-- ADR-0009, ADR-0010 – invitations; joining only with *Accept* while logged in
+- ADR-0002 (planned) – Keycloak for identity only; circle membership in Postgres
 - [encryption-flow.md](encryption-flow.md) – what happens after login: MLS groups and encrypted messages
 - [RFC 7636 – PKCE](https://www.rfc-editor.org/rfc/rfc7636)

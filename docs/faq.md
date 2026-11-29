@@ -11,7 +11,6 @@ or in another doc. New entries are added when a question comes up that every dev
    `schema-classification.csv`?](#3-why-must-every-database-column-be-in-schema-classificationcsv)
 4. [Why is the backend all English, when the app uses Nordic words?](#4-why-is-the-backend-all-english-when-the-app-uses-nordic-words)
 5. [Why are packages organised by feature, not by layer?](#5-why-are-packages-organised-by-feature-not-by-layer)
-6. [Why does `CircleService` publish events instead of cancelling invitations itself?](#6-why-does-circleservice-publish-events-instead-of-cancelling-invitations-itself)
 
 ---
 
@@ -113,27 +112,3 @@ like `entity/`, `repository/`, `service/`, each holding a bit of every feature.
   together. So: feature packages inside layered modules.
 
 Example: [`linden-core/…/core/circle/`](../linden-core/src/main/java/io/github/projectlinden/core/circle).
-
----
-
-## 6. Why does `CircleService` publish events instead of cancelling invitations itself?
-
-When a member is removed, the circle's open invitations must be cancelled – and when the owner changes, the old
-owner's. `CircleService` could call the invitation code directly. But `invitation/` already uses `circle/` (to check
-who may invite), so the two packages would depend on each other – and every later feature that reacts to circle
-changes would add one more call, until `CircleService` knows about everything.
-
-Instead, `CircleService` announces what happened – `MemberRemovedEvent`, `OwnerChangedEvent` – and
-`InvitationService` listens with `@EventListener`. `circle/` knows nothing about invitations.
-
-- **Same transaction:** a plain `@EventListener` runs at once, in the same thread and the same transaction. If
-  cancelling fails, the removal is rolled back too – nothing is half done.
-- **Not `@TransactionalEventListener`:** that one runs *after* the commit – a failure would leave the member removed
-  and the spare link still open.
-- **`Propagation.MANDATORY` on the listeners:** they refuse to run without a transaction, so the events can't be
-  published "outside" one by mistake.
-- **The cost:** reading `removeMember` alone, you don't see the cancelling. The events' Javadoc names their listeners,
-  and `InvitationServiceIT` tests the effect end to end.
-
-Example: [`MemberRemovedEvent`](../linden-core/src/main/java/io/github/projectlinden/core/circle/MemberRemovedEvent.java),
-[`InvitationService`](../linden-core/src/main/java/io/github/projectlinden/core/invitation/InvitationService.java).

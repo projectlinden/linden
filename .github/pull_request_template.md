@@ -8,8 +8,6 @@
 - [ ] Break check done
 - [ ] Docs updated (README / docs)
 - [ ] Security-relevant? → `docs/security.md` updated (new rule, changed rule, or an open point closed)
-- [ ] UX check: does this change what a user – or a developer – sees, reads or does (a screen, text, error code,
-  email, flow or setup step)? → noted in the UX backlog
 - [ ] Commit messages follow Conventional Commits
 
 ## Human review (ENGINEERING.md § 11 – no machine can check these)

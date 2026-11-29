@@ -1,7 +1,0 @@
-info:
-  name: Invitations – create, list, cancel
-  type: folder
-  seq: 3
-
-request:
-  auth: inherit

@@ -5,7 +5,6 @@ import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
 import io.github.projectlinden.core.circle.MemberNotFoundException;
 import io.github.projectlinden.core.circle.NotAMemberException;
 import io.github.projectlinden.core.circle.NotCircleOwnerException;
-import io.github.projectlinden.core.invitation.InvitationNotFoundException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -115,18 +114,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         LOGGER.debug("Owner tried to remove themselves from circle {}", exception.getCircleId());
         return problem(HttpStatus.CONFLICT, "Use leave instead",
                 "To leave a circle, use leave – it makes sure the circle keeps an owner.", "use_leave_instead");
-    }
-
-    /**
-     * No open invitation matches – unknown, expired, used or cancelled. Always the same answer (SEC-002), so nobody
-     * learns which links exist. The exception never carries the token, so nothing secret can reach the log.
-     */
-    @ExceptionHandler(InvitationNotFoundException.class)
-    ProblemDetail handleInvitationNotFound() {
-        LOGGER.debug("No open invitation matched");
-        return problem(HttpStatus.NOT_FOUND, "Invitation not found",
-                "This invitation doesn't work any more. Ask the person who invited you for a new one.",
-                "invitation_not_found");
     }
 
     /**
