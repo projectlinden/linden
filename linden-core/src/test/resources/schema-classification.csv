@@ -13,4 +13,12 @@ circle_member,circle_id,metadata,Which circle the membership is for – the memb
 circle_member,user_id,metadata,Who the member is (the Keycloak sub) – with circle_id this reveals who shares a circle with whom; accepted, the membership check and MLS delivery need it (ADR-0002)
 circle_member,role,metadata,Owner or member – only an owner may remove members (Phase 2, Step 6)
 circle_member,joined_at,metadata,When the person joined – shown as "member since", and lets the server deliver only what was sent after joining
-
+invitation,id,metadata,The key to cancel an open invitation – random, says nothing
+invitation,circle_id,metadata,Which circle the link opens – needed to add the new member and to list a circle's open invitations
+invitation,invited_by,metadata,Who created the link (the owner today) – shows that this user invites to this circle, which the membership already reveals
+invitation,token_hash,metadata,SHA-256 fingerprint only – the token itself is never stored; finds the invitation when a link is used
+invitation,created_at,metadata,When the link was made – shown to the owner in the list of open invitations
+invitation,expires_at,metadata,When the link stops working (72 hours after creation) – set from the database clock
+invitation,used_at,metadata,When the link was used – makes it single use; who used it is deliberately not stored
+invitation,cancelled_at,metadata,When the owner or a membership change cancelled the link – a cancelled link never works again
+invitation,account_requested_at,metadata,When an account was asked for through this invitation – at most one new account per invitation

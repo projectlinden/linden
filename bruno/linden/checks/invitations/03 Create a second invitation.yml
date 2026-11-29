@@ -1,0 +1,30 @@
+info:
+  name: Create a second invitation → 201
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/invitations"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("secondInvitationId", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("a second invitation → 201 with its own id", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+          expect(res.getBody().id).to.not.equal(bru.getVar("firstInvitationId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

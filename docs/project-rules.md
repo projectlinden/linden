@@ -97,8 +97,12 @@ Exit code `0` = clean, `1` = leaks found.
 2. **Real secret → rotate it first.** Create a new password or key and disable the old one – before anything else.
    Deleting the line or rewriting history does not help: the old value is already public.
 3. Then remove it from the code (move it to `.env`, which is ignored) and decide whether to rewrite history.
-4. **Fake value** (test data, examples): add a narrow allow list in `.gitleaks.toml` – for that one file or rule,
-   with a comment saying why. Never switch a rule off for the whole repository.
+4. **Fake value** (test data, examples): **make it look fake** – e.g. `fake-token-000…` instead of a random-looking
+   string; a random-looking value next to a word like `token` or `key` trips the scanner. If the value is only on an
+   unmerged branch, fold the fix into the commit that added it (`git commit --fixup=<commit>`, then
+   `git rebase -i --autosquash main`) and push with `--force-with-lease` – the scan covers every commit, so a fix on
+   top is not enough. Only if a realistic value is really needed: a narrow allow list in `.gitleaks.toml` – for that
+   one file or rule, with a comment saying why. Never switch a rule off for the whole repository.
 
 ### Updating gitleaks
 
