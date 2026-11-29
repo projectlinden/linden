@@ -2,6 +2,7 @@ package io.github.projectlinden.core.circle;
 
 import io.github.projectlinden.core.user.AppUserRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -79,6 +80,20 @@ public class CircleService {
     }
 
     /**
+     * Throws unless the user may invite people to the circle – <b>the one place</b> this rule lives (SEC-002): today
+     * only the owner. When the owner can give members the invite right (option D), only this method changes.
+     *
+     * @throws NotAMemberException     if the user is not a member – or the circle does not exist
+     * @throws NotCircleOwnerException if the user is a member, but may not invite
+     */
+    @Transactional(readOnly = true)
+    public void requireMayInvite(UUID circleId, UUID userId) {
+        if (getMembership(circleId, userId).getRole() != CircleRole.OWNER) {
+            throw new NotCircleOwnerException(circleId);
+        }
+    }
+
+    /**
      * The user leaves the circle – any member, at any time (VISION.md § 5). When the owner leaves while others remain,
      * the longest-standing member becomes owner; when the last member leaves, the circle is deleted.
      *
@@ -127,9 +142,15 @@ public class CircleService {
 
     /**
      * Locks the circle's row until the transaction ends – every membership change starts here, so two changes to the
-     * same circle happen one after the other (decided 2026-11-25).
+     * same circle happen one after the other (decided 2026-11-25). Creating an invitation takes the same lock, so a
+     * change of owner can't slip in between "is the owner" and the insert.
+     * <p>
+     * {@code MANDATORY}: a lock outside a transaction would be released at once, so calling it without one fails.
+     *
+     * @throws NotAMemberException if the circle does not exist
      */
-    private void lockCircle(UUID circleId) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockCircle(UUID circleId) {
         circleRepository.findByIdForUpdate(circleId).orElseThrow(() -> new NotAMemberException(circleId));
     }
 }
