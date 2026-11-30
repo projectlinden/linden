@@ -19,7 +19,7 @@ public class CircleService {
     private final CircleMemberRepository circleMemberRepository;
     private final AppUserRepository appUserRepository;
     private final ApplicationEventPublisher events;
-    
+
     public CircleService(CircleRepository circleRepository, CircleMemberRepository circleMemberRepository,
                          AppUserRepository appUserRepository, ApplicationEventPublisher events) {
         this.circleRepository = circleRepository;
@@ -94,6 +94,19 @@ public class CircleService {
         if (getMembership(circleId, userId).getRole() != CircleRole.OWNER) {
             throw new NotCircleOwnerException(circleId);
         }
+    }
+
+    /**
+     * Sets or replaces the user's own sealed profile in this circle. Takes the circle's lock, so a removal at the same
+     * moment is seen as "not a member" instead of failing on a row that is gone.
+     *
+     * @throws NotAMemberException      if the user is not a member – or the circle does not exist
+     * @throws IllegalArgumentException if the profile is empty or larger than {@link CircleMember#MAX_PROFILE_BYTES}
+     */
+    @Transactional
+    public void setOwnProfile(UUID circleId, UUID userId, byte[] profile) {
+        lockCircle(circleId);
+        getMembership(circleId, userId).changeProfile(profile);
     }
 
     /**

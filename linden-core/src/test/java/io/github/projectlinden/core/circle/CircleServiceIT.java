@@ -5,6 +5,8 @@ import io.github.projectlinden.core.user.AppUserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -22,8 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.*;
 
 
 /**
@@ -379,6 +380,92 @@ class CircleServiceIT {
         assertThatExceptionOfType(CannotRemoveYourselfException.class)
                 .isThrownBy(() -> circleService.removeMember(circle.getId(), CREATOR_ID, CREATOR_ID));
         assertThat(roleOf(circle.getId(), CREATOR_ID)).as("still the owner").isEqualTo(CircleRole.OWNER);
+    }
+
+    @Test
+    @DisplayName("a member sets their profile → the sealed bytes are stored exactly as sent; a new membership has none")
+    void setOwnProfile_asMember_storesTheSealedBytesUnchanged() {
+        // given
+        appUserRepository.insertIfAbsent(CREATOR_ID);
+        appUserRepository.insertIfAbsent(OTHER_USER_ID);
+        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+        circleMemberRepository.save(new CircleMember(circleId, OTHER_USER_ID, CircleRole.MEMBER));
+        assertThat(circleService.getMembership(circleId, OTHER_USER_ID).getProfile()).isNull();
+        byte[] profile = {0, 69, 114, 105, 107};
+
+        // when
+        circleService.setOwnProfile(circleId, OTHER_USER_ID, profile);
+        entityManager.flush();
+
+        // then
+        assertThat(storedProfile(circleId, OTHER_USER_ID)).isEqualTo(profile);
+        assertThat(storedProfile(circleId, CREATOR_ID)).as("the owner's profile is untouched").isNull();
+    }
+
+    @Test
+    @DisplayName("setting the profile again replaces the earlier one")
+    void setOwnProfile_again_replacesTheEarlierProfile() {
+        // given
+        appUserRepository.insertIfAbsent(CREATOR_ID);
+        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+        circleService.setOwnProfile(circleId, CREATOR_ID, new byte[]{0, 65});
+
+        // when
+        circleService.setOwnProfile(circleId, CREATOR_ID, new byte[]{0, 66, 67});
+        entityManager.flush();
+
+        // then
+        assertThat(storedProfile(circleId, CREATOR_ID)).isEqualTo(new byte[]{0, 66, 67});
+    }
+
+    @ParameterizedTest(name = "{0} bytes")
+    @ValueSource(ints = {1, CircleMember.MAX_PROFILE_BYTES})
+    @DisplayName("a profile at the limits (1 and 4096 bytes) is accepted by Java and by the database")
+    void setOwnProfile_atTheLimits_isStored(int size) {
+        // given
+        appUserRepository.insertIfAbsent(CREATOR_ID);
+        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+
+        // when
+        circleService.setOwnProfile(circleId, CREATOR_ID, new byte[size]);
+        entityManager.flush();
+
+        // then
+        assertThat(storedProfile(circleId, CREATOR_ID)).hasSize(size);
+    }
+
+    @ParameterizedTest(name = "{0} bytes")
+    @ValueSource(ints = {0, CircleMember.MAX_PROFILE_BYTES + 1})
+    @DisplayName("an empty or too large profile is refused – the message names the size, never the content")
+    void setOwnProfile_emptyOrTooLarge_isRefused(int size) {
+        // given
+        appUserRepository.insertIfAbsent(CREATOR_ID);
+        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+
+        // when + then
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> circleService.setOwnProfile(circleId, CREATOR_ID, new byte[size]))
+                .withMessage("A member profile must be 1 to 4096 bytes, was " + size);
+    }
+
+    @Test
+    @DisplayName("a non-member, or a circle that does not exist → not a member; nothing is stored")
+    void setOwnProfile_asNonMember_orForAMissingCircle_throwsNotAMember() {
+        // given
+        appUserRepository.insertIfAbsent(CREATOR_ID);
+        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+
+        // when + then
+        assertThatExceptionOfType(NotAMemberException.class)
+                .isThrownBy(() -> circleService.setOwnProfile(circleId, OTHER_USER_ID, new byte[]{0, 65}));
+        assertThatExceptionOfType(NotAMemberException.class)
+                .isThrownBy(() -> circleService.setOwnProfile(UUID.randomUUID(), CREATOR_ID, new byte[]{0, 65}));
+    }
+
+    private byte[] storedProfile(UUID circleId, UUID userId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT profile FROM circle_member WHERE circle_id = ? AND user_id = ?",
+                byte[].class, circleId, userId);
     }
 
 }
