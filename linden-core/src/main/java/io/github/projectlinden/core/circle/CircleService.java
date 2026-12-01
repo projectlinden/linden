@@ -1,6 +1,7 @@
 package io.github.projectlinden.core.circle;
 
 import io.github.projectlinden.core.user.AppUserRepository;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -107,6 +108,36 @@ public class CircleService {
     public void setOwnProfile(UUID circleId, UUID userId, byte[] profile) {
         lockCircle(circleId);
         getMembership(circleId, userId).changeProfile(profile);
+    }
+
+    /**
+     * Whether the user is a member of the circle – a pure read.
+     */
+    @Transactional(readOnly = true)
+    public boolean isMember(UUID circleId, UUID userId) {
+        return circleMemberRepository.existsById(new CircleMemberId(circleId, userId));
+    }
+
+    /**
+     * Adds a member with role {@code member} (and their sealed profile, if given). Only for a flow that has already
+     * decided who may join – today accepting an invitation. {@code MANDATORY}: runs inside the caller's transaction,
+     * after {@link #lockCircle}. Creates the user row on their very first request (decided 2026-11-25, option A).
+     *
+     * @throws AlreadyMemberException   if the user is already a member – a second guard, so an owner is never
+     *                                  overwritten as a plain member
+     * @throws IllegalArgumentException if the profile is empty or larger than {@link CircleMember#MAX_PROFILE_BYTES}
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void addMember(UUID circleId, UUID userId, byte @Nullable [] profile) {
+        if (isMember(circleId, userId)) {
+            throw new AlreadyMemberException(circleId);
+        }
+        appUserRepository.insertIfAbsent(userId);
+        CircleMember member = new CircleMember(circleId, userId, CircleRole.MEMBER);
+        if (profile != null) {
+            member.changeProfile(profile);
+        }
+        circleMemberRepository.save(member);
     }
 
     /**
