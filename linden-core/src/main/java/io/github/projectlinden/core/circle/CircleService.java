@@ -119,6 +119,18 @@ public class CircleService {
     }
 
     /**
+     * The circle's members, longest-standing first – for a member only. The web app shows this list right after joining
+     * (the circle as it really is, never the names from the link – SEC-002 9.1c) and on the circle's own screen.
+     *
+     * @throws NotAMemberException if the user is not a member – or the circle does not exist
+     */
+    @Transactional(readOnly = true)
+    public List<CircleMember> findMembers(UUID circleId, UUID actingUserId) {
+        getMembership(circleId, actingUserId);   // members only – everyone else gets "not a member"
+        return List.copyOf(circleMemberRepository.findMembersLongestStandingFirst(circleId));
+    }
+
+    /**
      * Adds a member with role {@code member} (and their sealed profile, if given). Only for a flow that has already
      * decided who may join – today accepting an invitation. {@code MANDATORY}: runs inside the caller's transaction,
      * after {@link #lockCircle}. Creates the user row on their very first request (decided 2026-11-25, option A).

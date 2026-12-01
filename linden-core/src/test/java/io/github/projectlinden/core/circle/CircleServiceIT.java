@@ -468,4 +468,65 @@ class CircleServiceIT {
                 byte[].class, circleId, userId);
     }
 
+    @Test
+    @DisplayName("a member sees every member, oldest first – with role, join time and sealed profile (or none)")
+    void findMembers_asMember_returnsEveryoneOldestFirst() {
+        // given – join order (CREATOR, OTHER, THIRD) differs from id order (8b…, a1…, d4… = CREATOR, THIRD, OTHER),
+        // so only ordering by join time gives the expected list
+        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        appUserRepository.insertIfAbsent(OTHER_USER_ID);
+        appUserRepository.insertIfAbsent(THIRD_USER_ID);
+        circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
+        circleMemberRepository.save(new CircleMember(circle.getId(), THIRD_USER_ID, CircleRole.MEMBER));
+        circleService.setOwnProfile(circle.getId(), THIRD_USER_ID, new byte[]{0, 76, 97, 114, 115});
+        entityManager.flush();
+        setJoinedAt(circle.getId(), CREATOR_ID, "2026-10-01T10:00:00Z");
+        setJoinedAt(circle.getId(), OTHER_USER_ID, "2026-11-01T10:00:00Z");
+        setJoinedAt(circle.getId(), THIRD_USER_ID, "2026-11-02T10:00:00Z");
+        entityManager.clear();   // forget the cached rows – the next read must see the database's join times
+
+        // when – asked by a plain member, not the owner
+        List<CircleMember> members = circleService.findMembers(circle.getId(), OTHER_USER_ID);
+
+        // then
+        assertThat(members).extracting(m -> m.getId().userId())
+                .containsExactly(CREATOR_ID, OTHER_USER_ID, THIRD_USER_ID);
+        assertThat(members).extracting(CircleMember::getRole)
+                .containsExactly(CircleRole.OWNER, CircleRole.MEMBER, CircleRole.MEMBER);
+        assertThat(members.get(0).getJoinedAt()).isEqualTo(java.time.Instant.parse("2026-10-01T10:00:00Z"));
+        assertThat(members.get(1).getProfile()).isNull();
+        assertThat(members.get(2).getProfile()).isEqualTo(new byte[]{0, 76, 97, 114, 115});
+    }
+
+    @Test
+    @DisplayName("a non-member and a circle that does not exist get the same 'not a member'")
+    void findMembers_asNonMember_orForAMissingCircle_throwsNotAMember() {
+        // given
+        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+
+        // when + then
+        assertThatExceptionOfType(NotAMemberException.class)
+                .isThrownBy(() -> circleService.findMembers(circle.getId(), OTHER_USER_ID));
+        assertThatExceptionOfType(NotAMemberException.class)
+                .isThrownBy(() -> circleService.findMembers(UUID.randomUUID(), CREATOR_ID));
+    }
+
+    @Test
+    @DisplayName("right after being removed, the list is closed to that person")
+    void findMembers_rightAfterBeingRemoved_throwsNotAMember() {
+        // given
+        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        appUserRepository.insertIfAbsent(OTHER_USER_ID);
+        circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
+        circleService.removeMember(circle.getId(), CREATOR_ID, OTHER_USER_ID);
+        entityManager.flush();
+
+        // when + then
+        assertThatExceptionOfType(NotAMemberException.class)
+                .isThrownBy(() -> circleService.findMembers(circle.getId(), OTHER_USER_ID));
+        assertThat(circleService.findMembers(circle.getId(), CREATOR_ID))
+                .extracting(m -> m.getId().userId())
+                .containsExactly(CREATOR_ID);
+    }
+
 }
