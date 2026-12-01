@@ -56,6 +56,15 @@ class CircleController {
     }
 
     /**
+     * The circle's members, oldest first – for members only. The web app shows this right after joining (the circle as
+     * it really is, never the names from the link) and on the circle's own screen.
+     */
+    @GetMapping("/{circleId}/members")
+    MemberListResponse listMembers(@AuthenticationPrincipal Jwt token, @PathVariable("circleId") UUID circleId) {
+        return MemberListResponse.from(circleService.findMembers(circleId, AuthenticatedUser.idOf(token)));
+    }
+
+    /**
      * I leave the circle. The rules (a new owner, or the circle is deleted) live in {@link CircleService#leaveCircle}.
      */
     @DeleteMapping("/{circleId}/members/me")

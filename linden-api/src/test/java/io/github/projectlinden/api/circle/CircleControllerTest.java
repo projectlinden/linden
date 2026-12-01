@@ -1,13 +1,7 @@
 package io.github.projectlinden.api.circle;
 
 import io.github.projectlinden.api.security.SecurityConfig;
-import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
-import io.github.projectlinden.core.circle.Circle;
-import io.github.projectlinden.core.circle.CircleMember;
-import io.github.projectlinden.core.circle.CircleService;
-import io.github.projectlinden.core.circle.MemberNotFoundException;
-import io.github.projectlinden.core.circle.NotAMemberException;
-import io.github.projectlinden.core.circle.NotCircleOwnerException;
+import io.github.projectlinden.core.circle.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,18 +13,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.*;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 import static org.springframework.http.HttpHeaders.LOCATION;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -379,5 +374,62 @@ class CircleControllerTest {
                 .with(jwt().jwt(token -> token.subject(USER_ID.toString())))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json);
+    }
+
+    @Test
+    @DisplayName("members → 200, oldest first; each has exactly userId, role, joinedAt and profile – the profile may be null")
+    void members_asMember_returnsExactlyFourFieldsPerMember() throws Exception {
+        // given – an entity's join time comes from the database, so mocks stand in for loaded rows
+        CircleMember owner = loadedMember(USER_ID, CircleRole.OWNER, "2026-10-01T10:00:00Z", PROFILE);
+        CircleMember member = loadedMember(MEMBER_ID, CircleRole.MEMBER, "2026-11-01T10:00:00Z", null);
+        given(circleService.findMembers(CIRCLE_ID, USER_ID)).willReturn(List.of(owner, member));
+
+        // when + then
+        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members")
+                        .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members.length()").value(2))
+                .andExpect(jsonPath("$.members[0]",
+                        allOf(aMapWithSize(4), hasKey("userId"), hasKey("role"), hasKey("joinedAt"), hasKey("profile"))))
+                .andExpect(jsonPath("$.members[1]",
+                        allOf(aMapWithSize(4), hasKey("userId"), hasKey("role"), hasKey("joinedAt"), hasKey("profile"))))
+                .andExpect(jsonPath("$.members[0].userId").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.members[0].role").value("owner"))
+                .andExpect(jsonPath("$.members[0].joinedAt").value("2026-10-01T10:00:00Z"))
+                .andExpect(jsonPath("$.members[0].profile").value(PROFILE_BASE64))
+                .andExpect(jsonPath("$.members[1].userId").value(MEMBER_ID.toString()))
+                .andExpect(jsonPath("$.members[1].role").value("member"))
+                .andExpect(jsonPath("$.members[1].profile").value(nullValue()));
+    }
+
+    @Test
+    @DisplayName("members of a circle I am not in (or that does not exist) → 404 circle_not_found")
+    void members_whenNotAMember_returns404() throws Exception {
+        // given
+        given(circleService.findMembers(CIRCLE_ID, USER_ID)).willThrow(new NotAMemberException(CIRCLE_ID));
+
+        // when + then
+        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members")
+                        .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("circle_not_found"));
+    }
+
+    @Test
+    @DisplayName("members without a login → 401; the service is never called")
+    void members_withoutToken_returns401() throws Exception {
+        // when + then
+        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members"))
+                .andExpect(status().isUnauthorized());
+        verify(circleService, never()).findMembers(any(), any());
+    }
+
+    private static CircleMember loadedMember(UUID userId, CircleRole role, String joinedAt, byte[] profile) {
+        CircleMember member = mock(CircleMember.class);
+        given(member.getId()).willReturn(new CircleMemberId(CIRCLE_ID, userId));
+        given(member.getRole()).willReturn(role);
+        given(member.getJoinedAt()).willReturn(Instant.parse(joinedAt));
+        given(member.getProfile()).willReturn(profile);
+        return member;
     }
 }
