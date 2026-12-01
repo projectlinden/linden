@@ -422,4 +422,49 @@ class InvitationServiceIT {
     private Timestamp usedAt(UUID invitationId) {
         return jdbcTemplate.queryForObject("SELECT used_at FROM invitation WHERE id = ?", Timestamp.class, invitationId);
     }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
+    @DisplayName("two people accept the same link at the same moment → exactly one joins, the other gets 'not found'")
+    void acceptInvitation_twoPeopleSameLinkSameMoment_exactlyOneJoins() throws Exception {
+        UUID latecomer = UUID.fromString("5c7e9a1b-3d5f-4c7e-9a1b-3d5f7a9c1e3d");
+        List<UUID> circleIds = new ArrayList<>(List.of(circleId));   // @BeforeEach committed its circle too
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            for (int round = 1; round <= RACE_ROUNDS; round++) {
+                // given – a fresh circle with one open invitation
+                UUID raceCircleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+                circleIds.add(raceCircleId);
+                String token = invitationService.createInvitation(raceCircleId, OWNER_ID).token().value();
+                CountDownLatch startTogether = new CountDownLatch(1);
+                Future<Boolean> first = threads.submit(() -> joins(startTogether, token, STRANGER_ID));
+                Future<Boolean> second = threads.submit(() -> joins(startTogether, token, latecomer));
+
+                // when
+                startTogether.countDown();
+                int winners = (first.get() ? 1 : 0) + (second.get() ? 1 : 0);   // get() rethrows any other error
+
+                // then
+                Integer newMembers = jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM circle_member WHERE circle_id = ? AND role = 'member'",
+                        Integer.class, raceCircleId);
+                assertThat(winners).as("people who joined in round %d", round).isOne();
+                assertThat(newMembers).as("new members in round %d", round).isOne();
+            }
+        } finally {
+            // this test commits – clean up, so the other tests start from an empty database
+            circleIds.forEach(id -> jdbcTemplate.update("DELETE FROM circle WHERE id = ?", id));
+            jdbcTemplate.update("DELETE FROM app_user WHERE id IN (?, ?, ?, ?)",
+                    OWNER_ID, MEMBER_ID, STRANGER_ID, latecomer);
+        }
+    }
+
+    private boolean joins(CountDownLatch startTogether, String token, UUID userId) throws InterruptedException {
+        startTogether.await();
+        try {
+            invitationService.acceptInvitation(token, null, userId);
+            return true;
+        } catch (InvitationNotFoundException _) {
+            return false;   // the other one was faster – a correct outcome
+        }
+    }
 }
