@@ -65,6 +65,19 @@ class CircleController {
     }
 
     /**
+     * Sets or replaces my own sealed profile in this circle – my name there, which the server can't read. Only
+     * {@code me}: there is deliberately no endpoint for someone else's profile.
+     */
+    @PutMapping("/{circleId}/members/me/profile")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setOwnProfile(@AuthenticationPrincipal Jwt token, @PathVariable("circleId") UUID circleId,
+                       @Valid @RequestBody SetProfileRequest request) {
+        // @Valid has checked the profile: present, 1 to MAX_PROFILE_BYTES bytes
+        byte[] profile = Objects.requireNonNull(request.profile());
+        circleService.setOwnProfile(circleId, AuthenticatedUser.idOf(token), profile);
+    }
+
+    /**
      * The owner removes a member – takes effect on the member's next request.
      */
     @DeleteMapping("/{circleId}/members/{memberId}")

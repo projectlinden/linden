@@ -1,7 +1,13 @@
 package io.github.projectlinden.api.circle;
 
 import io.github.projectlinden.api.security.SecurityConfig;
-import io.github.projectlinden.core.circle.*;
+import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
+import io.github.projectlinden.core.circle.Circle;
+import io.github.projectlinden.core.circle.CircleMember;
+import io.github.projectlinden.core.circle.CircleService;
+import io.github.projectlinden.core.circle.MemberNotFoundException;
+import io.github.projectlinden.core.circle.NotAMemberException;
+import io.github.projectlinden.core.circle.NotCircleOwnerException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +45,9 @@ class CircleControllerTest {
     private static final UUID CIRCLE_ID = UUID.fromString("3c1e7a52-8f4d-4b6a-9e21-5d7f0a8c4b13");
     private static final UUID OTHER_CIRCLE_ID = UUID.fromString("6a9d2e14-7c3b-4f85-a1d6-0e8b5c7f2a94");
     private static final UUID MEMBER_ID = UUID.fromString("d4f6a8b0-2c1e-4a3b-8d5f-7e9a1b3c5d70");
+    private static final byte[] PROFILE = {0, 69, 114, 105, 107};
+    private static final String PROFILE_BASE64 = "AEVyaWs=";   // the same 5 bytes as Base64 text
+    private static final String PROFILE_URL = CIRCLES_URL + "/" + CIRCLE_ID + "/members/me/profile";
     private static final byte[] PAYLOAD = {0, 70, 97, 109};
     private static final String PAYLOAD_BASE64 = "AEZhbQ==";   // the same 4 bytes as Base64 text
 
@@ -277,5 +286,98 @@ class CircleControllerTest {
                         .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("use_leave_instead"));
+    }
+
+    @Test
+    @DisplayName("set my profile → 204; the service gets my id from the token and the exact bytes")
+    void setProfile_asMember_returns204() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isNoContent());
+        verify(circleService).setOwnProfile(eq(CIRCLE_ID), eq(USER_ID), aryEq(PROFILE));
+    }
+
+    @Test
+    @DisplayName("a userId smuggled into the body is ignored – identity comes only from the token")
+    void setProfile_withAUserIdInTheBody_usesTheTokensId() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest(
+                        "{\"profile\": \"" + PROFILE_BASE64 + "\", \"userId\": \"" + MEMBER_ID + "\"}"))
+                .andExpect(status().isNoContent());
+        verify(circleService).setOwnProfile(eq(CIRCLE_ID), eq(USER_ID), aryEq(PROFILE));
+        verify(circleService, never()).setOwnProfile(any(), eq(MEMBER_ID), any());
+    }
+
+    @Test
+    @DisplayName("there is no endpoint for someone else's profile → 404; the service is never called")
+    void setProfile_ofAnotherMember_doesNotExist() throws Exception {
+        // when + then
+        mockMvc.perform(put(CIRCLES_URL + "/" + CIRCLE_ID + "/members/" + MEMBER_ID + "/profile")
+                        .with(jwt().jwt(token -> token.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isNotFound());
+        verify(circleService, never()).setOwnProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("empty profile → 400 naming the field; the service is never called")
+    void setProfile_empty_returns400NamingTheField() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("profile"));
+        verify(circleService, never()).setOwnProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("profile one byte over the limit → 400; the service is never called")
+    void setProfile_overTheLimit_returns400() throws Exception {
+        // given
+        String tooLarge = Base64.getEncoder().encodeToString(new byte[CircleMember.MAX_PROFILE_BYTES + 1]);
+
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"" + tooLarge + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("profile"));
+        verify(circleService, never()).setOwnProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("no profile field → 400 naming the field")
+    void setProfile_missing_returns400() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("profile"));
+    }
+
+    @Test
+    @DisplayName("set my profile in a circle I am not in → 404 circle_not_found")
+    void setProfile_whenNotAMember_returns404() throws Exception {
+        // given
+        willThrow(new NotAMemberException(CIRCLE_ID))
+                .given(circleService).setOwnProfile(eq(CIRCLE_ID), eq(USER_ID), any());
+
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("circle_not_found"));
+    }
+
+    @Test
+    @DisplayName("no token → 401")
+    void setProfile_withoutToken_returns401() throws Exception {
+        // when + then
+        mockMvc.perform(put(PROFILE_URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private MockHttpServletRequestBuilder profileRequest(String json) {
+        return put(PROFILE_URL)
+                .with(jwt().jwt(token -> token.subject(USER_ID.toString())))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
     }
 }
