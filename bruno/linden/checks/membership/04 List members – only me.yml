@@ -1,0 +1,36 @@
+info:
+  name: List members → only me, with my profile
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{API_URL}}/circles/{{circleId}}/members"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200 – exactly one member: me, the owner", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+          const members = res.getBody().members;
+          expect(members).to.have.length(1);
+          expect(members[0].userId).to.equal(bru.getVar("myUserId"));
+          expect(members[0].role).to.equal("owner");
+        });
+
+        test("my profile comes back exactly as sent", function () {
+          expect(res.getBody().members[0].profile).to.equal("AEFubmE=");
+        });
+
+        test("exactly four fields – no email, no name, nothing from Keycloak", function () {
+          expect(Object.keys(res.getBody().members[0]).sort()).to.deep.equal(["joinedAt", "profile", "role", "userId"]);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

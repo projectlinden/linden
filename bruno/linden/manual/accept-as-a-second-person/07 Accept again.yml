@@ -1,0 +1,31 @@
+info:
+  name: 07 · SECOND · Accept again → 409
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/accept"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("already a member → 409 already_member", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(409);
+          expect(res.getBody().code).to.equal("already_member");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

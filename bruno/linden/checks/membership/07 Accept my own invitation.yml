@@ -1,0 +1,35 @@
+info:
+  name: Accept my own invitation → 409
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/accept"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("I am already a member → 409 already_member", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(409);
+          expect(res.getBody().code).to.equal("already_member");
+        });
+
+        test("the token is never echoed back", function () {
+          expect(JSON.stringify(res.getBody())).to.not.include(bru.getVar("invitationToken"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

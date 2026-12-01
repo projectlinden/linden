@@ -16,6 +16,7 @@ runtime:
         // the only time it is ever sent. Don't paste it anywhere.
         if (res.getStatus() === 201) {
           bru.setVar("invitationId", res.getBody().id);
+          bru.setVar("invitationToken", res.getBody().token);   // runtime variable: memory only, never saved
         }
     - type: tests
       code: |-
