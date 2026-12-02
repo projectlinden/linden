@@ -5,18 +5,20 @@ import io.github.projectlinden.core.user.AppUserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Instant;
 import java.util.UUID;
 
 import static java.time.temporal.ChronoUnit.MINUTES;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
+import static org.assertj.core.api.Assertions.*;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -99,5 +101,20 @@ class CircleMemberRepositoryIT {
     private int countRows(String sql, Object... parameters) {
         Integer count = jdbcTemplate.queryForObject(sql, Integer.class, parameters);
         return count == null ? 0 : count;
+    }
+
+    @ParameterizedTest(name = "{0} bytes")
+    @ValueSource(ints = {0, 4097})
+    @DisplayName("the database itself refuses an empty or too large profile (V4 CHECK) – the last guard")
+    void profileColumn_refusesEmptyAndTooLargeProfiles(int size) {
+        // given
+        appUserRepository.insertIfAbsent(USER_ID);
+        circleRepository.saveAndFlush(new Circle(CIRCLE_ID, PAYLOAD));
+
+        // when + then – plain SQL, so only the database's rule is tested
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "INSERT INTO circle_member (circle_id, user_id, role, profile) VALUES (?, ?, 'member', ?)",
+                CIRCLE_ID, USER_ID, new byte[size]))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

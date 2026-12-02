@@ -1,0 +1,31 @@
+info:
+  name: Set my profile
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{API_URL}}/circles/{{circleId}}/members/me/profile"
+  body:
+    type: json
+    data: |-
+      {
+        "profile": "AEFubmE="
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // My sealed name in this circle (fake lock: format byte 0 + "Anna"). Uses circleId from Create a circle
+        test("204", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

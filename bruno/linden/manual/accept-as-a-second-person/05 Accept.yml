@@ -1,0 +1,32 @@
+info:
+  name: 05 · SECOND · Accept → 200
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/accept"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "profile": "AEVyaWs="
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("accept → 200 with the circle's id", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+          expect(res.getBody().circleId).to.equal(bru.getVar("circleId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,24 @@
+info:
+  name: 08 · SECOND · Leave (cleanup) → 204
+  type: http
+  seq: 8
+
+http:
+  method: DELETE
+  url: "{{API_URL}}/circles/{{circleId}}/members/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("leave → 204", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

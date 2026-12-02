@@ -1,0 +1,30 @@
+info:
+  name: Create an invitation → 201
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/invitations"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 201) {
+          bru.setVar("invitationId", res.getBody().id);
+          bru.setVar("invitationToken", res.getBody().token);   // runtime variable: memory only, never saved
+        }
+    - type: tests
+      code: |-
+        test("201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,32 @@
+info:
+  name: Accept a malformed link → the same 404
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/accept"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "this is not a token"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("malformed → exactly the same answer as unknown", function () {
+          const b = res.getBody();
+          const answer = JSON.stringify({ status: res.getStatus(), title: b.title, detail: b.detail, code: b.code });
+          expect(answer).to.equal(bru.getVar("deadLinkAnswer"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
