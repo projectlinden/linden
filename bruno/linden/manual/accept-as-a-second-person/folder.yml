@@ -1,0 +1,7 @@
+info:
+  name: Accept as a second person (two logins)
+  type: folder
+  seq: 2
+
+request:
+  auth: inherit

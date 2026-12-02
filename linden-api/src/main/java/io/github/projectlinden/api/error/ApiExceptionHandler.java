@@ -1,6 +1,7 @@
 package io.github.projectlinden.api.error;
 
 import io.github.projectlinden.api.logging.CorrelationIdFilter;
+import io.github.projectlinden.core.circle.AlreadyMemberException;
 import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
 import io.github.projectlinden.core.circle.MemberNotFoundException;
 import io.github.projectlinden.core.circle.NotAMemberException;
@@ -13,7 +14,11 @@ import org.slf4j.MDC;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.dao.TransientDataAccessResourceException;
-import org.springframework.http.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -127,6 +132,16 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(HttpStatus.NOT_FOUND, "Invitation not found",
                 "This invitation doesn't work any more. Ask the person who invited you for a new one.",
                 "invitation_not_found");
+    }
+
+    /**
+     * Accepting an invitation to a circle the user is already in – the link is not used up.
+     */
+    @ExceptionHandler(AlreadyMemberException.class)
+    ProblemDetail handleAlreadyMember(AlreadyMemberException exception) {
+        LOGGER.debug("Already a member: {}", exception.getMessage());
+        return problem(HttpStatus.CONFLICT, "Already a member",
+                "You're already in this circle.", "already_member");
     }
 
     /**

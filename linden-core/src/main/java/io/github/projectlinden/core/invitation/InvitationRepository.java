@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -51,4 +52,21 @@ public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
     @Query(nativeQuery = true, value = "UPDATE invitation SET cancelled_at = now() "
             + "WHERE circle_id = :circleId AND invited_by = :invitedBy AND" + OPEN)
     int cancelAllOpenBy(@Param("circleId") UUID circleId, @Param("invitedBy") UUID invitedBy);
+
+    /**
+     * The open invitation with this fingerprint – the only way an invitation is found from a link.
+     */
+    @Query(nativeQuery = true, value = "SELECT * FROM invitation WHERE token_hash = :tokenHash AND" + OPEN)
+    Optional<Invitation> findOpenByTokenHash(@Param("tokenHash") byte[] tokenHash);
+
+    /**
+     * Uses the invitation up – only if it is still open, in one statement, so two accepts can't both win.
+     *
+     * @return 1 if this call claimed it, 0 if it was no longer open
+     */
+    @Modifying
+    @Query(nativeQuery = true,
+            value = "UPDATE invitation SET used_at = now() WHERE id = :invitationId AND" + OPEN)
+    int claimIfOpen(@Param("invitationId") UUID invitationId);
+
 }

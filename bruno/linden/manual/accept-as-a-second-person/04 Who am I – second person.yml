@@ -1,0 +1,31 @@
+info:
+  name: 04 · NOW LOG IN AS THE SECOND PERSON · Who am I
+  type: http
+  seq: 4
+
+http:
+  method: GET
+  url: "{{API_URL}}/me"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.getStatus() === 200) {
+          bru.setVar("secondUserId", res.getBody().userId);
+        }
+    - type: tests
+      code: |-
+        // Before this request: collection Auth → Get Access Token → log in as the SECOND test user.
+        test("a different person than in 01 – the login was really switched", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+          expect(res.getBody().userId).to.not.equal(bru.getVar("firstUserId"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

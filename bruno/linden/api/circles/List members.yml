@@ -1,0 +1,25 @@
+info:
+  name: List members
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{API_URL}}/circles/{{circleId}}/members"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Members only – oldest first, exactly userId, role, joinedAt, profile
+        test("200", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

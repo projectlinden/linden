@@ -56,12 +56,34 @@ class CircleController {
     }
 
     /**
+     * The circle's members, oldest first – for members only. The web app shows this right after joining (the circle as
+     * it really is, never the names from the link) and on the circle's own screen.
+     */
+    @GetMapping("/{circleId}/members")
+    MemberListResponse listMembers(@AuthenticationPrincipal Jwt token, @PathVariable("circleId") UUID circleId) {
+        return MemberListResponse.from(circleService.findMembers(circleId, AuthenticatedUser.idOf(token)));
+    }
+
+    /**
      * I leave the circle. The rules (a new owner, or the circle is deleted) live in {@link CircleService#leaveCircle}.
      */
     @DeleteMapping("/{circleId}/members/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void leaveCircle(@AuthenticationPrincipal Jwt token, @PathVariable("circleId") UUID circleId) {
         circleService.leaveCircle(circleId, AuthenticatedUser.idOf(token));
+    }
+
+    /**
+     * Sets or replaces my own sealed profile in this circle – my name there, which the server can't read. Only
+     * {@code me}: there is deliberately no endpoint for someone else's profile.
+     */
+    @PutMapping("/{circleId}/members/me/profile")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setOwnProfile(@AuthenticationPrincipal Jwt token, @PathVariable("circleId") UUID circleId,
+                       @Valid @RequestBody SetProfileRequest request) {
+        // @Valid has checked the profile: present, 1 to MAX_PROFILE_BYTES bytes
+        byte[] profile = Objects.requireNonNull(request.profile());
+        circleService.setOwnProfile(circleId, AuthenticatedUser.idOf(token), profile);
     }
 
     /**

@@ -23,4 +23,14 @@ public interface CircleMemberRepository extends JpaRepository<CircleMember, Circ
             """)
     List<CircleMember> findOtherMembersLongestStandingFirst(@Param("circleId") UUID circleId,
                                                             @Param("excludedUserId") UUID excludedUserId);
+
+    /**
+     * All members of a circle, longest-standing first (the user id breaks ties, so the order never depends on chance).
+     */
+    @Query("""
+            SELECT m FROM CircleMember m
+            WHERE m.id.circleId = :circleId
+            ORDER BY m.joinedAt, m.id.userId
+            """)
+    List<CircleMember> findMembersLongestStandingFirst(@Param("circleId") UUID circleId);
 }

@@ -1,10 +1,12 @@
 package io.github.projectlinden.core.invitation;
 
+import io.github.projectlinden.core.circle.AlreadyMemberException;
 import io.github.projectlinden.core.circle.CircleService;
 import io.github.projectlinden.core.circle.MemberRemovedEvent;
 import io.github.projectlinden.core.circle.NotAMemberException;
 import io.github.projectlinden.core.circle.NotCircleOwnerException;
 import io.github.projectlinden.core.circle.OwnerChangedEvent;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -93,5 +95,43 @@ public class InvitationService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void onOwnerChanged(OwnerChangedEvent event) {
         invitationRepository.cancelAllOpenBy(event.circleId(), event.previousOwnerId());
+    }
+
+    /**
+     * A logged-in person accepts an invitation and becomes a member – the only way into a circle (ADR-0010). Who joins
+     * comes only from the login token (the caller passes it), never from the request body.
+     *
+     * @param rawToken the token from the link, as text – malformed counts as unknown
+     * @param profile  the joining member's sealed profile, or {@code null}
+     * @return the circle's id – the web app then shows the circle as it really is (SEC-002 9.1c)
+     * @throws InvitationNotFoundException if the token is malformed, unknown, expired, used or cancelled, or the circle
+     *                                     is gone – always the same answer
+     * @throws AlreadyMemberException      if the user is already a member – the link stays open
+     */
+    @Transactional
+    public UUID acceptInvitation(String rawToken, byte @Nullable [] profile, UUID userId) {
+        InvitationToken token;
+        try {
+            token = new InvitationToken(rawToken);
+        } catch (IllegalArgumentException _) {
+            throw new InvitationNotFoundException();   // malformed looks exactly like unknown
+        }
+        Invitation invitation = invitationRepository.findOpenByTokenHash(token.fingerprint())
+                .orElseThrow(InvitationNotFoundException::new);
+        UUID circleId = invitation.getCircleId();
+
+        try {
+            circleService.lockCircle(circleId);
+        } catch (NotAMemberException _) {
+            throw new InvitationNotFoundException();   // the circle was deleted meanwhile
+        }
+        if (circleService.isMember(circleId, userId)) {
+            throw new AlreadyMemberException(circleId);   // checked before anything changes: the link stays open
+        }
+        if (invitationRepository.claimIfOpen(invitation.getId()) == 0) {
+            throw new InvitationNotFoundException();   // someone else was faster
+        }
+        circleService.addMember(circleId, userId, profile);
+        return circleId;
     }
 }

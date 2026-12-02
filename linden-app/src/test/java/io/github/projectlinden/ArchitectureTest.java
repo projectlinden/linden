@@ -4,12 +4,14 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
+import io.github.projectlinden.core.circle.CircleService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
 
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
-import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
+import java.util.UUID;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -17,6 +19,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * no Spring, no database, so it runs in a second.
  */
 class ArchitectureTest {
+
+    private static final String INVITATIONS = "io.github.projectlinden.core.invitation..";
 
     /**
      * Our main code only – test classes may break the rules (e.g. a test-only controller).
@@ -78,5 +82,24 @@ class ArchitectureTest {
                 .because("transactions belong to the core services – Spring honours both annotations");
         classes.check(LINDEN_CLASSES);
         methods.check(LINDEN_CLASSES);
+    }
+
+    @Test
+    @DisplayName("only invitations add members – no other class may call CircleService.addMember")
+    void onlyInvitations_addMembers() {
+        ArchRule rule = noClasses().that().resideOutsideOfPackage(INVITATIONS)
+                .should().callMethod(CircleService.class, "addMember", UUID.class, UUID.class, byte[].class)
+                .because("who may join a circle is decided by the invitation rules – owner check, one-time link, "
+                        + "expiry (SEC-002, ADR-0010); a call from anywhere else would skip them all");
+        rule.check(LINDEN_CLASSES);
+    }
+
+    @Test
+    @DisplayName("control: InvitationService really calls addMember – otherwise the rule above would guard a name that no longer exists")
+    void control_invitationServiceCallsAddMember() {
+        ArchRule rule = classes().that().haveFullyQualifiedName("io.github.projectlinden.core.invitation.InvitationService")
+                .should().callMethod(CircleService.class, "addMember", UUID.class, UUID.class, byte[].class)
+                .because("if addMember is renamed or its parameters change, the rule above must change with it");
+        rule.check(LINDEN_CLASSES);
     }
 }

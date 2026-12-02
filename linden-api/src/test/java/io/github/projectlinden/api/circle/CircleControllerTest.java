@@ -13,18 +13,19 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.*;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.*;
 import static org.springframework.http.HttpHeaders.LOCATION;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -39,6 +40,9 @@ class CircleControllerTest {
     private static final UUID CIRCLE_ID = UUID.fromString("3c1e7a52-8f4d-4b6a-9e21-5d7f0a8c4b13");
     private static final UUID OTHER_CIRCLE_ID = UUID.fromString("6a9d2e14-7c3b-4f85-a1d6-0e8b5c7f2a94");
     private static final UUID MEMBER_ID = UUID.fromString("d4f6a8b0-2c1e-4a3b-8d5f-7e9a1b3c5d70");
+    private static final byte[] PROFILE = {0, 69, 114, 105, 107};
+    private static final String PROFILE_BASE64 = "AEVyaWs=";   // the same 5 bytes as Base64 text
+    private static final String PROFILE_URL = CIRCLES_URL + "/" + CIRCLE_ID + "/members/me/profile";
     private static final byte[] PAYLOAD = {0, 70, 97, 109};
     private static final String PAYLOAD_BASE64 = "AEZhbQ==";   // the same 4 bytes as Base64 text
 
@@ -277,5 +281,155 @@ class CircleControllerTest {
                         .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("use_leave_instead"));
+    }
+
+    @Test
+    @DisplayName("set my profile → 204; the service gets my id from the token and the exact bytes")
+    void setProfile_asMember_returns204() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isNoContent());
+        verify(circleService).setOwnProfile(eq(CIRCLE_ID), eq(USER_ID), aryEq(PROFILE));
+    }
+
+    @Test
+    @DisplayName("a userId smuggled into the body is ignored – identity comes only from the token")
+    void setProfile_withAUserIdInTheBody_usesTheTokensId() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest(
+                        "{\"profile\": \"" + PROFILE_BASE64 + "\", \"userId\": \"" + MEMBER_ID + "\"}"))
+                .andExpect(status().isNoContent());
+        verify(circleService).setOwnProfile(eq(CIRCLE_ID), eq(USER_ID), aryEq(PROFILE));
+        verify(circleService, never()).setOwnProfile(any(), eq(MEMBER_ID), any());
+    }
+
+    @Test
+    @DisplayName("there is no endpoint for someone else's profile → 404; the service is never called")
+    void setProfile_ofAnotherMember_doesNotExist() throws Exception {
+        // when + then
+        mockMvc.perform(put(CIRCLES_URL + "/" + CIRCLE_ID + "/members/" + MEMBER_ID + "/profile")
+                        .with(jwt().jwt(token -> token.subject(USER_ID.toString())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isNotFound());
+        verify(circleService, never()).setOwnProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("empty profile → 400 naming the field; the service is never called")
+    void setProfile_empty_returns400NamingTheField() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("profile"));
+        verify(circleService, never()).setOwnProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("profile one byte over the limit → 400; the service is never called")
+    void setProfile_overTheLimit_returns400() throws Exception {
+        // given
+        String tooLarge = Base64.getEncoder().encodeToString(new byte[CircleMember.MAX_PROFILE_BYTES + 1]);
+
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"" + tooLarge + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("profile"));
+        verify(circleService, never()).setOwnProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("no profile field → 400 naming the field")
+    void setProfile_missing_returns400() throws Exception {
+        // when + then
+        mockMvc.perform(profileRequest("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("profile"));
+    }
+
+    @Test
+    @DisplayName("set my profile in a circle I am not in → 404 circle_not_found")
+    void setProfile_whenNotAMember_returns404() throws Exception {
+        // given
+        willThrow(new NotAMemberException(CIRCLE_ID))
+                .given(circleService).setOwnProfile(eq(CIRCLE_ID), eq(USER_ID), any());
+
+        // when + then
+        mockMvc.perform(profileRequest("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("circle_not_found"));
+    }
+
+    @Test
+    @DisplayName("no token → 401")
+    void setProfile_withoutToken_returns401() throws Exception {
+        // when + then
+        mockMvc.perform(put(PROFILE_URL).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private MockHttpServletRequestBuilder profileRequest(String json) {
+        return put(PROFILE_URL)
+                .with(jwt().jwt(token -> token.subject(USER_ID.toString())))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json);
+    }
+
+    @Test
+    @DisplayName("members → 200, oldest first; each has exactly userId, role, joinedAt and profile – the profile may be null")
+    void members_asMember_returnsExactlyFourFieldsPerMember() throws Exception {
+        // given – an entity's join time comes from the database, so mocks stand in for loaded rows
+        CircleMember owner = loadedMember(USER_ID, CircleRole.OWNER, "2026-10-01T10:00:00Z", PROFILE);
+        CircleMember member = loadedMember(MEMBER_ID, CircleRole.MEMBER, "2026-11-01T10:00:00Z", null);
+        given(circleService.findMembers(CIRCLE_ID, USER_ID)).willReturn(List.of(owner, member));
+
+        // when + then
+        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members")
+                        .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members.length()").value(2))
+                .andExpect(jsonPath("$.members[0]",
+                        allOf(aMapWithSize(4), hasKey("userId"), hasKey("role"), hasKey("joinedAt"), hasKey("profile"))))
+                .andExpect(jsonPath("$.members[1]",
+                        allOf(aMapWithSize(4), hasKey("userId"), hasKey("role"), hasKey("joinedAt"), hasKey("profile"))))
+                .andExpect(jsonPath("$.members[0].userId").value(USER_ID.toString()))
+                .andExpect(jsonPath("$.members[0].role").value("owner"))
+                .andExpect(jsonPath("$.members[0].joinedAt").value("2026-10-01T10:00:00Z"))
+                .andExpect(jsonPath("$.members[0].profile").value(PROFILE_BASE64))
+                .andExpect(jsonPath("$.members[1].userId").value(MEMBER_ID.toString()))
+                .andExpect(jsonPath("$.members[1].role").value("member"))
+                .andExpect(jsonPath("$.members[1].profile").value(nullValue()));
+    }
+
+    @Test
+    @DisplayName("members of a circle I am not in (or that does not exist) → 404 circle_not_found")
+    void members_whenNotAMember_returns404() throws Exception {
+        // given
+        given(circleService.findMembers(CIRCLE_ID, USER_ID)).willThrow(new NotAMemberException(CIRCLE_ID));
+
+        // when + then
+        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members")
+                        .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("circle_not_found"));
+    }
+
+    @Test
+    @DisplayName("members without a login → 401; the service is never called")
+    void members_withoutToken_returns401() throws Exception {
+        // when + then
+        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members"))
+                .andExpect(status().isUnauthorized());
+        verify(circleService, never()).findMembers(any(), any());
+    }
+
+    private static CircleMember loadedMember(UUID userId, CircleRole role, String joinedAt, byte[] profile) {
+        CircleMember member = mock(CircleMember.class);
+        given(member.getId()).willReturn(new CircleMemberId(CIRCLE_ID, userId));
+        given(member.getRole()).willReturn(role);
+        given(member.getJoinedAt()).willReturn(Instant.parse(joinedAt));
+        given(member.getProfile()).willReturn(profile);
+        return member;
     }
 }

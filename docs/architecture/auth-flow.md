@@ -79,6 +79,7 @@ erDiagram
         uuid user_id FK
         string role "owner or member"
         timestamp joined_at
+        bytes profile "name, sealed on the phone – or null"
     }
     INVITATION {
         uuid id PK
@@ -106,6 +107,9 @@ opaque `payload` (first byte = format version, `0` = the fake lock – readable 
 creator becomes `owner` in the same transaction, and a writing request creates the caller's `APP_USER` row if it is
 their first request. Roles are stored as fixed lowercase text (`owner`, `member`) with a database `CHECK`. Deleting a
 circle removes its memberships (`ON DELETE CASCADE`), never users.
+**A member's name lives on the membership** (`circle_member.profile`, migration `V4__add_member_profile.sql`): a sealed
+profile, 1–4096 bytes, format version first (`0` = fake lock) – per circle, so a person can be "Anna" in one circle and
+"Mum" in another; `NULL` until set (shown as "Member"). The server never reads it.
 **`INVITATION` exists** (migration `V3__create_invitation.sql`): only the SHA-256 fingerprint of the link's token is
 stored, never the token and never who used it (membership records that). The database sets `created_at` and
 `expires_at` (`now() + 72 hours`); `used_at`, `cancelled_at` and `account_requested_at` change only through single SQL
@@ -253,10 +257,17 @@ sequenceDiagram
   `OwnerChangedEvent`): `CircleService` announces the change, `InvitationService` listens and cancels – in the same
   transaction, so both succeed or fail together. The circle package knows nothing about invitations.
 
-### 4.3 Joining **(coming)**
+### 4.3 Joining
 
 **Only *Accept*, while logged in, makes someone a member** (ADR-0010) – for people with an account and for new people
-alike. Identity comes only from the login token, never from the request body.
+alike. Identity comes only from the login token, never from the request body. *Accept*, the member list and the sealed
+profile are built; the account step for new people is **(coming)**.
+
+| Request | Answer |
+|---|---|
+| `POST /api/v1/invitations/accept` `{ "token", "profile"? }` | `200` `{ "circleId" }`; already a member → `409 already_member` (the link stays open); every dead link – malformed, unknown, expired, used, cancelled, circle gone – → the same `404 invitation_not_found` |
+| `GET /api/v1/circles/{circleId}/members` | `200` `{ "members": [ { "userId", "role", "joinedAt", "profile" } ] }` – members only, oldest first, exactly these four fields |
+| `PUT /api/v1/circles/{circleId}/members/me/profile` `{ "profile" }` | `204` – only `me`: there is no endpoint for someone else's profile |
 
 ```mermaid
 sequenceDiagram
@@ -269,7 +280,7 @@ sequenceDiagram
 
     N->>W: opens …/bifrost#token
     W->>W: reads the token, removes it from the address bar
-    opt Erik has no account yet
+    opt Erik has no account yet (coming)
         W->>A: POST /api/v1/invitations/account { token, email }
         A->>P: mark "account requested" (one statement – one account per link)
         A->>K: create the user (least-privilege service account, Admin API)
@@ -277,7 +288,9 @@ sequenceDiagram
         N->>K: sets it – and is logged in
     end
     W->>A: POST /api/v1/invitations/accept { token, profile } + JWT
-    A->>P: claim the open invitation in one statement – used_at = now()
+    A->>P: find the open invitation by its fingerprint
+    A->>P: lock the circle's row – already a member? then 409, nothing changed
+    A->>P: claim the invitation in one statement – used_at = now()
     A->>P: membership (role member) + sealed profile
     A-->>W: 200 – the circle's id
     W->>A: GET /api/v1/circles/{circleId}/members
@@ -285,6 +298,14 @@ sequenceDiagram
     W->>N: "You're now in Family – Anna, Lars, Mum" + "This isn't right – leave"
 ```
 
+- **Two people with one link at the same moment:** the circle's lock puts them in a queue, and the one-statement claim
+  (`… WHERE used_at IS NULL AND … AND expires_at > now()`) lets only one of them use the link – the other gets the
+  same `404` as for a used link.
+- **Membership is still written only in `circle/`:** `InvitationService` decides *whether* someone may join, then calls
+  `CircleService.addMember` (`MANDATORY`, inside the same transaction); `addMember` refuses an existing member, so an
+  owner can never be overwritten as a plain member.
+- **The member list** is the circle's own data: the web app shows it right after joining, so a link edited to say
+  *"Mum invites you"* can't hide who is really in the circle.
 - **The account step writes no membership.** A mistyped email address gets an empty account, never a circle.
 - **The screen after joining shows the circle as it really is**, from the member list – the names in the link's `#`
   part are not verified, so they are never trusted.

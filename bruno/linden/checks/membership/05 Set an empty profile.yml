@@ -1,0 +1,32 @@
+info:
+  name: Set an empty profile → 400
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{API_URL}}/circles/{{circleId}}/members/me/profile"
+  body:
+    type: json
+    data: |-
+      {
+        "profile": ""
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // An empty profile is refused – the rule is 1 to 4096 bytes
+        test("400 bad_request naming the field, never the value", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(400);
+          expect(res.getBody().errors[0].field).to.equal("profile");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

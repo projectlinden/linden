@@ -1,0 +1,33 @@
+info:
+  name: Accept an invitation
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/accept"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "profile": "AEVyaWs="
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Uses invitationToken, remembered by Create an invitation (memory only – never saved to a file).
+        // Log in as someone who is NOT yet in the circle – the owner gets 409 already_member.
+        test("200", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

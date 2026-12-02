@@ -1,0 +1,7 @@
+info:
+  name: Membership – profile, members, accept (one login)
+  type: folder
+  seq: 4
+
+request:
+  auth: inherit

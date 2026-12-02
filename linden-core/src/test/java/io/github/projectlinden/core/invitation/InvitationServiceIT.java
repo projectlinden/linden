@@ -1,7 +1,13 @@
 package io.github.projectlinden.core.invitation;
 
 import io.github.projectlinden.core.PostgresTestConfiguration;
-import io.github.projectlinden.core.circle.*;
+import io.github.projectlinden.core.circle.AlreadyMemberException;
+import io.github.projectlinden.core.circle.CircleMember;
+import io.github.projectlinden.core.circle.CircleMemberRepository;
+import io.github.projectlinden.core.circle.CircleRole;
+import io.github.projectlinden.core.circle.CircleService;
+import io.github.projectlinden.core.circle.NotAMemberException;
+import io.github.projectlinden.core.circle.NotCircleOwnerException;
 import io.github.projectlinden.core.user.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -58,6 +64,10 @@ class InvitationServiceIT {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
 
     private UUID circleId;
 
@@ -289,6 +299,172 @@ class InvitationServiceIT {
             // this test commits – clean up, so the other tests start from an empty database
             circleIds.forEach(id -> jdbcTemplate.update("DELETE FROM circle WHERE id = ?", id));
             jdbcTemplate.update("DELETE FROM app_user WHERE id IN (?, ?, ?)", OWNER_ID, MEMBER_ID, STRANGER_ID);
+        }
+    }
+
+    @Test
+    @DisplayName("a logged-in person accepts → member with role member, sealed profile stored, link used up, circle id returned")
+    void acceptInvitation_makesThemAMember_andUsesUpTheLink() {
+        // given
+        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
+        byte[] profile = {0, 69, 114, 105, 107};
+
+        // when
+        UUID joined = invitationService.acceptInvitation(invitation.token().value(), profile, STRANGER_ID);
+        entityManager.flush();
+
+        // then
+        assertThat(joined).isEqualTo(circleId);
+        Map<String, Object> membership = jdbcTemplate.queryForMap(
+                "SELECT role, profile FROM circle_member WHERE circle_id = ? AND user_id = ?", circleId, STRANGER_ID);
+        assertThat(membership.get("role")).isEqualTo("member");
+        assertThat((byte[]) membership.get("profile")).isEqualTo(profile);
+        assertThat(usedAt(invitation.id())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("accept without a profile → a member without one (shown as \"Member\")")
+    void acceptInvitation_withoutProfile_makesAMemberWithoutOne() {
+        // given
+        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
+
+        // when
+        invitationService.acceptInvitation(invitation.token().value(), null, STRANGER_ID);
+        entityManager.flush();
+
+        // then
+        byte[] stored = jdbcTemplate.queryForObject(
+                "SELECT profile FROM circle_member WHERE circle_id = ? AND user_id = ?", byte[].class,
+                circleId, STRANGER_ID);
+        assertThat(stored).isNull();
+    }
+
+    @Test
+    @DisplayName("malformed, unknown, cancelled, expired and used links all get the same 'not found'")
+    void acceptInvitation_malformedUnknownCancelledExpiredOrUsed_isNotFound() {
+        // given
+        NewInvitation cancelled = invitationService.createInvitation(circleId, OWNER_ID);
+        invitationService.cancelInvitation(circleId, cancelled.id(), OWNER_ID);
+
+        NewInvitation expired = invitationService.createInvitation(circleId, OWNER_ID);
+        jdbcTemplate.update("""
+                UPDATE invitation
+                SET created_at = now() - interval '4 days', expires_at = now() - interval '1 day'
+                WHERE id = ?""", expired.id());
+
+        NewInvitation used = invitationService.createInvitation(circleId, OWNER_ID);
+        invitationService.acceptInvitation(used.token().value(), null, STRANGER_ID);
+        UUID latecomer = UUID.fromString("4b6d8f0a-2c4e-4f6a-8b0d-2e4f6a8c0e2b");
+
+        // when + then
+        for (String token : List.of("not-a-token", InvitationToken.generate().value(), cancelled.token().value(),
+                expired.token().value(), used.token().value())) {
+            assertThatExceptionOfType(InvitationNotFoundException.class)
+                    .isThrownBy(() -> invitationService.acceptInvitation(token, null, latecomer));
+        }
+        assertThat(invitationService.findOpenInvitations(circleId, OWNER_ID)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a member accepts a link to their own circle → already a member; the link stays open")
+    void acceptInvitation_byAMember_isAlreadyMember_andTheLinkStaysOpen() {
+        // given
+        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
+
+        // when + then
+        assertThatExceptionOfType(AlreadyMemberException.class)
+                .isThrownBy(() -> invitationService.acceptInvitation(invitation.token().value(), null, MEMBER_ID));
+        assertThat(usedAt(invitation.id())).isNull();
+    }
+
+    @Test
+    @DisplayName("an invitation whose circle was deleted → not found, like any other dead link")
+    void acceptInvitation_whenTheCircleWasDeleted_isNotFound() {
+        // given
+        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
+        jdbcTemplate.update("DELETE FROM circle WHERE id = ?", circleId);   // its invitations go by cascade
+
+        // when + then
+        assertThatExceptionOfType(InvitationNotFoundException.class)
+                .isThrownBy(() -> invitationService.acceptInvitation(invitation.token().value(), null, STRANGER_ID));
+    }
+
+    @Test
+    @DisplayName("an account was already requested through the link → it can still be accepted (ADR-0010)")
+    void acceptInvitation_afterAnAccountWasRequested_stillWorks() {
+        // given
+        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
+        jdbcTemplate.update("UPDATE invitation SET account_requested_at = now() WHERE id = ?", invitation.id());
+
+        // when
+        invitationService.acceptInvitation(invitation.token().value(), null, STRANGER_ID);
+
+        // then
+        assertThat(circleService.isMember(circleId, STRANGER_ID)).isTrue();
+    }
+
+    @Test
+    @DisplayName("a person's very first request is the accept → their user row is created too")
+    void acceptInvitation_byAUserWithoutAUserRow_createsTheUserRow() {
+        // given
+        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
+        UUID brandNew = UUID.fromString("7a9c1e3b-5d7f-4b9d-8f1a-3c5e7a9c1e3b");
+
+        // when
+        invitationService.acceptInvitation(invitation.token().value(), null, brandNew);
+        entityManager.flush();
+
+        // then
+        Integer users = jdbcTemplate.queryForObject("SELECT count(*) FROM app_user WHERE id = ?", Integer.class, brandNew);
+        assertThat(users).isOne();
+    }
+
+    private Timestamp usedAt(UUID invitationId) {
+        return jdbcTemplate.queryForObject("SELECT used_at FROM invitation WHERE id = ?", Timestamp.class, invitationId);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
+    @DisplayName("two people accept the same link at the same moment → exactly one joins, the other gets 'not found'")
+    void acceptInvitation_twoPeopleSameLinkSameMoment_exactlyOneJoins() throws Exception {
+        UUID latecomer = UUID.fromString("5c7e9a1b-3d5f-4c7e-9a1b-3d5f7a9c1e3d");
+        List<UUID> circleIds = new ArrayList<>(List.of(circleId));   // @BeforeEach committed its circle too
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            for (int round = 1; round <= RACE_ROUNDS; round++) {
+                // given – a fresh circle with one open invitation
+                UUID raceCircleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+                circleIds.add(raceCircleId);
+                String token = invitationService.createInvitation(raceCircleId, OWNER_ID).token().value();
+                CountDownLatch startTogether = new CountDownLatch(1);
+                Future<Boolean> first = threads.submit(() -> joins(startTogether, token, STRANGER_ID));
+                Future<Boolean> second = threads.submit(() -> joins(startTogether, token, latecomer));
+
+                // when
+                startTogether.countDown();
+                int winners = (first.get() ? 1 : 0) + (second.get() ? 1 : 0);   // get() rethrows any other error
+
+                // then
+                Integer newMembers = jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM circle_member WHERE circle_id = ? AND role = 'member'",
+                        Integer.class, raceCircleId);
+                assertThat(winners).as("people who joined in round %d", round).isOne();
+                assertThat(newMembers).as("new members in round %d", round).isOne();
+            }
+        } finally {
+            // this test commits – clean up, so the other tests start from an empty database
+            circleIds.forEach(id -> jdbcTemplate.update("DELETE FROM circle WHERE id = ?", id));
+            jdbcTemplate.update("DELETE FROM app_user WHERE id IN (?, ?, ?, ?)",
+                    OWNER_ID, MEMBER_ID, STRANGER_ID, latecomer);
+        }
+    }
+
+    private boolean joins(CountDownLatch startTogether, String token, UUID userId) throws InterruptedException {
+        startTogether.await();
+        try {
+            invitationService.acceptInvitation(token, null, userId);
+            return true;
+        } catch (InvitationNotFoundException _) {
+            return false;   // the other one was faster – a correct outcome
         }
     }
 }

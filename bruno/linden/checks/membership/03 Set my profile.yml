@@ -1,0 +1,30 @@
+info:
+  name: Set my profile → 204
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{API_URL}}/circles/{{circleId}}/members/me/profile"
+  body:
+    type: json
+    data: |-
+      {
+        "profile": "AEFubmE="
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("set my sealed profile → 204, no body", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(204);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

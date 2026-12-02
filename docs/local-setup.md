@@ -121,6 +121,10 @@ The API only accepts a **Bearer token** from Keycloak (realm `linden`). Until `l
 
 Use made-up test users only – never a real person's email.
 
+**A second test user** (for joining a circle – Bruno `3 Manual → Accept as a second person`): the same steps again,
+e.g. username `tester2`, email `tester2@example.com`. Accepting an invitation only works for someone who is **not**
+yet in the circle, so the owner can't test it alone.
+
 ### 2. Get a token in Bruno (recommended)
 
 Set the auth **once on the collection**, so every request inherits it:
@@ -145,6 +149,10 @@ Set the auth **once on the collection**, so every request inherits it:
 
 The access token is valid for a few minutes; Bruno renews it with the refresh token, or you click
 **Get Access Token** again.
+
+**Switching between test users:** click **Get Access Token** again and log in as the other user. If Bruno logs you in
+as the previous user without asking (Keycloak still has that session), add `?prompt=login` to the end of the
+**Authorization URL** – Keycloak then always shows the login page.
 
 **Check:** `GET http://localhost:8080/api/v1/me` → `200` with `{"userId":"…"}` (the user's ID in Keycloak).
 
