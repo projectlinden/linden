@@ -141,7 +141,7 @@ public class CircleService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void addMember(UUID circleId, UUID userId, byte @Nullable [] profile) {
-        if (isMember(circleId, userId)) {
+        if (circleMemberRepository.existsById(new CircleMemberId(circleId, userId))) {
             throw new AlreadyMemberException(circleId);
         }
         appUserRepository.insertIfAbsent(userId);

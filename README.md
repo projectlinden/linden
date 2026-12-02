@@ -22,9 +22,14 @@ Requires Java 25, Docker and Docker Compose.
 ```bash
 cp .env.example .env # then replace every change-me in .env
 
+```
+
+```bash
 # Everything: Postgres, Keycloak, Garage + monitoring (Prometheus, Grafana, Loki, Fluent Bit)
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
+```
 
+```bash
 ./mvnw verify # build all modules and run all tests
 ```
 
