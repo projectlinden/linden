@@ -89,6 +89,10 @@ nvm use
 node --version  # v26.x.x
 ```
 
+`npm ci` runs **no install scripts** – `web/.npmrc` switches them off, so no package can run code while it's
+installed (see [project rules](project-rules.md#npm-install-scripts-off)). Your own scripts (`npm run dev`, `test`, …)
+run as usual.
+
 ### 2. Install and start
 
 The backend first (Postgres, Keycloak, the Spring Boot app – see above), then in `web/`:
