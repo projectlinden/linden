@@ -13,8 +13,8 @@ Inside the app, a group of people is called a *kreds* (Danish for *circle*).
 
 ## Stack
 
-Java 25 · Spring Boot 4 · Postgres · Keycloak · S3 (Garage locally) · Prometheus, Grafana, Loki · React + Vite +
-TypeScript (web app, started)
+Requires Java 25, Docker and Docker Compose – and for the web app, Node 26 (
+see [Web app – first run](docs/local-setup.md#web-app--first-run)).
 
 ## Getting started
 

@@ -63,25 +63,6 @@ Run configuration for `LindenApplication` → **Modify options → Environment v
 - The database timeouts are in `application.properties`: at most 3 s to get a connection, so a stopped or paused
   database gives a quick `503 service_unavailable`, never a hanging request.
 
-## Web app – first run
-
-The web app lives in `web/` (an npm workspace: `linden-web` and `linden-crypto`). What each file there is for, and
-the everyday commands: [`web/README.md`](../web/README.md).
-
-### 1. Node 26 with nvm (once)
-
-The web app needs **Node 26** (`web/.nvmrc`). Install nvm with the script from github.com/nvm-sh/nvm
-("Install & Update Script"), open a **new** terminal, then:
-
-```bash
-cd web
-nvm install     # reads .nvmrc – installs Node 26 next to any other version
-nvm use
-node --version  # v26.x.x
-```
-
-`nvm use` only switches **this** terminal. To start every terminal on 26: `nvm alias default 26`.
-
 ### 2. Install and start
 
 The backend first (Postgres, Keycloak, the Spring Boot app – see above), then in `web/`:
@@ -108,6 +89,25 @@ npm run dev     # http://localhost:5173 – /api goes to the backend on 8080
 | *Invalid profile property value … 'LINDEN_DB_PASSWORD=…'*                       | The password was put into *Active profiles* – move it to *Environment variables*, and **change the password** if that log line was shared anywhere |
 | *Connection to localhost:5432 refused*                                          | Postgres is not running – `docker compose up -d postgres`                                                                                          |
 | `GET /api/v1/me` → `503 service_unavailable`                                    | The database stopped or paused after the app started – start it again; the app reconnects by itself                                                |
+
+## Web app – first run
+
+The web app lives in `web/` (an npm workspace: `linden-web` and `linden-crypto`). What each file there is for, and
+the everyday commands: [`web/README.md`](../web/README.md).
+
+### 1. Node 26 with nvm (once)
+
+The web app needs **Node 26** (`web/.nvmrc`). Install nvm with the script from github.com/nvm-sh/nvm
+("Install & Update Script"), open a **new** terminal, then:
+
+```bash
+cd web
+nvm install     # reads .nvmrc – installs Node 26 next to any other version
+nvm use
+node --version  # v26.x.x
+```
+
+`nvm use` only switches **this** terminal. To start every terminal on 26: `nvm alias default 26`.
 
 ## Keycloak
 

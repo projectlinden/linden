@@ -149,10 +149,6 @@ buildNumber.properties
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
 
-# Node / Vite (linden-web)
-node_modules/
-dist/
-
 # Environment and secrets – never commit
 .env
 .env.*
@@ -160,10 +156,10 @@ dist/
 
 # --- Web app (web/) ---
 node_modules/
-web/**/dist/
+dist/
 *.tsbuildinfo
 
-# Editors – personal settings stay local
-.vscode/*
-!.vscode/extensions.json
+# Editors – personal settings stay local (in any folder, e.g. web/.vscode/)
+**/.vscode/*
+!**/.vscode/extensions.json
 

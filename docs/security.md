@@ -244,27 +244,27 @@ the skeleton – no login, no content yet.
 What is **not** protected yet, **sorted by when it must be done**. Before real users arrive, unfixed weaknesses move
 out of this public page, and a `SECURITY.md` explains how to report a vulnerability.
 
-| When                                   | Open point                                                                                                                                   |
-|----------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
-| **Now** – Phase 2, Step 7              | Accounts for new people through an invitation, deleting old invitation rows after 7 days                                                     |
-| **With the web app**                   | Duplicate creates from a double tap or an automatic retry (idempotency key)                                                                  |
-| With the web app                       | Encryption in the app – no post exists yet; the fake lock comes first, with its three guards (section 7)                                     |
-| With the web app                       | Login in the web app – tokens only in the tab's session storage (never local storage); logging out ends the Keycloak session too             |
-| **Before any server**                  | Keycloak runs in development mode (`start-dev`, HTTP, bootstrap admin), and its `/admin` paths must be blocked from the internet             |
-| Before any server                      | Token checking has no automated test – issuer, audience, signature and expiry are only checked by hand (Bruno)                               |
-| Before any server                      | The Keycloak realm file (PKCE, login flows, redirect addresses, password policy) is guarded only by review                                   |
-| Before any server                      | Request body size limit – Spring reads the whole body before validation                                                                      |
-| Before any server                      | Invitation limits – at most 20 open per circle, 30 new per day per inviter, 10 attempts per minute per network address                       |
-| Before any server                      | Image-pin check; the Postgres version sits in three places (Compose + two test configurations) – with the app's Dockerfile                   |
-| Before any server                      | GitHub Actions are pinned by tag, not by commit hash – a moved tag could change what CI runs; plus a Project rules check that fails on a tag |
-| **Before the swap** to real encryption | History backup design (ADR-0005), message format (ADR-0008)                                                                                  |
-| Before the swap                        | Who may add whom on the encryption side – the phones accept a new member only from the owner's phone; today only the server checks it        |
-| **Before the family alpha**            | Access tokens may carry email and name – the API needs neither                                                                               |
-| Before the family alpha                | Deleting an account in both Keycloak and Postgres; accounts that never joined a circle are deleted after 14 days                             |
-| Before the family alpha                | Licence check and dependency vulnerability audit in Project rules                                                                            |
-| Before the family alpha                | Encrypted server backups with a tested restore                                                                                               |
-| Before the family alpha                | The login page heading shows the code name (realm `displayName`)                                                                             |
-| **Before going public**                | Rate limiting on login and uploads                                                                                                           |
-| Before going public                    | `SECURITY.md` and an external security review                                                                                                |
-| **Not scheduled yet**                  | GitHub Actions are pinned by tag, not by commit SHA – a moved tag could change what CI runs                                                  |
-| Before any server                      | A check that the served web app really carries the strict Content Security Policy header                                                     |
+| When                               | Open point                                                                                                                                   |
+|------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| Now – Phase 2, Step 7              | Accounts for new people through an invitation, deleting old invitation rows after 7 days                                                     |
+| With the web app                   | Duplicate creates from a double tap or an automatic retry (idempotency key)                                                                  |
+| With the web app                   | Encryption in the app – no post exists yet; the fake lock comes first, with its three guards (section 7)                                     |
+| With the web app                   | Login in the web app – tokens only in the tab's session storage (never local storage); logging out ends the Keycloak session too             |
+| Before any server                  | Keycloak runs in development mode (`start-dev`, HTTP, bootstrap admin), and its `/admin` paths must be blocked from the internet             |
+| Before any server                  | A check that the served web app really carries the strict Content Security Policy header                                                     |
+| Before any server                  | Token checking has no automated test – issuer, audience, signature and expiry are only checked by hand (Bruno)                               |
+| Before any server                  | The Keycloak realm file (PKCE, login flows, redirect addresses, password policy) is guarded only by review                                   |
+| Before any server                  | Request body size limit – Spring reads the whole body before validation                                                                      |
+| Before any server                  | Invitation limits – at most 20 open per circle, 30 new per day per inviter, 10 attempts per minute per network address                       |
+| Before any server                  | Image-pin check; the Postgres version sits in three places (Compose + two test configurations) – with the app's Dockerfile                   |
+| Before any server                  | GitHub Actions are pinned by tag, not by commit hash – a moved tag could change what CI runs; plus a Project rules check that fails on a tag |
+| Before any server                  | Access tokens may carry email and name – the API needs neither                                                                               |
+| Before the swap to real encryption | History backup design (ADR-0005), message format (ADR-0008)                                                                                  |
+| Before the swap                    | Who may add whom on the encryption side – the phones accept a new member only from the owner's phone; today only the server checks it        |
+| Before the family alpha            | Deleting an account in both Keycloak and Postgres; accounts that never joined a circle are deleted after 14 days                             |
+| Before the family alpha            | Licence check and dependency vulnerability audit in Project rules                                                                            |
+| Before the family alpha            | Encrypted server backups with a tested restore                                                                                               |
+| Before the family alpha            | The login page heading shows the code name (realm `displayName`)                                                                             |
+| Before going public                | Rate limiting on login and uploads                                                                                                           |
+| Before going public                | `SECURITY.md` and an external security review                                                                                                |
+
