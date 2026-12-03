@@ -107,6 +107,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Package signatures
+        run: npm audit signatures
 
   all-checks:
     name: All checks

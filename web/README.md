@@ -29,6 +29,7 @@ Run them in `web/`.
 | `npm run build`, then `npm run preview`        | Builds the app and serves it on http://localhost:4173 **under the strict CSP** – the way it will be shipped                               |
 | npm run lint                                   | ESLint over both packages – strict TypeScript rules, React's hook rules, and our own: no dangerouslySetInnerHTML, no eval, no console.log |
 | npm run format / npm run format:check          | Prettier – formats the code / only checks it (CI uses check)                                                                              |
+| `npm audit signatures`                         | Checks the registry's signatures on every installed package (CI runs it after every install)                                              |
 
 lint and test are added here as they start working.
 
