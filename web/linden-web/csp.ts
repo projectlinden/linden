@@ -4,22 +4,17 @@
  */
 
 const common = [
-    "default-src 'self'",
-    "img-src 'self'",
-    "font-src 'self'",
-    "object-src 'none'",
-    "base-uri 'none'",
-    "frame-ancestors 'none'",
-    "form-action 'self'",
+  "default-src 'self'",
+  "img-src 'self'",
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
 ];
 
 /** For the finished app: only our own files, no inline code, network calls only to our own origin. */
-export const STRICT_CSP = [
-    ...common,
-    "script-src 'self'",
-    "style-src 'self'",
-    "connect-src 'self'",
-].join('; ');
+export const STRICT_CSP = [...common, "script-src 'self'", "style-src 'self'", "connect-src 'self'"].join('; ');
 
 /**
  * Only for Vite's development server – never shipped.
@@ -27,8 +22,8 @@ export const STRICT_CSP = [
  * and live reload talks over a WebSocket.
  */
 export const DEV_SERVER_CSP = [
-    ...common,
-    "script-src 'self' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
-    "connect-src 'self' ws://localhost:5173",
+  ...common,
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self' ws://localhost:5173",
 ].join('; ');

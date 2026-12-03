@@ -116,3 +116,35 @@ The image is pinned by digest, so Dependabot does not update it. To update:
 
 A throw-away branch with a fake private key turned "Project rules" red and blocked the merge
 (local and CI: `leaks found: 1`, exit code 1). Re-run this break check after changing the job.
+
+## The CI workflow and "All checks"
+
+Besides "Project rules", one more check is **required** in `protect-main`: **"All checks"**, the last job of
+`.github/workflows/ci.yml`. The workflow checks only what a pull request changed – without ever leaving a required
+check waiting.
+
+| Job                                             | Runs when                                                                                    | What it does                                                                                        |
+|-------------------------------------------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| **What changed**                                | always                                                                                       | Lists the pull request's files and decides: backend yes/no, web yes/no. On `main`, everything runs  |
+| **Backend – build and tests**                   | anything outside `web/`, `docs/`, `bruno/` and Markdown changed – **when in doubt, it runs** | `./mvnw verify` – all unit and integration tests                                                    |
+| **Web – formatting, lint, types, tests, build** | anything in `web/` changed                                                                   | `npm ci`, Prettier check, ESLint, `tsc`, Vitest, `vite build` – on the Node version in `web/.nvmrc` |
+| **All checks**                                  | always                                                                                       | Green only if "What changed" succeeded and every other job **passed or was skipped on purpose**     |
+
+**Why one final job is the required check:** a required check that never runs blocks the merge forever, and a job
+skipped because something *before* it failed would look harmless. "All checks" always runs and tells the two apart.
+A change to `ci.yml` itself runs everything.
+
+**Against a hanging build:** every job has a time limit (backend 15 minutes, web 10, the small jobs 2), and Maven
+gives up on a silent download after 60 seconds (`.mvn/maven.config`) instead of its default 30 minutes.
+
+**Dependabot** (`.github/dependabot.yml`) proposes updates weekly for Maven, GitHub Actions, Docker Compose and npm
+(`web/`). npm updates only once a version is **a week old** (`cooldown`) – hijacked packages are usually pulled within
+days – and related packages arrive as one pull request. **Held back on purpose:** TypeScript 7 (until typescript-eslint
+supports it) and new majors of `@types/node` (they follow Node in `web/.nvmrc`).
+
+### Run it locally
+
+```bash
+./mvnw verify                                                                          # backend
+cd web && npm ci && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build   # web
+```
