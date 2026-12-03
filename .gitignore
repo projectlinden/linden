@@ -85,8 +85,6 @@ fabric.properties
 .run/
 *.iml
 
-!.idea/codeStyles
-
 ### Java ###
 # Compiled class file
 *.class
