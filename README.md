@@ -1,6 +1,6 @@
 # Linden
 
-![Build](https://github.com/projectlinden/linden/actions/workflows/build.yml/badge.svg)
+![CI](https://github.com/projectlinden/linden/actions/workflows/ci.yml/badge.svg)
 
 > A calm, private place for the people you actually know. Made in the Nordics.
 
