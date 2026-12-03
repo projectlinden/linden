@@ -158,3 +158,12 @@ dist/
 .env.*
 !.env.example
 
+# --- Web app (web/) ---
+node_modules/
+web/**/dist/
+*.tsbuildinfo
+
+# Editors – personal settings stay local
+.vscode/*
+!.vscode/extensions.json
+
