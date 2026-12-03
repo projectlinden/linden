@@ -72,6 +72,43 @@ Run configuration for `LindenApplication` → **Modify options → Environment v
 | *Connection to localhost:5432 refused*                                          | Postgres is not running – `docker compose up -d postgres`                                                                                          |
 | `GET /api/v1/me` → `503 service_unavailable`                                    | The database stopped or paused after the app started – start it again; the app reconnects by itself                                                |
 
+## Web app – first run
+
+The web app lives in `web/` (an npm workspace: `linden-web` and `linden-crypto`). What each file there is for, and
+the everyday commands: [`web/README.md`](../web/README.md).
+
+### 1. Node 26 with nvm (once)
+
+The web app needs **Node 26** (`web/.nvmrc`). Install nvm with the script from github.com/nvm-sh/nvm
+("Install & Update Script"), open a **new** terminal, then:
+
+```bash
+cd web
+nvm install     # reads .nvmrc – installs Node 26 next to any other version
+nvm use
+node --version  # v26.x.x
+```
+
+### 2. Install and start
+
+The backend first (Postgres, Keycloak, the Spring Boot app – see above), then in `web/`:
+
+```bash
+npm ci          # exactly the versions in package-lock.json
+npm run dev     # http://localhost:5173 – /api goes to the backend on 8080
+```
+
+`nvm use` only switches **this** terminal. To start every terminal on 26: `nvm alias default 26`.
+
+### When it does not work
+
+| Symptom                                                      | Cause                                                                                                                       |
+|--------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `EBADENGINE` … `Actual: node v22…`                           | This terminal is on another Node version – `nvm use` in `web/` (`engine-strict` stops npm on purpose)                       |
+| `Failed to resolve import "react"` / "could not be resolved" | An install stopped early (often on `EBADENGINE`) – `nvm use`, then `npm ci` again                                           |
+| `Port 5173 is already in use`                                | Another dev server is running – stop it; the port is fixed on purpose (Keycloak sends logins back only to `localhost:5173`) |
+| `http proxy error … ECONNREFUSED` for `/api/…`               | The Spring Boot app is not running                                                                                          |
+
 ## Keycloak
 
 Runs in development mode (`start-dev`) on http://localhost:8180, with its data in the `keycloak` database.
