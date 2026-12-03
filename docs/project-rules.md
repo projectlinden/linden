@@ -98,7 +98,7 @@ lines="$(grep -E '^[[:space:]]*ignore-scripts[[:space:]]*=' web/.npmrc || true)"
 
 ### Proven to fail
 
-A commit that added `ignore-scripts=false` below the real line turned the step red (PR #…).
+A commit that added `ignore-scripts=false` below the real line turned the step red (PR #54).
 
 ### Run it locally
 
