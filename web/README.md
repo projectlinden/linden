@@ -59,6 +59,8 @@ Run them in `web/`.
   public registry, without a login.
 - **Install scripts stay off** (`ignore-scripts=true`, checked by Project rules). A package that truly needs its script
   gets one explicit, reviewed `npm rebuild <package>` – never switch them back on.
+- **No `pre…` / `post…` hooks** (`pretest`, `prebuild`): with install scripts off, npm skips them silently – write
+  every step as its own script.
 - **Never `npm install` without committing the lockfile change** in the same commit.
 - **Never commit `node_modules/` or `dist/`** – both are in the root `.gitignore`; `npm ci` rebuilds the first,
   `npm run build` the second.

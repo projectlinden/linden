@@ -110,7 +110,6 @@ jobs:
       - name: Build
         run: npm run build
 
-
   all-checks:
     name: All checks
     needs: [ changes, backend, web ]
