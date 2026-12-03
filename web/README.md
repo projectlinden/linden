@@ -62,3 +62,5 @@ lint and test are added here as they start working.
 - **Never commit `node_modules/` or `dist/`** – both are in the root `.gitignore`; `npm ci` rebuilds the first,
   `npm run build` the second.
 - **No dangerouslySetInnerHTML, no eval, no console.log** – ESLint stops them (ADR-0011, SEC-007).
+- **TypeScript stays on 6** until typescript-eslint supports TypeScript 7 – Dependabot holds the major update back
+  (`.github/dependabot.yml`); remove that `ignore` when it's time.
