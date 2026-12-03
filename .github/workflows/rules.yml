@@ -39,6 +39,7 @@ jobs:
             echo "::error file=web/.npmrc::npm install scripts must stay off – web/.npmrc needs exactly one line ignore-scripts=true (SEC-009)"
             exit 1
           fi
+
       - name: Set up Java 25
         uses: actions/setup-java@v6
         with:

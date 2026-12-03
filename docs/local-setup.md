@@ -89,10 +89,6 @@ nvm use
 node --version  # v26.x.x
 ```
 
-`npm ci` runs **no install scripts** – `web/.npmrc` switches them off, so no package can run code while it's
-installed (see [project rules](project-rules.md#npm-install-scripts-off)). Your own scripts (`npm run dev`, `test`, …)
-run as usual.
-
 ### 2. Install and start
 
 The backend first (Postgres, Keycloak, the Spring Boot app – see above), then in `web/`:
@@ -101,6 +97,10 @@ The backend first (Postgres, Keycloak, the Spring Boot app – see above), then 
 npm ci          # exactly the versions in package-lock.json
 npm run dev     # http://localhost:5173 – /api goes to the backend on 8080
 ```
+
+`npm ci` runs **no install scripts** – `web/.npmrc` switches them off, so no package can run code while it's
+installed (see [project rules](project-rules.md#npm-install-scripts-off)). Your own scripts (`npm run dev`, `test`, …)
+run as usual.
 
 `nvm use` only switches **this** terminal. To start every terminal on 26: `nvm alias default 26`.
 
