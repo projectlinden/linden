@@ -97,6 +97,8 @@ jobs:
 
       - name: Install exactly the locked versions
         run: npm ci
+      - name: Package signatures
+        run: npm audit signatures
       - name: Formatting
         run: npm run format:check
       - name: Lint

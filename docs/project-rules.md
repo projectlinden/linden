@@ -7,6 +7,7 @@ and on every push to `main`. It is a **required check** in the ruleset `protect-
 | Step                           | Rule                                                                                                                                                            | Tool                                                                                                                             |
 |--------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------|
 | **No secrets in Git**          | No password, key or token in any commit of any branch                                                                                                           | [gitleaks](https://github.com/gitleaks/gitleaks) (MIT), official image `ghcr.io/gitleaks/gitleaks`, pinned by tag **and** digest |
+| **npm install scripts off**    | `web/.npmrc` keeps `ignore-scripts=true` – exactly one such line – so no npm package runs code while it's installed                                             | `grep` in the workflow                                                                                                           |
 | **No content in the database** | Every database column is on the allow list as `metadata` or `encrypted`, with a reason – no readable content                                                    | `SchemaClassificationIT` (Testcontainers Postgres)                                                                               |
 | **Module boundaries**          | `linden-core` knows nothing about HTTP or tokens; `linden-api` reaches the database only through core services – no repositories, JPA, JDBC or `@Transactional` | `ArchitectureTest` ([ArchUnit](https://www.archunit.org), Apache-2.0)                                                            |
 
@@ -78,6 +79,26 @@ Re-run this break check after changing the rules.
 
 gitleaks scans the **whole history** (`fetch-depth: 0`) – a secret that was added and later removed is still in Git,
 and this repository is public. Output is redacted (`--redact`), so a finding never prints the secret in the CI log.
+
+## npm install scripts off
+
+npm normally runs every package's install scripts (`preinstall`, `install`, `postinstall`) – for every package in the
+tree, including ones nobody chose directly. A hijacked package would run its code on install, before any test. So
+`web/.npmrc` switches them off, for every npm command in `web/`, on every machine. The step fails unless the file has
+**exactly one** `ignore-scripts` line and it says `true` – a second line further down would otherwise win.
+
+If a package ever truly needs its script (e.g. to build a native part), it gets one explicit, reviewed
+`npm rebuild <package>` – scripts are never switched back on. Today no package needs one.
+
+### Run it locally
+
+```bash
+lines="$(grep -E '^[[:space:]]*ignore-scripts[[:space:]]*=' web/.npmrc || true)"; [ "$lines" = "ignore-scripts=true" ] && echo OK || echo RED
+```
+
+### Proven to fail
+
+A commit that added `ignore-scripts=false` below the real line turned the step red (PR #54).
 
 ### Run it locally
 
