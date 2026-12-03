@@ -27,15 +27,18 @@ More commands (`dev`, `build`, `test`, `lint`) are listed here as they start wor
 
 ## Files and why
 
-| File                | What it is for                                                                                                                                                                                                                      |
-|---------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `package.json`      | The parent: lists the two packages (`workspaces`, `linden-crypto` first – the app depends on it), the shared tools, and scripts that hand the work to the packages. `"private": true` – never published. `"engines"` – Node 26 only |
-| `package-lock.json` | The exact version of every package, including the dependencies of dependencies. **Committed.** CI installs from it with `npm ci`                                                                                                    |
-| `.nvmrc`            | The Node version (`26`) – read by nvm (`nvm use`), and later by CI                                                                                                                                                                  |
-| `.npmrc`            | npm settings for this folder: `engine-strict=true` (npm **stops** on the wrong Node version instead of warning) and `save-exact=true` (`package.json` records `8.1.3`, not `^8.1.3`)                                                |
+| File                 | What it is for                                                                                                                                                                                                                                                                                  |
+|----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `package.json`       | The parent: lists the two packages (`workspaces`, `linden-crypto` first – the app depends on it), the shared tools, and scripts that hand the work to the packages. `"private": true` – never published. `"engines"` – Node 26 only                                                             |
+| `package-lock.json`  | The exact version of every package, including the dependencies of dependencies. **Committed.** CI installs from it with `npm ci`                                                                                                                                                                |
+| `.nvmrc`             | The Node version (`26`) – read by nvm (`nvm use`), and later by CI                                                                                                                                                                                                                              |
+| `.npmrc`             | npm settings for this folder: `engine-strict=true` (npm **stops** on the wrong Node version instead of warning) and `save-exact=true` (`package.json` records `8.1.3`, not `^8.1.3`)                                                                                                            |
+| `tsconfig.base.json` | The TypeScript rules both packages share: `strict` (null safety), `noUncheckedIndexedAccess` (`bytes[0]` may be missing), and settings that make TypeScript check exactly what Vite can compile. TypeScript only **checks** (`noEmit`) – Vite builds. Each package's `tsconfig.json` extends it |
 
 ## Rules
 
 - **`.npmrc` never holds a secret.** npm can keep registry login tokens there – this file is committed. We use only the
   public registry, without a login.
 - **Never `npm install` without committing the lockfile change** in the same commit.
+- **TypeScript stays on 6** until typescript-eslint supports TypeScript 7 (ADR-0011 follow-up, decided 2026-12-03).
+  Don't merge a Dependabot update to 7 before that.

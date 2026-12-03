@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    // What the code may use
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+
+    // How imports work: Vite bundles, TypeScript only checks
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "resolveJsonModule": true,
+
+    // Strictness
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "skipLibCheck": true
+  }
+}
