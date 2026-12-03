@@ -13,11 +13,13 @@ Inside the app, a group of people is called a *kreds* (Danish for *circle*).
 
 ## Stack
 
-Java 25 · Spring Boot 4 · Postgres · Keycloak · S3 (Garage locally) · Prometheus, Grafana, Loki · React PWA (planned)
+Java 25 · Spring Boot 4 · Postgres · Keycloak · S3 (Garage locally) · Prometheus, Grafana, Loki · React + Vite +
+TypeScript (web app, started)
 
 ## Getting started
 
-Requires Java 25, Docker and Docker Compose.
+Requires Java 25, Docker and Docker Compose – and for the web app, Node 26 (
+see [Web app – first run](docs/local-setup.md#web-app--first-run)).
 
 ```bash
 cp .env.example .env # then replace every change-me in .env
@@ -51,6 +53,7 @@ First start? See [docs/local-setup.md](docs/local-setup.md) (Garage setup, Keycl
 ## Documentation
 
 - [Local setup](docs/local-setup.md) – first start, Keycloak, Garage, tokens with Bruno
+- [Web app](web/README.md) – the npm workspace: what each file is for, the commands, the rules
 - [Project rules](docs/project-rules.md) – what the "Project rules" CI job checks, and what to do when it is red
 - [Architecture](docs/architecture/) – login (`auth-flow.md`) and end-to-end encryption (`encryption-flow.md`)
 - [Operations](docs/operations/) – monitoring and the log inventory

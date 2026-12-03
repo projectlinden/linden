@@ -63,6 +63,43 @@ Run configuration for `LindenApplication` → **Modify options → Environment v
 - The database timeouts are in `application.properties`: at most 3 s to get a connection, so a stopped or paused
   database gives a quick `503 service_unavailable`, never a hanging request.
 
+## Web app – first run
+
+The web app lives in `web/` (an npm workspace: `linden-web` and `linden-crypto`). What each file there is for, and
+the everyday commands: [`web/README.md`](../web/README.md).
+
+### 1. Node 26 with nvm (once)
+
+The web app needs **Node 26** (`web/.nvmrc`). Install nvm with the script from github.com/nvm-sh/nvm
+("Install & Update Script"), open a **new** terminal, then:
+
+```bash
+cd web
+nvm install     # reads .nvmrc – installs Node 26 next to any other version
+nvm use
+node --version  # v26.x.x
+```
+
+`nvm use` only switches **this** terminal. To start every terminal on 26: `nvm alias default 26`.
+
+### 2. Install and start
+
+The backend first (Postgres, Keycloak, the Spring Boot app – see above), then in `web/`:
+
+```bash
+npm ci          # exactly the versions in package-lock.json
+npm run dev     # http://localhost:5173 – /api goes to the backend on 8080
+```
+
+### When it does not work
+
+| Symptom                                                      | Cause                                                                                                                       |
+|--------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `EBADENGINE` … `Actual: node v22…`                           | This terminal is on another Node version – `nvm use` in `web/` (`engine-strict` stops npm on purpose)                       |
+| `Failed to resolve import "react"` / "could not be resolved" | An install stopped early (often on `EBADENGINE`) – `nvm use`, then `npm ci` again                                           |
+| `Port 5173 is already in use`                                | Another dev server is running – stop it; the port is fixed on purpose (Keycloak sends logins back only to `localhost:5173`) |
+| `http proxy error … ECONNREFUSED` for `/api/…`               | The Spring Boot app is not running                                                                                          |
+
 ### When it does not start
 
 | Symptom                                                                         | Cause                                                                                                                                              |
