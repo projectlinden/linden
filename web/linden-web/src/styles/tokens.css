@@ -1,0 +1,143 @@
+/*
+ * Design tokens – copied from "Linden – design system v1" (UX-009, version 1796141768-b347, 2026-11-29).
+ * The design system is the source: a value changes THERE first (with its contrast checked), then here.
+ * Components use only these variables – never a raw colour, size or radius (ADR-0011).
+ * Light is the default. Dark follows the phone's setting, unless the person chose in the app:
+ * <html data-theme="light"> or <html data-theme="dark"> wins over the phone (UX-015).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Colours – light */
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --edge: #e6e1d6;
+  --edge-control: #8c8478;
+  --ink: #1e292e;
+  --ink-muted: #5b6870;
+  --action: #36617a;
+  --on-action: #ffffff;
+  --info-bg: #efece5;
+  --info-ink: #3f4a4f;
+  --attention-bg: #f7e9d2;
+  --attention-ink: #5a4220;
+  --attention-edge: #b8862e;
+  --kicker: #56703f;
+  --banner: #a32d2d;
+  --on-banner: #ffffff;
+  --scrim: rgba(30, 41, 46, 0.45);
+  --tint-birch: #ebd9b8;
+  --tint-birch-ink: #6b4a16;
+  --tint-moss: #dde4cc;
+  --tint-moss-ink: #3f5a2c;
+  --tint-clay: #f0d5c6;
+  --tint-clay-ink: #7a3b24;
+  --symbol-ring: #36617a;
+  --symbol-trunk: #8a6a4a;
+  --symbol-crown: #56703f;
+  --symbol-crown-light: #7c9a5e;
+
+  /* Text styles – font shorthand: weight size/line-height family */
+  /* The design system names the font "Figtree"; the self-hosted package (@fontsource-variable/figtree)
+     names its one variable file "Figtree Variable" – listed first, so the bundled file is used. */
+  --font-sans: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+  --text-word: 700 34px/40px var(--font-sans);
+  --text-screen-title: 700 30px/36px var(--font-sans);
+  --text-title: 700 24px/30px var(--font-sans);
+  --text-slogan: 400 22px/32px var(--font-sans);
+  --text-body: 400 17px/26px var(--font-sans);
+  --text-button: 600 17px/22px var(--font-sans);
+  --text-post: 400 16px/24px var(--font-sans);
+  --text-label: 600 15px/22px var(--font-sans);
+  --text-meta: 400 13px/18px var(--font-sans);
+  --text-tab: 600 12px/16px var(--font-sans);
+  --text-kicker: 700 12px/16px var(--font-sans);
+  --text-kicker-letter-spacing: 0.16em;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-sheet: 26px;
+  --radius-pill: 9999px;
+
+  /* Sizes */
+  --size-touch: 44px;
+  --size-button: 56px;
+  --size-avatar: 40px;
+}
+
+/* Dark – because the phone is set to dark, and the person didn't choose light in the app. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #12181b;
+    --surface: #1c2428;
+    --edge: #2c373c;
+    --edge-control: #6b777c;
+    --ink: #e3d7c1;
+    --ink-muted: #a9a291;
+    --action: #9ec0d3;
+    --on-action: #12181b;
+    --info-bg: #243035;
+    --info-ink: #c9c1ae;
+    --attention-bg: #3a3324;
+    --attention-ink: #ebd9b8;
+    --attention-edge: #8a6a2e;
+    --kicker: #a8c882;
+    --banner: #a32d2d;
+    --on-banner: #ffffff;
+    --scrim: rgba(0, 0, 0, 0.55);
+    --tint-birch: #3a3324;
+    --tint-birch-ink: #ebd9b8;
+    --tint-moss: #2a3524;
+    --tint-moss-ink: #dde4cc;
+    --tint-clay: #3d2a22;
+    --tint-clay-ink: #f0d5c6;
+    --symbol-ring: #e3d7c1;
+    --symbol-trunk: #a88a63;
+    --symbol-crown: #6e9152;
+    --symbol-crown-light: #a8c882;
+  }
+}
+
+/* Dark – because the person chose dark in the app, whatever the phone says. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12181b;
+  --surface: #1c2428;
+  --edge: #2c373c;
+  --edge-control: #6b777c;
+  --ink: #e3d7c1;
+  --ink-muted: #a9a291;
+  --action: #9ec0d3;
+  --on-action: #12181b;
+  --info-bg: #243035;
+  --info-ink: #c9c1ae;
+  --attention-bg: #3a3324;
+  --attention-ink: #ebd9b8;
+  --attention-edge: #8a6a2e;
+  --kicker: #a8c882;
+  --banner: #a32d2d;
+  --on-banner: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.55);
+  --tint-birch: #3a3324;
+  --tint-birch-ink: #ebd9b8;
+  --tint-moss: #2a3524;
+  --tint-moss-ink: #dde4cc;
+  --tint-clay: #3d2a22;
+  --tint-clay-ink: #f0d5c6;
+  --symbol-ring: #e3d7c1;
+  --symbol-trunk: #a88a63;
+  --symbol-crown: #6e9152;
+  --symbol-crown-light: #a8c882;
+}

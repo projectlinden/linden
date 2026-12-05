@@ -27,7 +27,7 @@ Run them in `web/`.
 | `npm run dev`                                  | Starts the app on http://localhost:5173 – `/api` goes to the backend on 8080 (start it first)                                                   |
 | `npm run typecheck`                            | Checks the types in both packages (TypeScript, strict) – no output means no errors                                                              |
 | `npm test`                                     | Runs the tests (Vitest) in both packages – once, then exits                                                                                     |
-| `npm run lint`                                 | ESLint over both packages – strict TypeScript rules, React's hook rules, and our own: no `dangerouslySetInnerHTML`, no `eval`, no `console.log` |
+| `npm run lint` | ESLint and stylelint over both packages – strict TypeScript rules, React's hook rules, no `dangerouslySetInnerHTML`, `eval` or `console.log`, and no raw colour outside `tokens.css` |
 | `npm run format` / `npm run format:check`      | Prettier – formats the code / only checks it (CI uses check)                                                                                    |
 | `npm run build`, then `npm run preview`        | Builds the app and serves it on http://localhost:4173 **under the strict CSP** – the way it will be shipped                                     |
 | `npm audit signatures`                         | Checks the registry's signatures on every installed package (CI runs it right after every install)                                              |
@@ -42,6 +42,7 @@ Run them in `web/`.
 | `.npmrc`                               | npm settings for this folder: `engine-strict=true` (npm **stops** on the wrong Node version), `save-exact=true` (`package.json` records `8.1.3`, not `^8.1.3`) and `ignore-scripts=true` (no package runs code while it's installed – SEC-009)                                               |
 | `tsconfig.base.json`                   | The TypeScript rules both packages share: `strict` (null safety), `noUncheckedIndexedAccess` (`bytes[0]` may be missing), and settings that make TypeScript check exactly what Vite can compile. TypeScript only **checks** (`noEmit`) – Vite builds                                         |
 | `eslint.config.js`                     | One ESLint config for both packages – see Rules for what it forbids                                                                                                                                                                                                                          |
+| `.stylelintrc.json` / `.stylelintignore` | stylelint: real CSS mistakes (`stylelint-config-recommended`) and **no raw colour** – no hex codes, colour names or colour functions – anywhere but `src/styles/tokens.css` |
 | `.prettierrc.json` / `.prettierignore` | Prettier's style (single quotes, 120 wide) – Markdown is left to the editor                                                                                                                                                                                                                  |
 | `linden-crypto/tsconfig.json`          | Extends the shared rules; checks only `src/`                                                                                                                                                                                                                                                 |
 | `linden-web/package.json`              | The app: React, Vite (only here – the crypto package needs no bundler), and `linden-crypto`, linked from the workspace. `build` type-checks first, then builds                                                                                                                               |
@@ -50,6 +51,9 @@ Run them in `web/`.
 | `linden-web/vite.config.ts`            | The development server: only on `localhost:5173` (`strictPort` – Keycloak needs a fixed address), the proxy that sends `/api` to the backend on `8080` (one origin, no CORS), and the CSP headers for dev and preview                                                                        |
 | `linden-web/csp.ts`                    | The two Content Security Policies: `STRICT_CSP` for the finished app (`vite preview`, later the server) and `DEV_SERVER_CSP` – looser, for fast refresh – used only by the dev server, never shipped                                                                                         |
 | `linden-web/csp.test.ts`               | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
+| `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
+| `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
+| `linden-web/src/App.module.css` | The skeleton screen's styles – a CSS Module: class names are made unique per file |
 | `linden-web/index.html`                | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). The `<title>` stays empty until the product name is decided (UX-004)                                                                                                                                |
 | `linden-web/src/main.tsx`              | Starts React; fails loudly if `#root` is missing                                                                                                                                                                                                                                             |
 
@@ -64,6 +68,10 @@ Run them in `web/`.
 - **Never `npm install` without committing the lockfile change** in the same commit.
 - **Never commit `node_modules/` or `dist/`** – both are in the root `.gitignore`; `npm ci` rebuilds the first,
   `npm run build` the second.
+- **Fonts are self-hosted** – Figtree comes from the npm package `@fontsource-variable/figtree` (SIL Open Font
+  License), bundled into our build: no font CDN at runtime (CSP `font-src 'self'`, VISION § 6).
+- **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
+  `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).
 - **TypeScript stays on 6** until typescript-eslint supports TypeScript 7 – Dependabot holds the major update back
   (`.github/dependabot.yml`); remove that `ignore` when it's time.

@@ -1,0 +1,32 @@
+{
+  "extends": ["stylelint-config-recommended"],
+  "rules": {
+    "color-no-hex": [
+      true,
+      {
+        "message": "No raw colours – use a token from src/styles/tokens.css (UX-009)"
+      }
+    ],
+    "color-named": [
+      "never",
+      {
+        "message": "No colour names – use a token from src/styles/tokens.css (UX-009)"
+      }
+    ],
+    "function-disallowed-list": [
+      ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch", "color", "color-mix", "light-dark"],
+      {
+        "message": "No colour functions – use a token from src/styles/tokens.css (UX-009)"
+      }
+    ]
+  },
+  "overrides": [
+    {
+      "files": ["**/src/styles/tokens.css"],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null
+      }
+    }
+  ]
+}
