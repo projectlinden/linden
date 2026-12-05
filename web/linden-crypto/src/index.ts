@@ -15,3 +15,6 @@ export const PayloadFormat = {
 } as const;
 
 export type PayloadFormat = (typeof PayloadFormat)[keyof typeof PayloadFormat];
+
+export type { CircleLock } from './circle-lock';
+export { CannotOpenError, UnknownFormatError } from './circle-lock';
