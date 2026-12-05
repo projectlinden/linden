@@ -50,6 +50,7 @@ Run them in `web/`.
 | `linden-web/vite.config.ts`            | The development server: only on `localhost:5173` (`strictPort` – Keycloak needs a fixed address), the proxy that sends `/api` to the backend on `8080` (one origin, no CORS), and the CSP headers for dev and preview                                                                        |
 | `linden-web/csp.ts`                    | The two Content Security Policies: `STRICT_CSP` for the finished app (`vite preview`, later the server) and `DEV_SERVER_CSP` – looser, for fast refresh – used only by the dev server, never shipped                                                                                         |
 | `linden-web/csp.test.ts`               | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
+| `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
 | `linden-web/index.html`                | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). The `<title>` stays empty until the product name is decided (UX-004)                                                                                                                                |
 | `linden-web/src/main.tsx`              | Starts React; fails loudly if `#root` is missing                                                                                                                                                                                                                                             |
 
@@ -64,6 +65,10 @@ Run them in `web/`.
 - **Never `npm install` without committing the lockfile change** in the same commit.
 - **Never commit `node_modules/` or `dist/`** – both are in the root `.gitignore`; `npm ci` rebuilds the first,
   `npm run build` the second.
+- **Fonts are self-hosted** – Figtree comes from the npm package `@fontsource-variable/figtree` (SIL Open Font
+  License), bundled into our build: no font CDN at runtime (CSP `font-src 'self'`, VISION § 6).
+- **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
+  `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).
 - **TypeScript stays on 6** until typescript-eslint supports TypeScript 7 – Dependabot holds the major update back
   (`.github/dependabot.yml`); remove that `ignore` when it's time.
