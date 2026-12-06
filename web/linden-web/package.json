@@ -8,7 +8,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "build:fake-lock": "npm run typecheck && vite build --mode fake-lock --outDir dist-fake-lock",
-    "preview:fake-lock": "vite preview --outDir dist-fake-lock",
+    "preview:fake-lock": "vite preview --mode fake-lock --outDir dist-fake-lock",
     "check:no-fake-lock": "bash build/check-no-fake-lock.sh dist dist-fake-lock",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json",
     "test": "vitest run"
