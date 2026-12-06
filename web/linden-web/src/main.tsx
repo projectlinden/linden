@@ -2,9 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
 import { App } from './App';
-import { loadLock, NoLockError } from './lock';
-import { LockContext } from './lock-context';
-import { NoLock } from './NoLock';
+import { loadLock, NoLockError } from './lock/lock';
+import { LockContext } from './lock/lock-context';
+import { NoLock } from './lock/NoLock';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {

@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { lockGuard } from './lock-setting.ts';
+import { lockGuard } from '../linden-crypto';
 import { DEV_SERVER_CSP, STRICT_CSP } from './csp.ts';
 
 export default defineConfig({
