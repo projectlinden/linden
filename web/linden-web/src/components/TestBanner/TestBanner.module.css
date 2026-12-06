@@ -1,0 +1,16 @@
+/* UX-007 and the TestBanner component in design system v1 – the same red in light and dark. */
+.banner {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: calc(var(--space-1) / 2) var(--space-4);
+    /* Reaches up into the notch / status bar (needs viewport-fit=cover in index.html). */
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-1) / 2);
+    background: var(--banner);
+    color: var(--on-banner);
+    font: var(--text-tab);
+    font-weight: 500;
+    text-align: center;
+    /* Wraps with very large text – never cut off. */
+    overflow-wrap: anywhere;
+}

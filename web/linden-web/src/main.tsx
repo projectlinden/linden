@@ -5,6 +5,7 @@ import { App } from './App';
 import { loadLock, NoLockError } from './lock/lock';
 import { LockContext } from './lock/lock-context';
 import { NoLock } from './lock/NoLock';
+import { TestBanner } from './components/TestBanner/TestBanner';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
@@ -17,6 +18,7 @@ void loadLock().then(
     root.render(
       <StrictMode>
         <LockContext value={lock}>
+          <TestBanner />
           <App />
         </LockContext>
       </StrictMode>,
