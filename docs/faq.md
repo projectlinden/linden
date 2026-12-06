@@ -12,6 +12,7 @@ or in another doc. New entries are added when a question comes up that every dev
 4. [Why is the backend all English, when the app uses Nordic words?](#4-why-is-the-backend-all-english-when-the-app-uses-nordic-words)
 5. [Why are packages organised by feature, not by layer?](#5-why-are-packages-organised-by-feature-not-by-layer)
 6. [Why does `CircleService` publish events instead of cancelling invitations itself?](#6-why-does-circleservice-publish-events-instead-of-cancelling-invitations-itself)
+7. [Why is there a fake lock?](#7-why-is-there-a-fake-lock)
 
 ---
 
@@ -137,3 +138,30 @@ Instead, `CircleService` announces what happened – `MemberRemovedEvent`, `Owne
 
 Example: [`MemberRemovedEvent`](../linden-core/src/main/java/io/github/projectlinden/core/circle/MemberRemovedEvent.java),
 [`InvitationService`](../linden-core/src/main/java/io/github/projectlinden/core/invitation/InvitationService.java).
+
+---
+
+## 7. Why is there a fake lock?
+
+The app is end-to-end encrypted: the phones seal everything, the server stores only bytes it cannot read. Real
+encryption (MLS, ADR-0001) is a big piece of work – but it should not hold up everything else. So the first version of
+the app seals with a **fake lock**: it puts the format byte `0` in front of the content and leaves the rest
+**readable on purpose**. That way the whole data flow – screen, API, database – can be built and **followed** in Bruno
+and Postgres first. Later the real lock replaces it ("the swap"), and nothing else is rebuilt: the screens only ever
+talk to the `CircleLock` interface, and the server stores the same opaque bytes either way.
+
+A lock that encrypts nothing is dangerous if it ever reaches real people. So it has guards:
+
+- **Only in local builds:** `src/lock/lock.ts` loads it only when the build says `VITE_LOCK=fake`, and a Vite plugin
+  refuses `fake` in any build but the dev server and the local test build.
+- **Proven absent:** CI searches every production build for the fake lock's marker – with a control that proves the
+  search can find it.
+- **Visible:** a red line on every screen while it is active (UX-007).
+- **Recognisable data:** format byte `0` stays reserved forever – the real lock refuses it, so fake-lock data can never
+  pass as encrypted.
+
+At the swap, the fake lock and its guards are removed; the interface, the lock choice and the reserved byte stay
+(`docs/security.md`, section 12).
+
+Example: [`circle-lock.ts`](../web/linden-crypto/src/circle-lock.ts),
+[`fake-lock.ts`](../web/linden-crypto/src/fake-lock.ts), [`lock.ts`](../web/linden-web/src/lock/lock.ts).

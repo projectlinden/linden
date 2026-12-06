@@ -138,18 +138,58 @@ The image is pinned by digest, so Dependabot does not update it. To update:
 A throw-away branch with a fake private key turned "Project rules" red and blocked the merge
 (local and CI: `leaks found: 1`, exit code 1). Re-run this break check after changing the job.
 
+## No fake lock in production builds
+
+Until real encryption arrives, the app seals with a **fake lock** that encrypts nothing (web app item 5,
+`docs/security.md` section 7). It must never reach a real build. This rule lives in the **Web** job of `ci.yml`, not in
+"Project rules": it needs the two builds, and the Web job makes them anyway – it runs whenever `web/` changes, and
+always on `main`.
+
+| Step                                                                 | What it does                                                                                                                                 |
+|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| **Build** (`npm run build`)                                          | The production build in `web/linden-web/dist/` – `VITE_LOCK` is not set, so `src/lock/lock.ts` leaves the fake lock out                      |
+| **Build the local test build** (`npm run build:fake-lock`)           | The control: the same app with the fake lock, in `dist-fake-lock/` – never published                                                         |
+| **No fake lock in production builds** (`npm run check:no-fake-lock`) | `web/linden-web/build/check-no-fake-lock.sh` searches both folders for the marker `FAKE-LOCK-DO-NOT-SHIP` (`linden-crypto/src/fake-lock.ts`) |
+
+The step is red when the marker is **in** `dist/` (it names the file), when the marker is **missing** from
+`dist-fake-lock/` (the marker was renamed, so the check could no longer find the fake lock), and when either folder
+is **missing or empty** – "nothing found" must mean "searched and clean", never "searched nothing".
+
+A second guard stops a wrong build before it starts: `build/lock-setting.ts` (`lockGuard`, a Vite plugin) allows
+`VITE_LOCK=fake` only in the modes `development` and `fake-lock` – whatever an `.env` file or the shell says.
+
+### Run it locally
+
+```bash
+cd web
+npm run build && npm run build:fake-lock && npm run check:no-fake-lock   # "OK – dist has no fake lock; …"
+```
+
+### Proven to fail
+
+PR #60: a static import of the fake lock in `src/main.tsx` turned the step red and named the file in `dist/assets/`;
+the marker renamed only in `fake-lock.ts` turned the control red.
+
+### When it is red
+
+Read the named file first – something imports `linden-crypto/fake-lock` outside `src/lock/lock.ts`, or the lock
+choice changed. **Never loosen the check**; bring it to the security chat.
+
+**At the swap** (real encryption replaces the fake lock), this step goes away together with the fake lock – see
+`docs/security.md`, section 12.
+
 ## The CI workflow and "All checks"
 
 Besides "Project rules", one more check is **required** in `protect-main`: **"All checks"**, the last job of
 `.github/workflows/ci.yml`. The workflow checks only what a pull request changed – without ever leaving a required
 check waiting.
 
-| Job                                             | Runs when                                                                                    | What it does                                                                                        |
-|-------------------------------------------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| **What changed**                                | always                                                                                       | Lists the pull request's files and decides: backend yes/no, web yes/no. On `main`, everything runs  |
-| **Backend – build and tests**                   | anything outside `web/`, `docs/`, `bruno/` and Markdown changed – **when in doubt, it runs** | `./mvnw verify` – all unit and integration tests                                                    |
-| **Web – formatting, lint, types, tests, build** | anything in `web/` changed                                                                   | `npm ci`, Prettier check, ESLint, `tsc`, Vitest, `vite build` – on the Node version in `web/.nvmrc` |
-| **All checks**                                  | always                                                                                       | Green only if "What changed" succeeded and every other job **passed or was skipped on purpose**     |
+| Job                                             | Runs when                                                                                    | What it does                                                                                                                                                                      |
+|-------------------------------------------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **What changed**                                | always                                                                                       | Lists the pull request's files and decides: backend yes/no, web yes/no. On `main`, everything runs                                                                                |
+| **Backend – build and tests**                   | anything outside `web/`, `docs/`, `bruno/` and Markdown changed – **when in doubt, it runs** | `./mvnw verify` – all unit and integration tests                                                                                                                                  |
+| **Web – formatting, lint, types, tests, build** | anything in `web/` changed                                                                   | `npm ci`, Prettier check, ESLint, `tsc`, Vitest, `vite build` – on the Node version in `web/.nvmrc`; then [no fake lock in production builds](#no-fake-lock-in-production-builds) |
+| **All checks**                                  | always                                                                                       | Green only if "What changed" succeeded and every other job **passed or was skipped on purpose**                                                                                   |
 
 **Why one final job is the required check:** a required check that never runs blocks the merge forever, and a job
 skipped because something *before* it failed would look harmless. "All checks" always runs and tells the two apart.
