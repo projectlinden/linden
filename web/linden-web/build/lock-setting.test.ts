@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import viteConfig from './vite.config.ts';
+import viteConfig from '../vite.config.ts';
 import { checkLockSetting } from './lock-setting.ts';
 
 describe('checkLockSetting', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import viteConfig from './vite.config.ts';
+import viteConfig from '../vite.config.ts';
 import { DEV_SERVER_CSP, STRICT_CSP } from './csp.ts';
 
 /** Splits a policy into its directives: "script-src 'self'; …" → script-src → ["'self'"]. */
