@@ -14,6 +14,7 @@
     "build": "npm run build --workspaces --if-present",
     "build:fake-lock": "npm run build:fake-lock --workspace linden-web",
     "preview": "npm run preview --workspace linden-web",
+    "preview:fake-lock": "npm run preview:fake-lock --workspace linden-web",
     "check:no-fake-lock": "npm run check:no-fake-lock --workspace linden-web",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",

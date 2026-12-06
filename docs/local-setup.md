@@ -105,14 +105,33 @@ its own script instead.
 
 `nvm use` only switches **this** terminal. To start every terminal on 26: `nvm alias default 26`.
 
+### 3. The fake lock and the three ways to run the app
+
+Until real encryption arrives, the app seals with a **fake lock**: it encrypts nothing and leaves the content readable,
+so you can follow it into Bruno and Postgres. It exists **only** in local builds – never in
+`npm run build` ([project rules](project-rules.md#no-fake-lock-in-production-builds)).
+
+| Command (in `web/`)                                         | Lock         | For                                                                                           |
+|-------------------------------------------------------------|--------------|-----------------------------------------------------------------------------------------------|
+| `npm run dev`                                               | fake lock    | everyday work – http://localhost:5173, fast refresh                                           |
+| `npm run build:fake-lock`, then `npm run preview:fake-lock` | fake lock    | the built app with the fake lock, under the **strict** CSP – http://localhost:4173            |
+| `npm run build`, then `npm run preview`                     | **none** yet | the real production build – until the swap it shows only *"This build has no encryption yet"* |
+
+That message is not a bug: the production build has no lock until real encryption arrives. For testing, use one of
+the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/.env.development` and `.env.fake-lock`
+(committed – they hold no secrets); anything else stops the build with a clear message.
+
 ### When it does not work
 
-| Symptom                                                      | Cause                                                                                                                       |
-|--------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `EBADENGINE` … `Actual: node v22…`                           | This terminal is on another Node version – `nvm use` in `web/` (`engine-strict` stops npm on purpose)                       |
-| `Failed to resolve import "react"` / "could not be resolved" | An install stopped early (often on `EBADENGINE`) – `nvm use`, then `npm ci` again                                           |
-| `Port 5173 is already in use`                                | Another dev server is running – stop it; the port is fixed on purpose (Keycloak sends logins back only to `localhost:5173`) |
-| `http proxy error … ECONNREFUSED` for `/api/…`               | The Spring Boot app is not running                                                                                          |
+| Symptom                                                      | Cause                                                                                                                         |
+|--------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| `EBADENGINE` … `Actual: node v22…`                           | This terminal is on another Node version – `nvm use` in `web/` (`engine-strict` stops npm on purpose)                         |
+| `Failed to resolve import "react"` / "could not be resolved" | An install stopped early (often on `EBADENGINE`) – `nvm use`, then `npm ci` again                                             |
+| `Port 5173 is already in use`                                | Another dev server is running – stop it; the port is fixed on purpose (Keycloak sends logins back only to `localhost:5173`)   |
+| `http proxy error … ECONNREFUSED` for `/api/…`               | The Spring Boot app is not running                                                                                            |
+| *"This build has no encryption yet"*                         | You opened the production build (`npm run build`) – use `npm run dev` or the fake-lock build (step 3)                         |
+| `VITE_LOCK=fake is not allowed in mode "production"`         | `VITE_LOCK=fake` is set in your shell or in a `.env.production` – remove it; the fake lock never goes into a production build |
+| `… is missing or empty – build it first`                     | `npm run check:no-fake-lock` needs both builds: `npm run build && npm run build:fake-lock`                                    |
 
 ## Keycloak
 
