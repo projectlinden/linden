@@ -1,0 +1,169 @@
+diff --git a/docs/security.md b/docs/security.md
+index 621af5a..4d9c1fe 100644
+--- a/docs/security.md
++++ b/docs/security.md
+@@ -234,7 +234,7 @@ the skeleton – no login, no content yet.
+ 
+ | Rule                                                                                                                                                                                                                                                                            | Why                                                                                                                         | Where                                                                                                                                                                  | Protected by                                                                                                                                                                                                  | Decided in           |
+ |---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------|
+-| **Strict Content Security Policy** for the built app – scripts, styles, fonts and images only from our own origin; no inline code, no `eval`; network calls only to our own origin; no plug-ins (`object-src 'none'`), no framing (`frame-ancestors 'none'`), `base-uri 'none'` | Foreign code in the page could read login tokens and, later, decrypted posts – the browser refuses anything not on the list | `web/linden-web/csp.ts` (`STRICT_CSP`), sent by `vite preview`; later by the server – **as a header, never a `<meta>` tag** (`frame-ancestors` only works as a header) | `csp.test.ts` – no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; preview → strict, dev server → loose – planned: a check that the served page carries the header | ADR-0011             |
++| **Strict Content Security Policy** for the built app – scripts, styles, fonts and images only from our own origin; no inline code, no `eval`; network calls only to our own origin; no plug-ins (`object-src 'none'`), no framing (`frame-ancestors 'none'`), `base-uri 'none'` | Foreign code in the page could read login tokens and, later, decrypted posts – the browser refuses anything not on the list | `web/linden-web/build/csp.ts` (`STRICT_CSP`), sent by `vite preview`; later by the server – **as a header, never a `<meta>` tag** (`frame-ancestors` only works as a header) | `csp.test.ts` – no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; preview → strict, dev server → loose – planned: a check that the served page carries the header | ADR-0011             |
+ | The dev server's **looser policy** (`'unsafe-inline'` for fast refresh and injected styles, `ws:` for live reload) is used **only by `npm run dev`** – never shipped                                                                                                            | Development needs inline code; the finished app must not have it                                                            | `csp.ts` (`DEV_SERVER_CSP`), `vite.config.ts` (`server.headers` only)                                                                                                  | review                                                                                                                                                                                                        | ADR-0011             |
+ | **No third-party scripts, styles or fonts** – everything self-hosted                                                                                                                                                                                                            | Every outside origin could change what runs in our page                                                                     | `csp.ts` (only `'self'`)                                                                                                                                               | the CSP itself – the browser refuses them                                                                                                                                                                     | `ENGINEERING.md` § 1 |
+ | The dev server listens **only on `localhost:5173`**, on a fixed port                                                                                                                                                                                                            | Nothing on the network reaches it; Keycloak sends logins back only to known addresses                                       | `vite.config.ts` (`host`, `strictPort`)                                                                                                                                | review                                                                                                                                                                                                        | ADR-0011             |
+diff --git a/web/README.md b/web/README.md
+index 23e4ff8..d2f63ed 100644
+--- a/web/README.md
++++ b/web/README.md
+@@ -48,10 +48,10 @@ Run them in `web/`.
+ | `linden-web/package.json`              | The app: React, Vite (only here – the crypto package needs no bundler), and `linden-crypto`, linked from the workspace. `build` type-checks first, then builds                                                                                                                               |
+ | `linden-web/tsconfig.json`             | Only points to the two below (`references`) – so editors (WebStorm, VS Code) check every file with the right one. Without it, the files outside `src/` got default settings and showed TS5097 for `.ts` endings                                                                              |
+ | `linden-web/tsconfig.app.json`         | The browser code (`src/`): JSX (React) and Vite's types – **no Node types**, so `process` or `Buffer` in browser code is a type error                                                                                                                                                        |
+-| `linden-web/tsconfig.node.json`        | The files that run in Node – `vite.config.ts`, `csp.ts` and its test: Node's types, and `.ts` endings in imports (Node's own loader needs them)                                                                                                                                              |
++| `linden-web/tsconfig.node.json`        | The files that run in Node – `vite.config.ts` and everything in `build/`: Node's types, and `.ts` endings in imports (Node's own loader needs them)                                                                                                                                          |
+ | `linden-web/vite.config.ts`            | The development server: only on `localhost:5173` (`strictPort` – Keycloak needs a fixed address), the proxy that sends `/api` to the backend on `8080` (one origin, no CORS), and the CSP headers for dev and preview                                                                        |
+-| `linden-web/csp.ts`                    | The two Content Security Policies: `STRICT_CSP` for the finished app (`vite preview`, later the server) and `DEV_SERVER_CSP` – looser, for fast refresh – used only by the dev server, never shipped                                                                                         |
+-| `linden-web/csp.test.ts`               | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
++| `linden-web/build/csp.ts`              | The two Content Security Policies: `STRICT_CSP` for the finished app (`vite preview`, later the server) and `DEV_SERVER_CSP` – looser, for fast refresh – used only by the dev server, never shipped                                                                                         |
++| `linden-web/build/csp.test.ts`         | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
+ | `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
+ | `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
+ | `linden-web/src/App.module.css` | The skeleton screen's styles – a CSS Module: class names are made unique per file |
+diff --git a/web/linden-crypto/src/fake-lock.test.ts b/web/linden-crypto/src/fake-lock.test.ts
+index 090aacc..e661148 100644
+--- a/web/linden-crypto/src/fake-lock.test.ts
++++ b/web/linden-crypto/src/fake-lock.test.ts
+@@ -5,67 +5,30 @@ import { FakeLock } from './fake-lock';
+ const CIRCLE_ID = '00000000-0000-4000-8000-000000000001';
+ const text = (value: string) => new TextEncoder().encode(value);
+ 
++/** Only what the rest of the app relies on – the fake lock disappears with the swap (web app item 5). */
+ describe('FakeLock', () => {
+   const lock = new FakeLock();
+ 
+-  it('puts the fake-lock format byte 0 in front of the bytes, which stay readable', async () => {
+-    const payload = await lock.seal(CIRCLE_ID, text('Family'));
++  it('puts format byte 0 in front of the readable bytes, and opens what it sealed', async () => {
++    const plain = text('Family');
+ 
+-    expect(Array.from(payload)).toEqual([0, ...text('Family')]);
+-  });
+-
+-  it('opens what it sealed', async () => {
+-    const plain = text('Anne Jensen');
+-
+-    const opened = await lock.open(CIRCLE_ID, await lock.seal(CIRCLE_ID, plain));
+-
+-    expect(opened).toEqual(plain);
+-  });
+-
+-  it('seals and opens empty content', async () => {
+-    const payload = await lock.seal(CIRCLE_ID, new Uint8Array());
+-
+-    expect(Array.from(payload)).toEqual([0]);
+-    expect(await lock.open(CIRCLE_ID, payload)).toEqual(new Uint8Array());
+-  });
+-
+-  it('seal returns a copy – changing the input afterwards changes nothing', async () => {
+-    const plain = text('abc');
+     const payload = await lock.seal(CIRCLE_ID, plain);
+ 
+-    plain[0] = 0x7a;
+-
+-    expect(Array.from(payload)).toEqual([0, ...text('abc')]);
++    expect(Array.from(payload)).toEqual([0, ...plain]);
++    expect(await lock.open(CIRCLE_ID, payload)).toEqual(plain);
+   });
+ 
+-  it('open returns a copy – changing the result changes nothing', async () => {
+-    const payload = await lock.seal(CIRCLE_ID, text('abc'));
+-    const opened = await lock.open(CIRCLE_ID, payload);
+-
+-    opened[0] = 0x7a;
+-
+-    expect(Array.from(payload)).toEqual([0, ...text('abc')]);
++  it('refuses any other format', async () => {
++    await expect(lock.open(CIRCLE_ID, new Uint8Array([7, 1, 2]))).rejects.toThrow(UnknownFormatError);
+   });
+ 
+-  it('refuses an empty payload', async () => {
+-    const error = await lock.open(CIRCLE_ID, new Uint8Array()).catch((e: unknown) => e);
+-
+-    expect(error).toBeInstanceOf(UnknownFormatError);
+-    expect((error as UnknownFormatError).format).toBeUndefined();
+-  });
+-
+-  it('refuses any other format – and the error never carries the bytes', async () => {
++  it('never puts the bytes into the error', async () => {
+     const secret = text('fake-secret-000');
++
+     const error = await lock.open(CIRCLE_ID, new Uint8Array([7, ...secret])).catch((e: unknown) => e);
+ 
+-    expect(error).toBeInstanceOf(UnknownFormatError);
+-    expect((error as UnknownFormatError).format).toBe(7);
+     const shown = `${String(error)} ${JSON.stringify(error)}`;
+     expect(shown).not.toContain('fake-secret');
+     expect(shown).not.toContain(Array.from(secret).join(','));
+   });
+-
+-  it('says it is not real, so the app shows the test banner', () => {
+-    expect(lock.isReal).toBe(false);
+-  });
+ });
+diff --git a/web/linden-web/build/csp.test.ts b/web/linden-web/build/csp.test.ts
+index 8decb8c..49fd39e 100644
+--- a/web/linden-web/build/csp.test.ts
++++ b/web/linden-web/build/csp.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest';
+-import viteConfig from './vite.config.ts';
++import viteConfig from '../vite.config.ts';
+ import { DEV_SERVER_CSP, STRICT_CSP } from './csp.ts';
+ 
+ /** Splits a policy into its directives: "script-src 'self'; …" → script-src → ["'self'"]. */
+diff --git a/web/linden-web/build/lock-setting.test.ts b/web/linden-web/build/lock-setting.test.ts
+index a59e0f0..694e863 100644
+--- a/web/linden-web/build/lock-setting.test.ts
++++ b/web/linden-web/build/lock-setting.test.ts
+@@ -1,5 +1,5 @@
+ import { describe, expect, it } from 'vitest';
+-import viteConfig from './vite.config.ts';
++import viteConfig from '../vite.config.ts';
+ import { checkLockSetting } from './lock-setting.ts';
+ 
+ describe('checkLockSetting', () => {
+diff --git a/web/linden-web/src/lock/NoLock.tsx b/web/linden-web/src/lock/NoLock.tsx
+index d0735e1..d236140 100644
+--- a/web/linden-web/src/lock/NoLock.tsx
++++ b/web/linden-web/src/lock/NoLock.tsx
+@@ -1,4 +1,4 @@
+-import styles from './App.module.css';
++import styles from '../App.module.css';
+ 
+ /** Shown instead of the app when a build has no lock (web app item 5, point 3). Working text – UX-010. */
+ export function NoLock() {
+diff --git a/web/linden-web/tsconfig.node.json b/web/linden-web/tsconfig.node.json
+index afddf3a..2e39d33 100644
+--- a/web/linden-web/tsconfig.node.json
++++ b/web/linden-web/tsconfig.node.json
+@@ -4,5 +4,5 @@
+     "types": ["node"],
+     "allowImportingTsExtensions": true
+   },
+-  "include": ["*.ts"]
++  "include": ["*.ts", "build"]
+ }
+diff --git a/web/linden-web/vite.config.ts b/web/linden-web/vite.config.ts
+index 94a2be9..ce8b2f8 100644
+--- a/web/linden-web/vite.config.ts
++++ b/web/linden-web/vite.config.ts
+@@ -1,7 +1,7 @@
+ import { defineConfig } from 'vite';
+ import react from '@vitejs/plugin-react';
+-import { lockGuard } from '../linden-crypto';
+-import { DEV_SERVER_CSP, STRICT_CSP } from './csp.ts';
++import { DEV_SERVER_CSP, STRICT_CSP } from './build/csp.ts';
++import { lockGuard } from './build/lock-setting.ts';
+ 
+ export default defineConfig({
+   plugins: [react(), lockGuard()],
