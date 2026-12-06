@@ -2,14 +2,34 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
 import { App } from './App';
+import { loadLock, NoLockError } from './lock';
+import { LockContext } from './lock-context';
+import { NoLock } from './NoLock';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
   throw new Error('index.html has no element with id "root" – the app has nowhere to render.');
 }
+const root = createRoot(rootElement);
 
-createRoot(rootElement).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+void loadLock().then(
+  (lock) => {
+    root.render(
+      <StrictMode>
+        <LockContext value={lock}>
+          <App />
+        </LockContext>
+      </StrictMode>,
+    );
+  },
+  (error: unknown) => {
+    if (!(error instanceof NoLockError)) {
+      throw error;
+    }
+    root.render(
+      <StrictMode>
+        <NoLock />
+      </StrictMode>,
+    );
+  },
 );
