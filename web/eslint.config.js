@@ -5,14 +5,14 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
 
 export default defineConfig([
-  globalIgnores(['**/dist/', '**/node_modules/']),
+  globalIgnores(['**/dist/', '**/dist-fake-lock/', '**/node_modules/']),
 
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
     languageOptions: {
       parserOptions: {
-        project: ['./linden-web/tsconfig.json', './linden-web/tsconfig.node.json', './linden-crypto/tsconfig.json'],
+        project: ['./linden-web/tsconfig.app.json', './linden-web/tsconfig.node.json', './linden-crypto/tsconfig.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
