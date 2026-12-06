@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { DEV_SERVER_CSP, STRICT_CSP } from './csp.ts';
+import { DEV_SERVER_CSP, STRICT_CSP } from './build/csp.ts';
+import { lockGuard } from './build/lock-setting.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), lockGuard()],
   server: {
     host: 'localhost',
     port: 5173,

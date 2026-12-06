@@ -109,6 +109,10 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Build the local test build (the control – it must contain the fake lock)
+        run: npm run build:fake-lock
+      - name: No fake lock in production builds
+        run: npm run check:no-fake-lock
 
   all-checks:
     name: All checks
