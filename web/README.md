@@ -65,13 +65,14 @@ Run them in `web/`.
 | `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
 | `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
 | `linden-web/src/App.module.css` | The skeleton screen's styles – a CSS Module: class names are made unique per file |
-| `linden-web/index.html`                | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). The `<title>` stays empty until the product name is decided (UX-004)                                                                                                                                |
-| `linden-web/src/main.tsx` | Starts the app: loads the lock, then renders the app inside `LockContext` – or the stop screen when the build has no lock; fails loudly if `#root` is missing |
+| `linden-web/index.html` | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). `viewport-fit=cover` lets the page reach into the notch – the top of a screen must then pad itself with `env(safe-area-inset-top)` (the test banner does). The `<title>` stays empty until the product name is decided (UX-004) |
+| `linden-web/src/main.tsx` | Starts the app: loads the lock, then renders the test banner and the app inside `LockContext` – or the stop screen when the build has no lock; fails loudly if `#root` is missing |
 | `linden-web/src/vite-env.d.ts` | The types of the build settings the app reads (`import.meta.env.VITE_LOCK`) |
 | `linden-web/src/lock/lock.ts` | `loadLock()` – **the one place that chooses the lock**: the fake lock (a dynamic import, so a production build leaves it out completely) when the build says `VITE_LOCK=fake`, otherwise `NoLockError` |
 | `linden-web/src/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
 | `linden-web/src/lock/lock-context.ts` | `LockContext` and `useLock()` – how every screen gets the lock |
 | `linden-web/src/lock/NoLock.tsx` | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
+| `linden-web/src/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
 ## Rules
 
@@ -93,6 +94,8 @@ Run them in `web/`.
   lock guard stops a wrong build, and CI checks every production build for the marker. Never loosen either.
 - **`src/` is what ships to the phone, `build/` runs only while building** (in Node, with `tsconfig.node.json`).
   `src/` is grouped by feature (`lock/`, `styles/`, later `routes/`, `components/`).
+- **Sheets and dialogs start below the test banner** – `top: var(--test-banner-height, 0px)` – so the banner is never
+  covered (UX-007). Not a native top-layer dialog for anything that must stay under it.
 - **Tests sit next to their file, and only where they protect a rule or a promise** – logic only, no screen tests
   (ADR-0011).
 - **TypeScript stays on 6** until typescript-eslint supports TypeScript 7 – Dependabot holds the major update back

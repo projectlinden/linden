@@ -108,8 +108,9 @@ its own script instead.
 ### 3. The fake lock and the three ways to run the app
 
 Until real encryption arrives, the app seals with a **fake lock**: it encrypts nothing and leaves the content readable,
-so you can follow it into Bruno and Postgres. It exists **only** in local builds – never in
-`npm run build` ([project rules](project-rules.md#no-fake-lock-in-production-builds)).
+so you can follow it into Bruno and Postgres. A slim red line at the top of every screen says so (*"Test version –
+share nothing private"*). It exists **only** in local builds – never in `npm run build`
+([project rules](project-rules.md#no-fake-lock-in-production-builds)).
 
 | Command (in `web/`)                                         | Lock         | For                                                                                           |
 |-------------------------------------------------------------|--------------|-----------------------------------------------------------------------------------------------|
