@@ -7,6 +7,8 @@ export interface Auth {
   readonly login: () => Promise<void>;
   /** On /auth/callback only – rejects if the login can't be finished. */
   readonly finishLogin: () => Promise<void>;
+  /** Logs out completely – rejects if Keycloak can't be reached (this tab is logged out anyway). */
+  readonly logout: () => Promise<void>;
 }
 
 /** The login of this tab – set once in main.tsx (AuthProvider), read by every screen that needs it. */

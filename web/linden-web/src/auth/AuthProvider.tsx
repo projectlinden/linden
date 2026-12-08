@@ -10,6 +10,9 @@ interface AuthProviderProps {
 /** Hands the login session's state to every screen; renders again whenever the state changes. */
 export function AuthProvider({ session, children }: AuthProviderProps) {
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot);
-  const auth = useMemo(() => ({ state, login: session.login, finishLogin: session.finishLogin }), [state, session]);
+  const auth = useMemo(
+    () => ({ state, login: session.login, finishLogin: session.finishLogin, logout: session.logout }),
+    [state, session],
+  );
   return <AuthContext value={auth}>{children}</AuthContext>;
 }

@@ -13,6 +13,8 @@ export interface LoginLibrary {
   signinRedirect(): Promise<void>;
   signinRedirectCallback(): Promise<User>;
   removeUser(): Promise<void>;
+  signoutRedirect(args?: { id_token_hint?: string }): Promise<void>;
+  clearStaleState(): Promise<void>;
   events: {
     addUserLoaded(callback: (user: User) => void): () => void;
     addAccessTokenExpired(callback: () => void): () => void;
@@ -32,6 +34,8 @@ export interface AuthSession {
   readonly login: () => Promise<void>;
   /** On /auth/callback: swaps the code for the tokens – once per page load, however often React asks. */
   readonly finishLogin: () => Promise<void>;
+  /** Logs out completely: this tab forgets the login, then Keycloak ends its session (SEC-007 point 2). */
+  readonly logout: () => Promise<void>;
   /** Back online: if the token ran out while we were offline, try once more. */
   renewIfExpired(): Promise<void>;
 }
@@ -95,6 +99,8 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
         }),
       ];
 
+      // half-finished logins (their PKCE secret) and logouts older than 15 minutes – harmless, but not kept
+      void library.clearStaleState().catch(() => undefined);
       let user: User | null;
       try {
         user = await library.getUser();
@@ -134,6 +140,17 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
       // never reset: the code in the address works only once (StrictMode runs effects twice in development)
       finishing ??= library.signinRedirectCallback().then(() => undefined);
       return finishing;
+    },
+
+    logout: async () => {
+      // read the ID token first – Keycloak needs it to log out without asking "Do you want to log out?"
+      const user = await library.getUser().catch(() => null);
+      try {
+        await library.removeUser(); // this tab forgets the login – before anything goes over the network
+      } finally {
+        setState({ status: 'logged-out', expired: false });
+      }
+      await library.signoutRedirect({ id_token_hint: user?.id_token });
     },
 
     async renewIfExpired() {

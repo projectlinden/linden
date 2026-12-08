@@ -10,6 +10,7 @@ function fakeUser(accessToken: string, expiresAt: number): User {
     access_token: accessToken,
     refresh_token: 'fake-refresh-token-000',
     token_type: 'Bearer',
+    id_token: 'fake-id-token-000',
     expires_at: expiresAt,
     profile: { sub: '00000000-0000-4000-8000-000000000001', iss: 'x', aud: 'x', exp: 0, iat: 0 },
   });
@@ -25,6 +26,8 @@ class FakeLoginLibrary implements LoginLibrary {
   readonly signinRedirect = vi.fn(() => Promise.resolve());
   readonly signinRedirectCallback = vi.fn<() => Promise<User>>();
   readonly removeUser = vi.fn(() => Promise.resolve());
+  readonly signoutRedirect = vi.fn<(args?: { id_token_hint?: string }) => Promise<void>>(() => Promise.resolve());
+  readonly clearStaleState = vi.fn(() => Promise.resolve());
   readonly events = {
     addUserLoaded: (callback: (user: User) => void) => {
       this.userLoaded = callback;
@@ -118,5 +121,26 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     await Promise.all([session.finishLogin(), session.finishLogin()]);
 
     expect(library.signinRedirectCallback).toHaveBeenCalledTimes(1);
+  });
+
+  it('logging out forgets the login in this tab first, then ends the Keycloak session (SEC-007)', async () => {
+    const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+    const calls: string[] = [];
+    library.removeUser.mockImplementation(() => {
+      calls.push('removeUser');
+      return Promise.resolve();
+    });
+    library.signoutRedirect.mockImplementation(() => {
+      calls.push('signoutRedirect');
+      return Promise.resolve();
+    });
+    const session = createAuthSession(library);
+    await session.start();
+
+    await session.logout();
+
+    expect(calls).toEqual(['removeUser', 'signoutRedirect']);
+    expect(library.signoutRedirect).toHaveBeenCalledWith({ id_token_hint: 'fake-id-token-000' });
+    expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: false });
   });
 });
