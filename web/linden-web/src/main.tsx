@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/base.css';
-import { App } from './App';
+import { RouterProvider } from 'react-router/dom';
+import { router } from './routes/router';
 import { loadLock, NoLockError } from './lock/lock';
 import { LockContext } from './lock/lock-context';
 import { NoLock } from './lock/NoLock';
@@ -29,7 +30,7 @@ void loadLock().then(
         <LockContext value={lock}>
           <AuthProvider session={session}>
             <TestBanner />
-            <App />
+            <RouterProvider router={router} />
           </AuthProvider>
         </LockContext>
       </StrictMode>,
