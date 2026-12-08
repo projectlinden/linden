@@ -23,6 +23,7 @@ class FakeLoginLibrary implements LoginLibrary {
 
   readonly signinSilent = vi.fn<() => Promise<User | null>>();
   readonly signinRedirect = vi.fn(() => Promise.resolve());
+  readonly signinRedirectCallback = vi.fn<() => Promise<User>>();
   readonly removeUser = vi.fn(() => Promise.resolve());
   readonly events = {
     addUserLoaded: (callback: (user: User) => void) => {
@@ -107,5 +108,15 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
 
     expect(library.removeUser).not.toHaveBeenCalled();
     expect(session.getSnapshot()).toEqual({ status: 'logged-in', user });
+  });
+
+  it('finishes the login only once, however often React asks – the code works only once', async () => {
+    const library = new FakeLoginLibrary(null);
+    library.signinRedirectCallback.mockResolvedValue(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+    const session = createAuthSession(library);
+
+    await Promise.all([session.finishLogin(), session.finishLogin()]);
+
+    expect(library.signinRedirectCallback).toHaveBeenCalledTimes(1);
   });
 });

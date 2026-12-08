@@ -11,6 +11,7 @@ export interface LoginLibrary {
   getUser(): Promise<User | null>;
   signinSilent(): Promise<User | null>;
   signinRedirect(): Promise<void>;
+  signinRedirectCallback(): Promise<User>;
   removeUser(): Promise<void>;
   events: {
     addUserLoaded(callback: (user: User) => void): () => void;
@@ -29,6 +30,8 @@ export interface AuthSession {
   readonly getSnapshot: () => AuthState;
   /** Off to Keycloak's login page. */
   readonly login: () => Promise<void>;
+  /** On /auth/callback: swaps the code for the tokens – once per page load, however often React asks. */
+  readonly finishLogin: () => Promise<void>;
   /** Back online: if the token ran out while we were offline, try once more. */
   renewIfExpired(): Promise<void>;
 }
@@ -46,6 +49,7 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
   let state: AuthState = { status: 'starting' };
   const listeners = new Set<() => void>();
   let renewal: Promise<void> | undefined;
+  let finishing: Promise<void> | undefined;
   let removers: (() => void)[] = [];
 
   function setState(next: AuthState): void {
@@ -125,6 +129,12 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
     getSnapshot: () => state,
 
     login: () => library.signinRedirect(),
+
+    finishLogin: () => {
+      // never reset: the code in the address works only once (StrictMode runs effects twice in development)
+      finishing ??= library.signinRedirectCallback().then(() => undefined);
+      return finishing;
+    },
 
     async renewIfExpired() {
       if (state.status === 'logged-in' && state.user.expired === true) {

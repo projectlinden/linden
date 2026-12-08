@@ -2,6 +2,8 @@ import { createBrowserRouter } from 'react-router';
 import { App } from '../App';
 import { FrontDoor } from './FrontDoor';
 import { RequireLogin } from './RequireLogin';
+import { CALLBACK_PATH } from '../auth/user-manager';
+import { LoginCallback } from './LoginCallback';
 
 /**
  * Every screen and its address (React Router, data mode – decided by the user 2026-12-08).
@@ -10,6 +12,7 @@ import { RequireLogin } from './RequireLogin';
  */
 export const router = createBrowserRouter([
   { path: '/', Component: FrontDoor },
+  { path: CALLBACK_PATH, Component: LoginCallback },
   {
     Component: RequireLogin,
     children: [{ path: '/stuen', Component: App }], // App is the placeholder until Stuen is built

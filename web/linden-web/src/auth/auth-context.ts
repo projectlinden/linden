@@ -5,6 +5,8 @@ export interface Auth {
   readonly state: AuthState;
   /** Off to Keycloak's login page – rejects if Keycloak can't be reached. */
   readonly login: () => Promise<void>;
+  /** On /auth/callback only – rejects if the login can't be finished. */
+  readonly finishLogin: () => Promise<void>;
 }
 
 /** The login of this tab – set once in main.tsx (AuthProvider), read by every screen that needs it. */
