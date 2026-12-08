@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router';
+import { RouteError } from './RouteError';
 import { App } from '../App';
 import { FrontDoor } from './FrontDoor';
 import { RequireLogin } from './RequireLogin';
@@ -11,10 +12,15 @@ import { LoginCallback } from './LoginCallback';
  * API is the protection.
  */
 export const router = createBrowserRouter([
-  { path: '/', Component: FrontDoor },
-  { path: CALLBACK_PATH, Component: LoginCallback },
   {
-    Component: RequireLogin,
-    children: [{ path: '/stuen', Component: App }], // App is the placeholder until Stuen is built
+    ErrorBoundary: RouteError, // every crash and every unknown address ends here
+    children: [
+      { path: '/', Component: FrontDoor },
+      { path: CALLBACK_PATH, Component: LoginCallback },
+      {
+        Component: RequireLogin,
+        children: [{ path: '/stuen', Component: App }], // App is the placeholder until Stuen is built
+      },
+    ],
   },
 ]);
