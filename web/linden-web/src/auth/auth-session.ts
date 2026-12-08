@@ -1,0 +1,135 @@
+import { ErrorResponse, type User } from 'oidc-client-ts';
+
+/** What the screens need to know about the login. */
+export type AuthState =
+  | { readonly status: 'starting' }
+  | { readonly status: 'logged-out'; readonly expired: boolean }
+  | { readonly status: 'logged-in'; readonly user: User };
+
+/** The parts of oidc-client-ts's `UserManager` we use – narrow, so a test can fake them. */
+export interface LoginLibrary {
+  getUser(): Promise<User | null>;
+  signinSilent(): Promise<User | null>;
+  signinRedirect(): Promise<void>;
+  removeUser(): Promise<void>;
+  events: {
+    addUserLoaded(callback: (user: User) => void): () => void;
+    addAccessTokenExpired(callback: () => void): () => void;
+    addSilentRenewError(callback: (error: Error) => void): () => void;
+  };
+}
+
+export interface AuthSession {
+  /** Reads this tab's login and starts listening. */
+  start(): Promise<void>;
+  /** Stops listening (the provider unmounts). */
+  stop(): void;
+  /** For React's `useSyncExternalStore`. */
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): AuthState;
+  /** Off to Keycloak's login page. */
+  login(): Promise<void>;
+  /** Back online: if the token ran out while we were offline, try once more. */
+  renewIfExpired(): Promise<void>;
+}
+
+/**
+ * The login session (web app item 6; UX-011; SEC-007 – decided by the user 2026-12-08, option A):
+ * you are logged out **only when Keycloak says no** – never because of a lost connection.
+ *
+ * - The token ran out without a renewal (a reload, a laptop waking up): try **one** renewal with the refresh token.
+ * - Keycloak refused the renewal (session over, rotation caught a reused refresh token): remove the user from this
+ *   tab and show the front door with *"You've been logged out …"* (`expired: true`).
+ * - Anything else (no network, Keycloak unreachable, a timeout): stay logged in; try again when back online.
+ */
+export function createAuthSession(library: LoginLibrary): AuthSession {
+  let state: AuthState = { status: 'starting' };
+  const listeners = new Set<() => void>();
+  let renewal: Promise<void> | undefined;
+  let removers: (() => void)[] = [];
+
+  function setState(next: AuthState): void {
+    state = next;
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  async function handleRenewalError(error: unknown): Promise<void> {
+    if (!(error instanceof ErrorResponse)) {
+      return; // not Keycloak's answer – a network problem; renewIfExpired tries again
+    }
+    try {
+      await library.removeUser();
+    } finally {
+      setState({ status: 'logged-out', expired: true });
+    }
+  }
+
+  /** One renewal at a time – the library's own events and ours may ask at the same moment. */
+  function renewOnce(): Promise<void> {
+    renewal ??= library
+      .signinSilent()
+      .then(() => undefined, handleRenewalError) // success: the library's userLoaded event sets the state
+      .finally(() => {
+        renewal = undefined;
+      });
+    return renewal;
+  }
+
+  return {
+    async start() {
+      removers = [
+        library.events.addUserLoaded((user) => {
+          setState({ status: 'logged-in', user });
+        }),
+        library.events.addAccessTokenExpired(() => {
+          void renewOnce();
+        }),
+        library.events.addSilentRenewError((error) => {
+          void handleRenewalError(error);
+        }),
+      ];
+
+      let user: User | null;
+      try {
+        user = await library.getUser();
+      } catch {
+        // the stored login can't be read (damaged) – clean it away and start logged out
+        await library.removeUser();
+        setState({ status: 'logged-out', expired: false });
+        return;
+      }
+      if (user === null) {
+        setState({ status: 'logged-out', expired: false });
+        return;
+      }
+      setState({ status: 'logged-in', user });
+      if (user.expired === true) {
+        await renewOnce();
+      }
+    },
+
+    stop() {
+      for (const remove of removers) {
+        remove();
+      }
+      removers = [];
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+
+    getSnapshot: () => state,
+
+    login: () => library.signinRedirect(),
+
+    async renewIfExpired() {
+      if (state.status === 'logged-in' && state.user.expired === true) {
+        await renewOnce();
+      }
+    },
+  };
+}

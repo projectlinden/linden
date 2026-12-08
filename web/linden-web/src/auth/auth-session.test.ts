@@ -1,0 +1,111 @@
+import { ErrorResponse, User } from 'oidc-client-ts';
+import { describe, expect, it, vi } from 'vitest';
+import { createAuthSession, type LoginLibrary } from './auth-session';
+
+const IN_FIVE_MINUTES = Math.floor(Date.now() / 1000) + 300;
+const LONG_AGO = 1;
+
+function fakeUser(accessToken: string, expiresAt: number): User {
+  return new User({
+    access_token: accessToken,
+    refresh_token: 'fake-refresh-token-000',
+    token_type: 'Bearer',
+    expires_at: expiresAt,
+    profile: { sub: '00000000-0000-4000-8000-000000000001', iss: 'x', aud: 'x', exp: 0, iat: 0 },
+  });
+}
+
+/** Stands in for oidc-client-ts – remembers the event handlers so a test can fire them. */
+class FakeLoginLibrary implements LoginLibrary {
+  private stored: User | null;
+  private userLoaded: ((user: User) => void) | undefined;
+  private tokenExpired: (() => void) | undefined;
+
+  readonly signinSilent = vi.fn<() => Promise<User | null>>();
+  readonly signinRedirect = vi.fn(() => Promise.resolve());
+  readonly removeUser = vi.fn(() => Promise.resolve());
+  readonly events = {
+    addUserLoaded: (callback: (user: User) => void) => {
+      this.userLoaded = callback;
+      return () => {
+        this.userLoaded = undefined;
+      };
+    },
+    addAccessTokenExpired: (callback: () => void) => {
+      this.tokenExpired = callback;
+      return () => {
+        this.tokenExpired = undefined;
+      };
+    },
+    addSilentRenewError: () => () => undefined,
+  };
+
+  constructor(stored: User | null) {
+    this.stored = stored;
+  }
+
+  getUser(): Promise<User | null> {
+    return Promise.resolve(this.stored);
+  }
+
+  /** What the real library does after a successful renewal. */
+  loadUser(user: User): void {
+    this.userLoaded?.(user);
+  }
+
+  /** What the real library does when the access token runs out. */
+  expireToken(): void {
+    this.tokenExpired?.();
+  }
+}
+
+/** Lets every pending promise finish. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe('createAuthSession – logged out only after Keycloak says no (UX-011, SEC-007)', () => {
+  it('a reload after the token ran out renews once and stays logged in', async () => {
+    const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', LONG_AGO));
+    const fresh = fakeUser('fake-access-token-002', IN_FIVE_MINUTES);
+    library.signinSilent.mockImplementation(() => {
+      library.loadUser(fresh);
+      return Promise.resolve(fresh);
+    });
+    const session = createAuthSession(library);
+
+    await session.start();
+
+    expect(library.signinSilent).toHaveBeenCalledTimes(1);
+    expect(session.getSnapshot()).toEqual({ status: 'logged-in', user: fresh });
+  });
+
+  it('logs out with the calm message when Keycloak refuses the renewal', async () => {
+    const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+    library.signinSilent.mockRejectedValue(
+      new ErrorResponse({ error: 'invalid_grant', error_description: 'Session not active' }),
+    );
+    const session = createAuthSession(library);
+    await session.start();
+
+    library.expireToken();
+    await settle();
+
+    expect(library.removeUser).toHaveBeenCalledTimes(1);
+    expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: true });
+  });
+
+  it('stays logged in when the renewal fails for lack of a network', async () => {
+    const user = fakeUser('fake-access-token-001', IN_FIVE_MINUTES);
+    const library = new FakeLoginLibrary(user);
+    library.signinSilent.mockRejectedValue(new TypeError('Failed to fetch'));
+    const session = createAuthSession(library);
+    await session.start();
+
+    library.expireToken();
+    await settle();
+
+    expect(library.removeUser).not.toHaveBeenCalled();
+    expect(session.getSnapshot()).toEqual({ status: 'logged-in', user });
+  });
+});
