@@ -24,11 +24,11 @@ export interface AuthSession {
   start(): Promise<void>;
   /** Stops listening (the provider unmounts). */
   stop(): void;
-  /** For React's `useSyncExternalStore`. */
-  subscribe(listener: () => void): () => void;
-  getSnapshot(): AuthState;
+  /** For React's `useSyncExternalStore` – properties, not methods, so they can be handed on unbound. */
+  readonly subscribe: (listener: () => void) => () => void;
+  readonly getSnapshot: () => AuthState;
   /** Off to Keycloak's login page. */
-  login(): Promise<void>;
+  readonly login: () => Promise<void>;
   /** Back online: if the token ran out while we were offline, try once more. */
   renewIfExpired(): Promise<void>;
 }

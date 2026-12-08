@@ -7,6 +7,10 @@ import { LockContext } from './lock/lock-context';
 import { NoLock } from './lock/NoLock';
 import { TestBanner } from './components/TestBanner/TestBanner';
 
+import { AuthProvider } from './auth/AuthProvider';
+import { createAuthSession } from './auth/auth-session';
+import { userManagerForThisTab } from './auth/user-manager';
+
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
   throw new Error('index.html has no element with id "root" – the app has nowhere to render.');
@@ -15,11 +19,18 @@ const root = createRoot(rootElement);
 
 void loadLock().then(
   (lock) => {
+    const session = createAuthSession(userManagerForThisTab());
+    void session.start();
+    window.addEventListener('online', () => {
+      void session.renewIfExpired();
+    });
     root.render(
       <StrictMode>
         <LockContext value={lock}>
-          <TestBanner />
-          <App />
+          <AuthProvider session={session}>
+            <TestBanner />
+            <App />
+          </AuthProvider>
         </LockContext>
       </StrictMode>,
     );
