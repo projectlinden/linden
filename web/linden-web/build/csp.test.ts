@@ -1,5 +1,4 @@
-import type { UserConfig } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import viteConfig from '../vite.config.ts';
 import { devServerCsp, strictCsp } from './csp.ts';
 
@@ -17,15 +16,20 @@ function directivesOf(policy: string): Map<string, string[]> {
   return directives;
 }
 
-/** The config Vite builds for a mode – vite.config.ts is a function of the mode. */
-function configFor(mode: string): UserConfig {
+/** The real vite.config.ts – with Keycloak's address set here, so a developer's own .env.*.local can't change the result. */
+function configFor(mode: string) {
+  vi.stubEnv('VITE_OIDC_ISSUER', ISSUER.href);
   return viteConfig({ command: 'serve', mode });
 }
-
 const FORBIDDEN_VALUES = ["'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", 'data:', 'http:', 'https:'];
 const FORBIDDEN_PREFIXES = ['ws:', 'wss:'];
 
 describe('strictCsp', () => {
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const strict = directivesOf(strictCsp(ISSUER));
 
   it('allows no inline code, eval, WebSockets, wildcards or whole schemes – in any directive', () => {
