@@ -1,0 +1,27 @@
+# Local HTTPS for testing on a phone (A2, docs/local-setup.md).
+# Caddy only does HTTPS here – the certificates come from lego, never from Caddy itself.
+{
+	# No admin API: with host networking it would listen on the laptop's localhost:2019,
+	# where any program on the laptop could change Caddy's configuration
+	admin off
+	# No certificates of its own, no listener on port 80 – only our two names on 443
+	auto_https off
+}
+
+# The app and the API – one origin, like the Vite proxy and the server later (ADR-0011)
+https://{$APP_HOST} {
+	tls /certificates/{$APP_HOST}.crt /certificates/{$APP_HOST}.key
+
+	handle /api/* {
+		reverse_proxy localhost:8080
+	}
+	handle {
+		reverse_proxy localhost:5173
+	}
+}
+
+# Keycloak – its own name, so its cookies never travel to the app or the API
+https://{$LOGIN_HOST} {
+	tls /certificates/{$LOGIN_HOST}.crt /certificates/{$LOGIN_HOST}.key
+	reverse_proxy localhost:8180
+}
