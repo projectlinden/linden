@@ -150,6 +150,61 @@ sequenceDiagram
 Spring Boot validates the JWT **locally** with Keycloak's public keys (fetched once and cached).
 It does not call Keycloak on every request.
 
+### 2.1 The web app's side
+
+Built in web app item 6. The login library is **`oidc-client-ts`** (ADR-0011) – used directly, with our own small
+rules around it; no Keycloak-specific library, so Keycloak stays swappable (ADR-0002).
+
+| File (`web/linden-web/`)                       | Job                                                                                                                                                                     |
+|------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `build/oidc-issuer.ts`                         | Checks Keycloak's address (`VITE_OIDC_ISSUER`) when the app is built – `https://`, or `http://` only for `localhost`; the path `/realms/<name>`                        |
+| `src/auth/user-manager.ts`                     | Sets up the library: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage`, renewal with the refresh token, no session iframe              |
+| `src/auth/auth-session.ts`                     | The rules: start, renew once, logged out only when Keycloak says no, finish the login once, log out completely – plain TypeScript, so they can be tested without React   |
+| `src/auth/AuthProvider.tsx`, `auth-context.ts` | Hands the state to every screen (`useAuth()`)                                                                                                                           |
+| `src/routes/`                                  | The front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login                                                                         |
+
+**Where the login lives:** in **this tab's session storage** – `oidc.user:<issuer>:linden-web` holds the tokens while
+logged in; `oidc.<id>` entries hold the login or logout state for the few seconds you are at Keycloak (half-finished
+ones are swept after 15 minutes). Nothing from the login goes to local storage: it never expires, and the next person
+on a shared tablet would inherit it ([security](../security.md#11-the-web-app), SEC-007).
+
+```mermaid
+stateDiagram-v2
+    state "starting" as starting
+    state "logged out" as out
+    state "logged out – with the calm line" as expired
+    state "logged in" as in
+
+    [*] --> starting
+    starting --> out: no stored login
+    starting --> in: stored login (renewed once if it ran out)
+    out --> in: Log in → Keycloak → /auth/callback
+    in --> in: token renewed with the refresh token
+    in --> in: renewal failed for lack of a network – tries again when back online
+    in --> expired: Keycloak refused the renewal
+    in --> out: Log out – this tab first, then Keycloak
+    expired --> in: Log in
+```
+
+- **Renewing:** the library renews the access token shortly before it runs out. When it has **already** run out (a
+  reload, a laptop waking up), the session tries **one** renewal itself. Only one renewal runs at a time – two would
+  use the same refresh token twice, and rotation's reuse detection (SEC-003) answers that with a logout.
+- **Logged out only when Keycloak says no:** only an error answer from Keycloak (`ErrorResponse`, e.g.
+  `invalid_grant` – the session is over) logs out, with *"You've been logged out. Log in again – nothing you wrote is
+  lost."* (UX-011). No network, a timeout or an unreachable Keycloak keep the login; the browser's `online` event
+  triggers the next try.
+- **The callback** (`/auth/callback`) swaps the code for the tokens **once per page load** – React runs effects twice
+  in development, and the code works only once – then replaces the address, so the code leaves the history.
+- **Logging out:** read the ID token → `removeUser()` (the tab forgets the login) → `signoutRedirect` with the ID
+  token as hint (Keycloak ends its session without asking *"Do you want to log out?"*) → back to the front door. The
+  next login asks for the password again.
+- **The API sees none of this** – it only ever gets the access token, as in the diagram above.
+
+**One address for Keycloak:** Keycloak writes its address into every token (`iss`), and the API and the app check it.
+Locally that is `http://localhost:8180`; with local HTTPS for a phone, Keycloak's address is fixed to
+`https://login.dev.<domain>` (`KC_HOSTNAME`) and every part switches together
+([local-setup.md](../local-setup.md#local-https--testing-on-a-phone)).
+
 ---
 
 ## 3. Every request: token for identity, Postgres for membership
@@ -353,6 +408,8 @@ Order and retry on partial failure are **(proposal)** – details in Phase 2.
 - The `sub` claim is the only link. Nothing else is copied from Keycloak to Postgres.
 - Every request checks membership in Postgres, never from the token.
 - Spring Boot never connects to the `keycloak` database.
+- The web app keeps the login **only in the tab's session storage** and logs out completely – the tab first, then
+  Keycloak.
 - Keycloak is self-hosted (no US identity services). Its version is pinned, and Dependabot updates
   are merged promptly – only the latest release gets security fixes.
 - Tokens, passwords and email addresses never appear in logs – nor invitation tokens or their fingerprints.

@@ -58,6 +58,10 @@ Run configuration for `LindenApplication` → **Modify options → Environment v
 | `LINDEN_DB_USER`         | `linden`                                         | no – that is the default |
 | `LINDEN_AUTH_ISSUER_URI` | `http://localhost:8180/realms/linden`            | no – that is the default |
 
+For [local HTTPS](#local-https--testing-on-a-phone), keep a **copy** of the run configuration (e.g.
+`linden-app (HTTPS)`) with `LINDEN_AUTH_ISSUER_URI` set to the HTTPS address – then switching is picking it in the
+drop-down.
+
 - Put the password **only** in *Environment variables* – never in *Active profiles*, never in a file in the repo.
 - Keep the run configuration local: never tick **Store as project file** (it would be committed).
 - The database timeouts are in `application.properties`: at most 3 s to get a connection, so a stopped or paused
@@ -122,6 +126,20 @@ That message is not a bug: the production build has no lock until real encryptio
 the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/.env.development` and `.env.fake-lock`
 (committed – they hold no secrets); anything else stops the build with a clear message.
 
+### 4. Logging in
+
+*Log in* on the front door (`/`) sends you to Keycloak's login page (realm `linden`); Keycloak sends you back to
+`/auth/callback`, and on to *Stuen*. Both `npm run dev` (5173) and the fake-lock preview (4173) log in. Keycloak's
+address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked when Vite starts: `https://…`, or
+`http://localhost…` (never `127.0.0.1`), always ending in `/realms/<name>`.
+
+- The login (its tokens) lives **only in this tab's session storage**: closing the tab forgets it, and local storage
+  never holds anything from the login ([security](security.md)).
+- *Log out* ends both: the tab forgets the login, then Keycloak ends its session – the next login asks for the
+  password again.
+- Every login leaves the app and comes back – a full page load, so a short blank moment is expected (shorter in the
+  built app).
+
 ### When it does not work
 
 | Symptom                                                      | Cause                                                                                                                         |
@@ -133,6 +151,10 @@ the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/
 | *"This build has no encryption yet"*                         | You opened the production build (`npm run build`) – use `npm run dev` or the fake-lock build (step 3)                         |
 | `VITE_LOCK=fake is not allowed in mode "production"`         | `VITE_LOCK=fake` is set in your shell or in a `.env.production` – remove it; the fake lock never goes into a production build |
 | `… is missing or empty – build it first`                     | `npm run check:no-fake-lock` needs both builds: `npm run build && npm run build:fake-lock`                                    |
+| `VITE_OIDC_ISSUER …` stops `npm run dev` or a build          | Keycloak's address is malformed – `https://…/realms/linden`, or `http://localhost:8180/realms/linden`; never `127.0.0.1`      |
+| Keycloak: *Invalid redirect uri* on 4173 (login or logout)   | The running realm doesn't know 4173 yet – add it under *Access settings* ([Realm `linden`](#realm-linden-as-code))             |
+| *"That login didn't finish"* after Keycloak                  | The code expired (one minute) or the callback page was reloaded – log in again                                                |
+| *Log in* fails with *issuer does not match* in the console   | The app and Keycloak disagree on Keycloak's address – [local HTTPS](#local-https--testing-on-a-phone) is only half switched   |
 
 ## Keycloak
 
@@ -156,7 +178,12 @@ The realm lives in `keycloak/realm/linden-realm.json` and is imported on startup
 - The `linden` realm has **no users in Git**. Create local test users by hand: realm `linden` → *Users* → *Add user*,
   then set a password on the *Credentials* tab (turn *Temporary* off).
 - Client `linden-web`: a public client (no secret – it runs in the browser) using Authorization Code with
-  PKCE (Proof Key for Code Exchange, `S256`). Allowed redirect: `http://localhost:5173/*` (Vite dev server).
+  PKCE (Proof Key for Code Exchange, `S256`). Allowed addresses – *Valid redirect URIs*, *Valid post logout redirect
+  URIs* and *Web origins*: `http://localhost:5173` (Vite dev server) and `http://localhost:4173` (the fake-lock
+  preview).
+- **A new address in the realm file doesn't reach a running Keycloak** (see the first point). Either delete and
+  re-import the realm (the test users are lost), or add the address by hand: realm `linden` → *Clients* → `linden-web`
+  → *Settings* → **Access settings** – all three fields.
 - Self-registration is off (invite-only), and so is "forgot password" until email is set up.
 
 Check that the realm is up:
@@ -198,12 +225,17 @@ Set the auth **once on the collection**, so every request inherits it:
 |-------------------|---------------------------------------------------------------------|
 | Grant type        | Authorization Code                                                  |
 | Callback URL      | `http://localhost:5173/`                                            |
-| Authorization URL | `http://localhost:8180/realms/linden/protocol/openid-connect/auth`  |
-| Access Token URL  | `http://localhost:8180/realms/linden/protocol/openid-connect/token` |
+| Authorization URL | `{{KEYCLOAK_URL}}/realms/linden/protocol/openid-connect/auth`       |
+| Access Token URL  | `{{KEYCLOAK_URL}}/realms/linden/protocol/openid-connect/token`      |
 | Client ID         | `linden-web`                                                        |
 | Client Secret     | *(empty – `linden-web` is a public client)*                         |
 | Scope             | `openid`                                                            |
 | Use PKCE          | **on**                                                              |
+
+The collection in the repo already has these settings (`bruno/linden/opencollection.yml`). `KEYCLOAK_URL` comes from
+the environment: **Local** = `http://localhost:8180`; **Local HTTPS** reads it from `bruno/linden/.env`
+([local HTTPS](#local-https--testing-on-a-phone)). After switching the environment, clear the old token (collection →
+*Auth*) – a token from the other Keycloak address is refused with `401`.
 
 3. Click **Get Access Token**. Bruno opens a login window – log in as your test user. Bruno catches the redirect to
    `localhost:5173` itself (nothing needs to run there) and stores the token.
@@ -251,3 +283,202 @@ as the previous user without asking (Keycloak still has that session), add `?pro
 | `invalid_grant` (curl)                                  | The code expired or was used twice – log in again                                       |
 
 Never paste tokens into online JWT decoders – a token is a key to the account.
+
+## Local HTTPS – testing on a phone
+
+A phone can only log in over **HTTPS**: the login library needs the browser's `crypto.subtle`, which browsers offer
+only on HTTPS or on `localhost` – and on the phone, `localhost` is the phone itself. So the laptop gets two names under
+your own domain, real certificates for them, and Caddy serving them on port 443 – reachable **only on your home
+Wi-Fi**. Decided in web app item 6 (option A2) – a rehearsal of what the first server needs.
+
+```
+phone or laptop ──HTTPS──▶ Caddy :443 ─┬─▶ dev.<your domain>        → Vite :5173, /api/… → Spring Boot :8080
+                                       └─▶ login.dev.<your domain>  → Keycloak :8180
+```
+
+- **Your domain never goes into the repo** – it lives only in `.env`, `web/linden-web/.env.development.local`,
+  `bruno/linden/.env` and your IntelliJ run configuration, all ignored or local. The examples here use
+  `dev.example.org`.
+- **Certificates:** from **Actalis** (Italy) – no Nordic certificate authority issues them any more (Buypass stopped in
+  2025), so Europe it is. lego gets them by proving through your DNS provider's API that the names are yours – the
+  laptop never has to be reachable from the internet.
+- **The switches** (step 6) all default to the normal `localhost` setup. Switch them **all on or all off**.
+
+### 1. Two names in DNS (once)
+
+At your DNS provider, two **A records** pointing to the laptop's address on the home network (TTL 300 – a correction
+then works within minutes):
+
+| Name        | Type | Value                     |
+|-------------|------|---------------------------|
+| `dev`       | A    | the laptop's address      |
+| `login.dev` | A    | the same address          |
+
+The laptop's address: `ip -4 -brief addr` – the Wi-Fi or cable line (`wlp…`, `enp…`), never `docker0` or `br-…`.
+It is **not fixed** (the router may give the laptop a new one) – when the phone suddenly can't reach the app, compare
+`ip -4 -brief addr` with `dig +short dev.example.org` and update both records.
+
+Check: `dig +short dev.example.org` prints the laptop's address. If it prints nothing but `dig @9.9.9.9 +short
+dev.example.org` does, the router blocks answers that point into the home network ("DNS rebind protection") – allow
+your domain there.
+
+### 2. The secrets (once)
+
+One file **outside the repo**, readable only by you:
+
+```bash
+mkdir -p ~/.config/linden-dev
+touch ~/.config/linden-dev/acme.env
+chmod 600 ~/.config/linden-dev/acme.env
+```
+
+Fill it in an editor (not with `echo` – that would put the values into the shell history):
+
+```bash
+# Secrets for local HTTPS – never in the repo, never in a chat
+SIMPLY_ACCOUNT_NAME=***
+SIMPLY_API_KEY=***
+LEGO_EAB_KID=***
+LEGO_EAB_HMAC=***
+LEGO_EMAIL=***
+```
+
+- **DNS API key** (Simply.com: *Account* → *API keys*): scope **dns** (lego must create and delete one TXT record),
+  expiry **1 year** – with a calendar reminder. It can change **every DNS record of every domain in the account**:
+  treat it like a password. If it leaks, delete it at the provider at once and create a new one.
+- **Actalis:** the free plan with **ACME** switched on. The *ACME Key ID* and *HMAC key* it shows are the EAB values
+  (External Account Binding – they tie lego's requests to your account). **Drop a trailing `=` from the HMAC** –
+  otherwise lego fails with *illegal base64 data*.
+- Two-factor login on both accounts.
+
+### 3. lego (once)
+
+lego is a small program that gets certificates over ACME (the standard protocol for that). From
+https://github.com/go-acme/lego/releases, download the `linux_amd64.tar.gz` of the newest version **and** its
+`checksums.txt` into `~/Downloads`:
+
+```bash
+cd ~/Downloads
+sha256sum --check --ignore-missing lego_*_checksums.txt   # must print OK – never use a file that fails
+tar -xzf lego_v5.*_linux_amd64.tar.gz lego
+mkdir -p ~/.local/bin && mv lego ~/.local/bin/
+lego --version
+```
+
+If the browser breaks off the download: `curl -fL --retry 3 -C - -O <the file's address>` – it continues where it
+stopped.
+
+### 4. Getting and renewing the certificates
+
+```bash
+./caddy/renew-certificates.sh
+```
+
+It gets (or renews) a certificate for each name in `APP_HOST` and `LOGIN_HOST` (`.env`) and restarts Caddy if it is
+running. **Actalis is built into the script** – lego's own default is Let's Encrypt (US), so never run `lego` without
+`--server`. The certificates (valid 90 days) and lego's account key live in `~/.config/linden-dev/lego/` (folder `700`,
+files `600`). lego renews a certificate only when it is due; otherwise it skips it.
+
+`openssl x509 -in ~/.config/linden-dev/lego/certificates/dev.example.org.crt -noout -issuer -dates -ext
+subjectAltName` shows the issuer (Actalis), the dates and the name. An empty `subject=` is normal: the name is in the
+*Subject Alternative Name*, which is what browsers check.
+
+### 5. The weekly renewal job (a systemd timer, like cron)
+
+Runs the script once a week, as you (not as root), and catches up after the laptop was off. Two files in
+`~/.config/systemd/user/`:
+
+`linden-certificates.service`:
+
+```ini
+[Unit]
+Description=Renew the local HTTPS certificates (A2)
+After=network-online.target
+
+[Service]
+Type=oneshot
+# lego lives in ~/.local/bin; a timer starts with a minimal PATH
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/path/to/linden/caddy/renew-certificates.sh
+```
+
+`linden-certificates.timer`:
+
+```ini
+[Unit]
+Description=Renew the local HTTPS certificates every week
+
+[Timer]
+OnCalendar=weekly
+# Missed while the laptop was off? Run at the next start.
+Persistent=true
+RandomizedDelaySec=1h
+
+[Install]
+WantedBy=timers.target
+```
+
+(`%h` is your home folder – put your clone's path into `ExecStart`.)
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now linden-certificates.timer     # switch on
+systemctl --user list-timers | grep linden                  # when it runs next
+systemctl --user start linden-certificates.service          # run once now
+journalctl --user -u linden-certificates -n 20 --no-pager   # what the last runs said
+systemctl --user disable --now linden-certificates.timer    # switch off
+```
+
+A failed run (offline, an expired API key) **tells nobody** – it tries again the next week. Look at the journal now and
+then, and especially when the API key's year is up.
+
+### 6. The switches
+
+| Part            | On                                                                                                                                                                                | Off (the default)                         |
+|-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
+| Caddy           | `APP_HOST` and `LOGIN_HOST` in `.env`, then `docker compose --profile https up -d caddy`                                                                                          | a plain `docker compose up` never starts it |
+| Keycloak        | `KEYCLOAK_URL=https://login.dev.example.org` in `.env`, then `docker compose up -d keycloak`                                                                                     | `http://localhost:8180`                   |
+| Keycloak client | once, in the admin console (*Clients* → `linden-web` → *Settings* → **Access settings**): `https://dev.example.org/*` in both redirect fields, `https://dev.example.org` in *Web origins* | – (the localhost entries stay)            |
+| API             | run configuration `linden-app (HTTPS)` with `LINDEN_AUTH_ISSUER_URI=https://login.dev.example.org/realms/linden`                                                                  | the normal run configuration              |
+| Web app         | `web/linden-web/.env.development.local`: `VITE_OIDC_ISSUER=https://login.dev.example.org/realms/linden` and `DEV_SERVER_NAME=dev.example.org`, then restart `npm run dev`        | both lines commented out                  |
+| Bruno           | environment **Local HTTPS**, with `HTTPS_KEYCLOAK_URL` and `HTTPS_APP_URL` in `bruno/linden/.env`                                                                                 | environment **Local**                     |
+
+- Keycloak's address is written into every token (`iss`), and the API and the app check it – so a **half-switched**
+  setup fails: *issuer does not match* in the app, `401` with *The iss claim is not valid* in the API.
+- After switching, **log in again** everywhere: tokens from the other address are no longer accepted.
+- Open the app as `https://dev.example.org` – on the laptop too.
+
+### 7. The firewall (once)
+
+If Ubuntu's firewall is on (`sudo ufw status` says `active`), allow port 443 from the home network:
+
+```bash
+sudo ufw allow from 192.168.0.0/16 to any port 443 proto tcp   # use your network's range
+```
+
+The rule stays after a restart; when Caddy isn't running, nothing listens on 443. To remove it:
+`sudo ufw status numbered`, then `sudo ufw delete <number>`.
+
+### 8. On the phone
+
+The phone on the **same Wi-Fi** (not a guest network), then `https://dev.example.org`.
+
+### When it does not work
+
+| Symptom                                                                    | Cause                                                                                                                         |
+|----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| *This site can't be reached* – on the phone only                           | The firewall (step 7), a guest Wi-Fi or "client isolation" in the router, or the phone uses mobile data                       |
+| *This site can't be reached* – everywhere                                  | Caddy isn't running (`docker compose ps caddy`), or the laptop's address changed (step 1)                                     |
+| *Server not found* on the phone                                            | The phone's own DNS (Android *Private DNS*, a VPN, an ad blocker) drops answers pointing into the home network – turn it off |
+| Certificate warning, name mismatch                                         | `APP_HOST` / `LOGIN_HOST` don't match the certificate file names in `~/.config/linden-dev/lego/certificates/`                 |
+| `502 Bad Gateway`                                                          | Caddy can't reach Vite (5173), the API (8080) or Keycloak (8180) – is it running?                                             |
+| *Blocked request. This host … is not allowed*                              | Vite's switch is off, or `npm run dev` wasn't restarted                                                                       |
+| *Log in* does nothing, console: *blocked by CORS policy*                   | `https://dev.example.org` is missing from *Web origins*                                                                       |
+| Keycloak: *Invalid redirect uri*                                           | A missing entry under *Access settings* – the redirect field for login, the post-logout field for logout                     |
+| API: `401` *The iss claim is not valid*                                    | The API still expects the other issuer, or the token is from before the switch                                               |
+| API log: *Unable to resolve the Configuration with the provided Issuer*    | The API can't reach Keycloak's HTTPS address – Caddy, DNS                                                                     |
+| Caddy log: `address already in use` on `:443`                              | Another program uses port 443 – `sudo ss -ltnp 'sport = :443'`                                                                |
+| lego: *recursive nameservers … NXDOMAIN*                                   | The local resolver remembers "no such name" – the script already skips that check (`--dns.propagation.disable-rns`)          |
+| lego: `badEABCredentials` / *illegal base64 data*                          | A trailing `=` or space in `LEGO_EAB_HMAC`                                                                                     |
+| lego: `401` from the DNS provider                                          | The API key is wrong, expired, or lacks the *dns* scope                                                                       |
+| A `_acme-challenge…` TXT record stays in DNS                               | A run was interrupted – delete the record by hand                                                                             |
