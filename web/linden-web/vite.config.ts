@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => {
       host: 'localhost',
       port: 5173,
       strictPort: true,
+      // Only localhost and this one name – never `true` (that would switch Vite's protection off)
+      allowedHosts: devServerName === undefined ? [] : [devServerName],
       headers: { 'Content-Security-Policy': devServerCsp(issuer) },
       proxy: {
         // Same origin for the browser: /api goes to the Spring Boot app – no CORS needed.
@@ -27,8 +29,6 @@ export default defineConfig(({ mode }) => {
       host: 'localhost',
       port: 4173,
       strictPort: true,
-      // Only localhost and this one name – never `true` (that would switch Vite's protection off)
-      allowedHosts: devServerName === undefined ? [] : [devServerName],
       headers: { 'Content-Security-Policy': strictCsp(issuer) },
     },
   };
