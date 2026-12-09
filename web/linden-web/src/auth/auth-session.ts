@@ -41,13 +41,19 @@ export interface AuthSession {
 }
 
 /**
+ * Keycloak's error codes that mean "busy for a moment", not "the login is over" – the login is kept and renewed later.
+ * Every other code ends the login, including codes we don't know yet (decided with the security chat, 2026-12-09).
+ */
+const TEMPORARY_KEYCLOAK_ERRORS: ReadonlySet<string> = new Set(['temporarily_unavailable', 'server_error']);
+
+/**
  * The login session (web app item 6; UX-011; SEC-007 – decided by the user 2026-12-08, option A):
  * you are logged out **only when Keycloak says no** – never because of a lost connection.
  *
  * - The token ran out without a renewal (a reload, a laptop waking up): try **one** renewal with the refresh token.
- * - Keycloak refused the renewal (session over, rotation caught a reused refresh token): remove the user from this
- *   tab and show the front door with *"You've been logged out …"* (`expired: true`).
- * - Anything else (no network, Keycloak unreachable, a timeout): stay logged in; try again when back online.
+ * - Keycloak refused the renewal (`invalid_grant`, `invalid_client`, `unauthorized_client` or an unknown code): remove
+ *   the user from this tab and show the front door with *"You've been logged out …"* (`expired: true`).
+ * - Anything else (no network, Keycloak unreachable or busy, a timeout): stay logged in; try again later.
  */
 export function createAuthSession(library: LoginLibrary): AuthSession {
   let state: AuthState = { status: 'starting' };
@@ -64,8 +70,8 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
   }
 
   async function handleRenewalError(error: unknown): Promise<void> {
-    if (!(error instanceof ErrorResponse)) {
-      return; // not Keycloak's answer – a network problem; renewIfExpired tries again
+    if (!(error instanceof ErrorResponse) || TEMPORARY_KEYCLOAK_ERRORS.has(String(error.error))) {
+      return; // no network, or Keycloak busy for a moment – keep the login; the next renewal or `online` tries again
     }
     try {
       await library.removeUser();

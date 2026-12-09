@@ -84,20 +84,38 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     expect(session.getSnapshot()).toEqual({ status: 'logged-in', user: fresh });
   });
 
-  it('logs out with the calm message when Keycloak refuses the renewal', async () => {
-    const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
-    library.signinSilent.mockRejectedValue(
-      new ErrorResponse({ error: 'invalid_grant', error_description: 'Session not active' }),
-    );
-    const session = createAuthSession(library);
-    await session.start();
+  it.each(['invalid_grant', 'invalid_client', 'unauthorized_client', 'some_new_error'])(
+    'logs out with the calm message when Keycloak answers %s',
+    async (code) => {
+      const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+      library.signinSilent.mockRejectedValue(new ErrorResponse({ error: code }));
+      const session = createAuthSession(library);
+      await session.start();
 
-    library.expireToken();
-    await settle();
+      library.expireToken();
+      await settle();
 
-    expect(library.removeUser).toHaveBeenCalledTimes(1);
-    expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: true });
-  });
+      expect(library.removeUser).toHaveBeenCalledTimes(1);
+      expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: true });
+    },
+  );
+
+  it.each(['temporarily_unavailable', 'server_error'])(
+    'stays logged in when Keycloak answers %s – busy for a moment, not "the login is over"',
+    async (code) => {
+      const user = fakeUser('fake-access-token-001', IN_FIVE_MINUTES);
+      const library = new FakeLoginLibrary(user);
+      library.signinSilent.mockRejectedValue(new ErrorResponse({ error: code }));
+      const session = createAuthSession(library);
+      await session.start();
+
+      library.expireToken();
+      await settle();
+
+      expect(library.removeUser).not.toHaveBeenCalled();
+      expect(session.getSnapshot()).toEqual({ status: 'logged-in', user });
+    },
+  );
 
   it('stays logged in when the renewal fails for lack of a network', async () => {
     const user = fakeUser('fake-access-token-001', IN_FIVE_MINUTES);
