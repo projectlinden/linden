@@ -10,7 +10,7 @@ import { TestBanner } from './components/TestBanner/TestBanner';
 
 import { AuthProvider } from './auth/AuthProvider';
 import { createAuthSession } from './auth/auth-session';
-import { userManagerForThisTab } from './auth/user-manager';
+import { loginLibraryForThisTab } from './auth/user-manager';
 
 const rootElement = document.getElementById('root');
 if (rootElement === null) {
@@ -20,7 +20,7 @@ const root = createRoot(rootElement);
 
 void loadLock().then(
   (lock) => {
-    const session = createAuthSession(userManagerForThisTab());
+    const session = createAuthSession(loginLibraryForThisTab());
     void session.start();
     window.addEventListener('online', () => {
       void session.renewIfExpired();

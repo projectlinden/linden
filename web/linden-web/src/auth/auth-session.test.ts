@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createAuthSession, type LoginLibrary } from './auth-session';
 
 const IN_FIVE_MINUTES = Math.floor(Date.now() / 1000) + 300;
+const END_SESSION = 'http://localhost:8180/realms/linden/protocol/openid-connect/logout';
 const LONG_AGO = 1;
 
 function fakeUser(accessToken: string, expiresAt: number): User {
@@ -25,8 +26,11 @@ class FakeLoginLibrary implements LoginLibrary {
   readonly signinSilent = vi.fn<() => Promise<User | null>>();
   readonly signinRedirect = vi.fn(() => Promise.resolve());
   readonly signinRedirectCallback = vi.fn<() => Promise<User>>();
+  readonly clientId = 'linden-web';
+  readonly afterLogoutAddress = 'http://localhost:5173/';
+  readonly endSessionAddress = vi.fn(() => Promise.resolve(END_SESSION));
+  readonly leaveWithPost = vi.fn<(action: string, fields: Readonly<Record<string, string>>) => void>();
   readonly removeUser = vi.fn(() => Promise.resolve());
-  readonly signoutRedirect = vi.fn<(args?: { id_token_hint?: string }) => Promise<void>>(() => Promise.resolve());
   readonly clearStaleState = vi.fn(() => Promise.resolve());
   readonly events = {
     addUserLoaded: (callback: (user: User) => void) => {
@@ -141,24 +145,28 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     expect(library.signinRedirectCallback).toHaveBeenCalledTimes(1);
   });
 
-  it('logging out forgets the login in this tab first, then ends the Keycloak session (SEC-007)', async () => {
+  it('logs out by POST – the tab forgets first, and the ID token never goes into an address (SEC-007)', async () => {
     const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
     const calls: string[] = [];
     library.removeUser.mockImplementation(() => {
       calls.push('removeUser');
       return Promise.resolve();
     });
-    library.signoutRedirect.mockImplementation(() => {
-      calls.push('signoutRedirect');
-      return Promise.resolve();
+    library.leaveWithPost.mockImplementation(() => {
+      calls.push('post');
     });
     const session = createAuthSession(library);
     await session.start();
 
     await session.logout();
 
-    expect(calls).toEqual(['removeUser', 'signoutRedirect']);
-    expect(library.signoutRedirect).toHaveBeenCalledWith({ id_token_hint: 'fake-id-token-000' });
+    expect(calls).toEqual(['removeUser', 'post']);
+    expect(library.leaveWithPost).toHaveBeenCalledWith(END_SESSION, {
+      client_id: 'linden-web',
+      post_logout_redirect_uri: 'http://localhost:5173/',
+      id_token_hint: 'fake-id-token-000',
+    });
+    expect(library.leaveWithPost.mock.calls[0]?.[0]).not.toContain('fake-id-token-000');
     expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: false });
   });
 });

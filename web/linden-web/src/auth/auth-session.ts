@@ -13,8 +13,14 @@ export interface LoginLibrary {
   signinRedirect(): Promise<void>;
   signinRedirectCallback(): Promise<User>;
   removeUser(): Promise<void>;
-  signoutRedirect(args?: { id_token_hint?: string }): Promise<void>;
   clearStaleState(): Promise<void>;
+  /** Keycloak's end-session address, from its published settings – rejects if Keycloak can't be reached. */
+  endSessionAddress(): Promise<string>;
+  /** Leaves the app with a POST (`leave-with-post.ts`) – the only way the logout talks to Keycloak. */
+  leaveWithPost(action: string, fields: Readonly<Record<string, string>>): void;
+  readonly clientId: string;
+  /** Where Keycloak sends the browser after the logout – the front door. */
+  readonly afterLogoutAddress: string;
   events: {
     addUserLoaded(callback: (user: User) => void): () => void;
     addAccessTokenExpired(callback: () => void): () => void;
@@ -149,14 +155,20 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
     },
 
     logout: async () => {
-      // read the ID token first – Keycloak needs it to log out without asking "Do you want to log out?"
+      // read the ID token first – Keycloak needs it to end the session without asking "Do you want to log out?"
       const user = await library.getUser().catch(() => null);
       try {
         await library.removeUser(); // this tab forgets the login – before anything goes over the network
       } finally {
         setState({ status: 'logged-out', expired: false });
       }
-      await library.signoutRedirect({ id_token_hint: user?.id_token });
+      const action = await library.endSessionAddress();
+      // a POST, never an address: the ID token stays out of the history and the access logs
+      library.leaveWithPost(action, {
+        client_id: library.clientId,
+        post_logout_redirect_uri: library.afterLogoutAddress,
+        ...(user?.id_token === undefined ? {} : { id_token_hint: user.id_token }),
+      });
     },
 
     async renewIfExpired() {

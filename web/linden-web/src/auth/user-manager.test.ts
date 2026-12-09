@@ -1,6 +1,7 @@
 import { User } from 'oidc-client-ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userManagerForThisTab } from './user-manager';
+import { loginLibraryFor, userManagerForThisTab } from './user-manager';
+import { createAuthSession } from './auth-session';
 
 /** A browser storage that remembers what was written. */
 class FakeStorage implements Storage {
@@ -71,5 +72,28 @@ describe('userManagerForThisTab', () => {
     stubBrowserTab();
 
     expect(userManagerForThisTab().settings.scope).toBe('openid');
+  });
+
+  it('after logout, no token or profile is left in sessionStorage (SEC-007)', async () => {
+    const { session } = stubBrowserTab();
+    const userManager = userManagerForThisTab();
+    await userManager.storeUser(
+      new User({
+        access_token: 'fake-access-token-000',
+        refresh_token: 'fake-refresh-token-000',
+        id_token: 'fake-id-token-000',
+        token_type: 'Bearer',
+        profile: { sub: '00000000-0000-4000-8000-000000000001', iss: 'x', aud: 'x', exp: 0, iat: 0 },
+      }),
+    );
+    const library = {
+      ...loginLibraryFor(userManager, 'http://localhost:5173'),
+      endSessionAddress: () => Promise.resolve('http://localhost:8180/realms/linden/protocol/openid-connect/logout'),
+      leaveWithPost: () => undefined,
+    };
+
+    await createAuthSession(library).logout();
+
+    expect(session.length).toBe(0);
   });
 });

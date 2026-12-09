@@ -55,6 +55,11 @@ describe('strictCsp', () => {
     expect(directivesOf(strictCsp(undefined)).get('connect-src')).toEqual(["'self'"]);
   });
 
+  it("sends forms only to our own origin and Keycloak's – the logout by POST", () => {
+    expect(strict.get('form-action')).toEqual(["'self'", 'http://localhost:8180']);
+    expect(directivesOf(strictCsp(undefined)).get('form-action')).toEqual(["'self'"]);
+  });
+
   it('forbids framing, plug-ins and changing the base address', () => {
     expect(strict.get('frame-ancestors')).toEqual(["'none'"]);
     expect(strict.get('object-src')).toEqual(["'none'"]);

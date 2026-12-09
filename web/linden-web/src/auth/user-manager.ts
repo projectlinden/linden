@@ -1,4 +1,6 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
+import type { LoginLibrary } from './auth-session';
+import { leaveWithPost } from './leave-with-post';
 
 /** Our client in Keycloak's realm `linden` – a public client with PKCE (keycloak/realm/linden-realm.json). */
 const CLIENT_ID = 'linden-web';
@@ -38,4 +40,32 @@ export function userManagerForThisTab(): UserManager {
     throw new Error('This build has no VITE_OIDC_ISSUER – the login cannot start.');
   }
   return createUserManager(issuer, window.location.origin, window.sessionStorage);
+}
+
+/** Connects the library to the session's narrow `LoginLibrary` – the logout goes by POST, never `signoutRedirect`. */
+export function loginLibraryFor(userManager: UserManager, origin: string): LoginLibrary {
+  return {
+    getUser: () => userManager.getUser(),
+    signinSilent: () => userManager.signinSilent(),
+    signinRedirect: () => userManager.signinRedirect(),
+    signinRedirectCallback: () => userManager.signinRedirectCallback(),
+    removeUser: () => userManager.removeUser(),
+    clearStaleState: () => userManager.clearStaleState(),
+    endSessionAddress: async () => {
+      const address = await userManager.metadataService.getEndSessionEndpoint();
+      if (address === undefined) {
+        throw new Error('Keycloak publishes no end-session address – the logout cannot finish.');
+      }
+      return address;
+    },
+    leaveWithPost,
+    clientId: CLIENT_ID,
+    afterLogoutAddress: `${origin}/`,
+    events: userManager.events,
+  };
+}
+
+/** The app's login library for this tab. */
+export function loginLibraryForThisTab(): LoginLibrary {
+  return loginLibraryFor(userManagerForThisTab(), window.location.origin);
 }
