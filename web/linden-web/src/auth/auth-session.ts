@@ -14,7 +14,8 @@ export type AuthState =
 export interface LoginLibrary {
   getUser(): Promise<User | null>;
   signinSilent(): Promise<User | null>;
-  signinRedirect(): Promise<void>;
+  /** `prompt: 'login'` makes Keycloak ask for the password or passkey even if its own session cookie is still there. */
+  signinRedirect(args: { prompt?: 'login' }): Promise<void>;
   signinRedirectCallback(): Promise<User>;
   removeUser(): Promise<void>;
   clearStaleState(): Promise<void>;
@@ -150,7 +151,7 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
 
     getSnapshot: () => state,
 
-    login: () => library.signinRedirect(),
+    login: () => library.signinRedirect(logoutFlag.isSet() ? { prompt: 'login' } : {}),
 
     finishLogin: () => {
       // never reset: the code in the address works only once (StrictMode runs effects twice in development)

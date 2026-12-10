@@ -25,7 +25,7 @@ class FakeLoginLibrary implements LoginLibrary {
   private tokenExpired: (() => void) | undefined;
 
   readonly signinSilent = vi.fn<() => Promise<User | null>>();
-  readonly signinRedirect = vi.fn(() => Promise.resolve());
+  readonly signinRedirect = vi.fn<LoginLibrary['signinRedirect']>(() => Promise.resolve());
   readonly signinRedirectCallback = vi.fn<() => Promise<User>>();
   readonly clientId = 'linden-web';
   readonly afterLogoutAddress = 'http://localhost:5173/';
@@ -199,5 +199,53 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     expect(library.leaveWithPost).not.toHaveBeenCalled();
     expect(flag.value).toBe(true);
     expect(session.getSnapshot()).toEqual({ status: 'logged-out', note: 'logout-unfinished' });
+  });
+
+  it('asks for the password while a logout is unconfirmed – prompt=login (SEC-007)', async () => {
+    const library = new FakeLoginLibrary(null);
+    const flag = new FakeLogoutFlag();
+    flag.value = true;
+    const session = createAuthSession(library, flag);
+    await session.start();
+
+    await session.login();
+
+    expect(library.signinRedirect).toHaveBeenCalledWith({ prompt: 'login' });
+  });
+
+  it('a normal login never forces the password – no flag, no prompt', async () => {
+    const library = new FakeLoginLibrary(null);
+    const session = createAuthSession(library, new FakeLogoutFlag());
+    await session.start();
+
+    await session.login();
+
+    expect(library.signinRedirect).toHaveBeenCalledWith({});
+  });
+
+  it('a successful login deletes the flag', async () => {
+    const library = new FakeLoginLibrary(null);
+    library.signinRedirectCallback.mockResolvedValue(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+    const flag = new FakeLogoutFlag();
+    flag.value = true;
+    const session = createAuthSession(library, flag);
+    await session.start();
+
+    await session.finishLogin();
+
+    expect(flag.value).toBe(false);
+  });
+
+  it('a failed or cancelled login keeps the flag – the protection stays', async () => {
+    const library = new FakeLoginLibrary(null);
+    library.signinRedirectCallback.mockRejectedValue(new Error('No matching state found in storage'));
+    const flag = new FakeLogoutFlag();
+    flag.value = true;
+    const session = createAuthSession(library, flag);
+    await session.start();
+
+    await session.finishLogin().catch(() => undefined);
+
+    expect(flag.value).toBe(true);
   });
 });

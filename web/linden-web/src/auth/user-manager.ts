@@ -47,7 +47,7 @@ export function loginLibraryFor(userManager: UserManager, origin: string): Login
   return {
     getUser: () => userManager.getUser(),
     signinSilent: () => userManager.signinSilent(),
-    signinRedirect: () => userManager.signinRedirect(),
+    signinRedirect: (args) => userManager.signinRedirect(args),
     signinRedirectCallback: () => userManager.signinRedirectCallback(),
     removeUser: () => userManager.removeUser(),
     clearStaleState: () => userManager.clearStaleState(),
