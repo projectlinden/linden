@@ -39,6 +39,6 @@ export function devServerCsp(issuer: URL | undefined): string {
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
     connectSources(issuer, ['ws://localhost:5173']),
-    formActions(issuer)
+    formActions(issuer),
   ].join('; ');
 }

@@ -25,7 +25,6 @@ const FORBIDDEN_VALUES = ["'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'",
 const FORBIDDEN_PREFIXES = ['ws:', 'wss:'];
 
 describe('strictCsp', () => {
-
   afterEach(() => {
     vi.unstubAllEnvs();
   });
