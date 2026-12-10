@@ -10,7 +10,7 @@ export interface LogoutFlag {
   clear(): void;
 }
 
-export const LOGOUT_FLAG_KEY = 'logoutUnfinished';
+export const LOGOUT_FLAG_KEY = 'logoutUnconfirmed';
 
 type FlagStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 

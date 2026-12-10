@@ -23,7 +23,9 @@ export function FrontDoor() {
   }
   return (
     <main className={styles.page}>
-      {state.expired && <p role="status">You&apos;ve been logged out. Log in again – nothing you wrote is lost.</p>}
+      {state.note === 'expired' && (
+        <p role="status">You&apos;ve been logged out. Log in again – nothing you wrote is lost.</p>
+      )}
       <button type="button" onClick={startLogin}>
         Log in
       </button>

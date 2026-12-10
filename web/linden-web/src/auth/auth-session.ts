@@ -1,9 +1,13 @@
 import { ErrorResponse, type User } from 'oidc-client-ts';
+import type { LogoutFlag } from './logout-flag';
+
+/** Which line the front door shows after being logged out. */
+export type LoggedOutNote = 'none' | 'expired' | 'logout-unfinished';
 
 /** What the screens need to know about the login. */
 export type AuthState =
   | { readonly status: 'starting' }
-  | { readonly status: 'logged-out'; readonly expired: boolean }
+  | { readonly status: 'logged-out'; readonly note: LoggedOutNote }
   | { readonly status: 'logged-in'; readonly user: User };
 
 /** The parts of oidc-client-ts's `UserManager` we use – narrow, so a test can fake them. */
@@ -61,7 +65,7 @@ const TEMPORARY_KEYCLOAK_ERRORS: ReadonlySet<string> = new Set(['temporarily_una
  *   the user from this tab and show the front door with *"You've been logged out …"* (`expired: true`).
  * - Anything else (no network, Keycloak unreachable or busy, a timeout): stay logged in; try again later.
  */
-export function createAuthSession(library: LoginLibrary): AuthSession {
+export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag): AuthSession {
   let state: AuthState = { status: 'starting' };
   const listeners = new Set<() => void>();
   let renewal: Promise<void> | undefined;
@@ -82,7 +86,7 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
     try {
       await library.removeUser();
     } finally {
-      setState({ status: 'logged-out', expired: true });
+      setState({ status: 'logged-out', note: 'expired' });
     }
   }
 
@@ -119,11 +123,11 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
       } catch {
         // the stored login can't be read (damaged) – clean it away and start logged out
         await library.removeUser();
-        setState({ status: 'logged-out', expired: false });
+        setState({ status: 'logged-out', note: 'none' });
         return;
       }
       if (user === null) {
-        setState({ status: 'logged-out', expired: false });
+        setState({ status: 'logged-out', note: 'none' });
         return;
       }
       setState({ status: 'logged-in', user });
@@ -155,14 +159,20 @@ export function createAuthSession(library: LoginLibrary): AuthSession {
     },
 
     logout: async () => {
-      // read the ID token first – Keycloak needs it to end the session without asking "Do you want to log out?"
+      // first of all: whatever fails later – even after the page has left – the next login asks for the password
+      logoutFlag.set();
+      // the ID token – Keycloak needs it to end the session without asking "Do you want to log out?"
       const user = await library.getUser().catch(() => null);
+      // carries nothing about the person; no answer means this logout can't reach Keycloak
+      const action = await library.endSessionAddress().catch(() => undefined);
       try {
-        await library.removeUser(); // this tab forgets the login – before anything goes over the network
+        await library.removeUser(); // this tab forgets the login – always, reachable or not (SEC-007)
       } finally {
-        setState({ status: 'logged-out', expired: false });
+        setState({ status: 'logged-out', note: action === undefined ? 'logout-unfinished' : 'none' });
       }
-      const action = await library.endSessionAddress();
+      if (action === undefined) {
+        return;
+      }
       // a POST, never an address: the ID token stays out of the history and the access logs
       library.leaveWithPost(action, {
         client_id: library.clientId,

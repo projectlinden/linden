@@ -7,7 +7,7 @@ import { loadLock, NoLockError } from './lock/lock';
 import { LockContext } from './lock/lock-context';
 import { NoLock } from './lock/NoLock';
 import { TestBanner } from './components/TestBanner/TestBanner';
-
+import { logoutFlagForThisDevice } from './auth/logout-flag';
 import { AuthProvider } from './auth/AuthProvider';
 import { createAuthSession } from './auth/auth-session';
 import { loginLibraryForThisTab } from './auth/user-manager';
@@ -20,7 +20,7 @@ const root = createRoot(rootElement);
 
 void loadLock().then(
   (lock) => {
-    const session = createAuthSession(loginLibraryForThisTab());
+    const session = createAuthSession(loginLibraryForThisTab(), logoutFlagForThisDevice());
     void session.start();
     window.addEventListener('online', () => {
       void session.renewIfExpired();

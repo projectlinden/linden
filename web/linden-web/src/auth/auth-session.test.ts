@@ -1,6 +1,7 @@
 import { ErrorResponse, User } from 'oidc-client-ts';
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthSession, type LoginLibrary } from './auth-session';
+import type { LogoutFlag } from './logout-flag';
 
 const IN_FIVE_MINUTES = Math.floor(Date.now() / 1000) + 300;
 const END_SESSION = 'http://localhost:8180/realms/linden/protocol/openid-connect/logout';
@@ -67,6 +68,17 @@ class FakeLoginLibrary implements LoginLibrary {
   }
 }
 
+class FakeLogoutFlag implements LogoutFlag {
+  value = false;
+  readonly set = vi.fn(() => {
+    this.value = true;
+  });
+  readonly isSet = vi.fn(() => this.value);
+  readonly clear = vi.fn(() => {
+    this.value = false;
+  });
+}
+
 /** Lets every pending promise finish. */
 async function settle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -80,7 +92,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
       library.loadUser(fresh);
       return Promise.resolve(fresh);
     });
-    const session = createAuthSession(library);
+    const session = createAuthSession(library, new FakeLogoutFlag());
 
     await session.start();
 
@@ -93,14 +105,14 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     async (code) => {
       const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
       library.signinSilent.mockRejectedValue(new ErrorResponse({ error: code }));
-      const session = createAuthSession(library);
+      const session = createAuthSession(library, new FakeLogoutFlag());
       await session.start();
 
       library.expireToken();
       await settle();
 
       expect(library.removeUser).toHaveBeenCalledTimes(1);
-      expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: true });
+      expect(session.getSnapshot()).toEqual({ status: 'logged-out', note: 'expired' });
     },
   );
 
@@ -110,7 +122,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
       const user = fakeUser('fake-access-token-001', IN_FIVE_MINUTES);
       const library = new FakeLoginLibrary(user);
       library.signinSilent.mockRejectedValue(new ErrorResponse({ error: code }));
-      const session = createAuthSession(library);
+      const session = createAuthSession(library, new FakeLogoutFlag());
       await session.start();
 
       library.expireToken();
@@ -125,7 +137,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     const user = fakeUser('fake-access-token-001', IN_FIVE_MINUTES);
     const library = new FakeLoginLibrary(user);
     library.signinSilent.mockRejectedValue(new TypeError('Failed to fetch'));
-    const session = createAuthSession(library);
+    const session = createAuthSession(library, new FakeLogoutFlag());
     await session.start();
 
     library.expireToken();
@@ -138,16 +150,20 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
   it('finishes the login only once, however often React asks – the code works only once', async () => {
     const library = new FakeLoginLibrary(null);
     library.signinRedirectCallback.mockResolvedValue(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
-    const session = createAuthSession(library);
+    const session = createAuthSession(library, new FakeLogoutFlag());
 
     await Promise.all([session.finishLogin(), session.finishLogin()]);
 
     expect(library.signinRedirectCallback).toHaveBeenCalledTimes(1);
   });
 
-  it('logs out by POST – the tab forgets first, and the ID token never goes into an address (SEC-007)', async () => {
+  it('logs out by POST – the flag first, then the tab forgets, and the ID token never goes into an address (SEC-007)', async () => {
     const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
     const calls: string[] = [];
+    const flag = new FakeLogoutFlag();
+    flag.set.mockImplementation(() => {
+      calls.push('flag');
+    });
     library.removeUser.mockImplementation(() => {
       calls.push('removeUser');
       return Promise.resolve();
@@ -155,7 +171,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     library.leaveWithPost.mockImplementation(() => {
       calls.push('post');
     });
-    const session = createAuthSession(library);
+    const session = createAuthSession(library, new FakeLogoutFlag());
     await session.start();
 
     await session.logout();
@@ -167,6 +183,21 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
       id_token_hint: 'fake-id-token-000',
     });
     expect(library.leaveWithPost.mock.calls[0]?.[0]).not.toContain('fake-id-token-000');
-    expect(session.getSnapshot()).toEqual({ status: 'logged-out', expired: false });
+    expect(session.getSnapshot()).toEqual({ status: 'logged-out', note: 'none' });
+  });
+
+  it("forgets the login even when Keycloak can't be reached, and the front door says the logout didn't finish (SEC-007)", async () => {
+    const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+    library.endSessionAddress.mockRejectedValue(new TypeError('Failed to fetch'));
+    const flag = new FakeLogoutFlag();
+    const session = createAuthSession(library, flag);
+    await session.start();
+
+    await session.logout();
+
+    expect(library.removeUser).toHaveBeenCalled();
+    expect(library.leaveWithPost).not.toHaveBeenCalled();
+    expect(flag.value).toBe(true);
+    expect(session.getSnapshot()).toEqual({ status: 'logged-out', note: 'logout-unfinished' });
   });
 });

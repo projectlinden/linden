@@ -92,7 +92,7 @@ describe('userManagerForThisTab', () => {
       leaveWithPost: () => undefined,
     };
 
-    await createAuthSession(library).logout();
+    await createAuthSession(library, { set: () => undefined, isSet: () => false, clear: () => undefined }).logout();
 
     expect(session.length).toBe(0);
   });
