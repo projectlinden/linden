@@ -120,7 +120,7 @@ services:
     # No ports: Loki has no login of its own (ADR-0004). Only Grafana and Fluent Bit reach it.
 
   fluent-bit:
-    image: fluent/fluent-bit:5.2.0
+    image: fluent/fluent-bit:5.2.1
     container_name: linden-fluent-bit
     logging: *default-logging        # no linden.service label → its own logs are never shipped (no loop)
     # Needs root to read Docker's log files. Mitigation: read-only mount, no ports, no other host access.
