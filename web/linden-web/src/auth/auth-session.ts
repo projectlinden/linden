@@ -47,6 +47,8 @@ export interface AuthSession {
   readonly finishLogin: () => Promise<void>;
   /** Logs out completely: this tab forgets the login, then Keycloak ends its session (SEC-007 point 2). */
   readonly logout: () => Promise<void>;
+  /** "Try again" after an unconfirmed logout – without the ID token, which is gone, so Keycloak asks once (decided 2026-12-10). */
+  readonly retryLogout: () => Promise<void>;
   /** Back online: if the token ran out while we were offline, try once more. */
   renewIfExpired(): Promise<void>;
 }
@@ -155,7 +157,9 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
 
     finishLogin: () => {
       // never reset: the code in the address works only once (StrictMode runs effects twice in development)
-      finishing ??= library.signinRedirectCallback().then(() => undefined);
+      finishing ??= library.signinRedirectCallback().then(() => {
+        logoutFlag.clear(); // only after success: Keycloak has just seen a fresh login
+      });
       return finishing;
     },
 
@@ -179,6 +183,14 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
         client_id: library.clientId,
         post_logout_redirect_uri: library.afterLogoutAddress,
         ...(user?.id_token === undefined ? {} : { id_token_hint: user.id_token }),
+      });
+    },
+
+    retryLogout: async () => {
+      const action = await library.endSessionAddress(); // rejects while Keycloak still can't be reached
+      library.leaveWithPost(action, {
+        client_id: library.clientId,
+        post_logout_redirect_uri: library.afterLogoutAddress,
       });
     },
 

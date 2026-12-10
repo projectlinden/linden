@@ -248,4 +248,31 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
 
     expect(flag.value).toBe(true);
   });
+
+  it('"Try again" sends the logout without any token – the tab holds nothing any more', async () => {
+    const library = new FakeLoginLibrary(null);
+    const session = createAuthSession(library, new FakeLogoutFlag());
+    await session.start();
+
+    await session.retryLogout();
+
+    expect(library.leaveWithPost).toHaveBeenCalledWith(END_SESSION, {
+      client_id: 'linden-web',
+      post_logout_redirect_uri: 'http://localhost:5173/',
+    });
+  });
+
+  it('"Try again" while Keycloak still can\'t be reached fails, and the flag stays', async () => {
+    const library = new FakeLoginLibrary(null);
+    library.endSessionAddress.mockRejectedValue(new TypeError('Failed to fetch'));
+    const flag = new FakeLogoutFlag();
+    flag.value = true;
+    const session = createAuthSession(library, flag);
+    await session.start();
+
+    await expect(session.retryLogout()).rejects.toThrow('Failed to fetch');
+
+    expect(library.leaveWithPost).not.toHaveBeenCalled();
+    expect(flag.value).toBe(true);
+  });
 });
