@@ -58,6 +58,11 @@ services:
       # Labels: realm and client only – never user-specific
       KC_EVENT_METRICS_USER_TAGS: "realm,clientId"
       KC_EVENT_METRICS_USER_EVENTS: "login,logout,code_to_token,refresh_token"
+      # The address Keycloak writes into every token (iss) and every link. One address for everyone –
+      # the API checks it. Default: today's localhost; with local HTTPS (A2): https://login.dev.<domain>
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:8180}
+      # Behind Caddy: trust its X-Forwarded-* headers (port 8180 is only reachable from this laptop)
+      KC_PROXY_HEADERS: xforwarded
     ports:
       - "127.0.0.1:8180:8080"   # 8080 on the host is kept free for Spring Boot
     volumes:
@@ -91,7 +96,30 @@ services:
       - garage-meta:/var/lib/garage/meta
       - garage-data:/var/lib/garage/data
 
+  caddy:
+    image: caddy:2.11.8
+    container_name: linden-caddy
+    # Local HTTPS for testing on a phone (A2) – starts only with: docker compose --profile https up
+    profiles: [ "https" ]
+    labels:
+      linden.service: caddy
+    logging: *default-logging
+    # Linux only: Caddy shares the laptop's network – it reaches Vite, the API and Keycloak on localhost,
+    # and the phone reaches Caddy on port 443 of the laptop
+    network_mode: host
+    environment:
+      APP_HOST: ${APP_HOST:?set APP_HOST in .env}
+      LOGIN_HOST: ${LOGIN_HOST:?set LOGIN_HOST in .env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The certificates from lego (docs/local-setup.md) – read-only, never in the repo
+      - ${HOME}/.config/linden-dev/lego/certificates:/certificates:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
 volumes:
   postgres-data:
   garage-meta:
   garage-data:
+  caddy-data:
+  caddy-config:

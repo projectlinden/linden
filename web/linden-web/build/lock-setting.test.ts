@@ -48,7 +48,7 @@ describe('checkLockSetting', () => {
 
 describe('vite.config.ts', () => {
   it('runs the lock guard', () => {
-    const names = (viteConfig.plugins ?? [])
+    const names = (viteConfig({ command: 'serve', mode: 'development' }).plugins ?? [])
       .flat()
       .map((plugin) => (plugin !== null && typeof plugin === 'object' && 'name' in plugin ? plugin.name : undefined));
     expect(names).toContain('lock-guard');

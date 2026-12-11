@@ -19,14 +19,14 @@ request:
   auth:
     type: oauth2
     flow: authorization_code
-    authorizationUrl: http://localhost:8180/realms/linden/protocol/openid-connect/auth
-    accessTokenUrl: http://localhost:8180/realms/linden/protocol/openid-connect/token
+    authorizationUrl: "{{KEYCLOAK_URL}}/realms/linden/protocol/openid-connect/auth"
+    accessTokenUrl: "{{KEYCLOAK_URL}}/realms/linden/protocol/openid-connect/token"
     callbackUrl: http://localhost:5173/
     credentials:
       clientId: linden-web
       placement: body
     scope: openid
-    pkce: {}
+    pkce: { }
     tokenConfig:
       id: credentials
       placement:

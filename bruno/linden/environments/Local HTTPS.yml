@@ -1,0 +1,11 @@
+name: Local HTTPS
+variables:
+  - name: KEYCLOAK_URL
+    value: "{{process.env.HTTPS_KEYCLOAK_URL}}"
+    description: "Local HTTPS (A2) – from bruno/linden/.env, which is never committed"
+  - name: API_URL
+    value: "{{process.env.HTTPS_APP_URL}}/api/v1"
+    description: "Through Caddy – the same way the phone goes"
+  - name: memberId
+    value: ""
+    description: "For API > Circles > Remove a member – a member's user id"
