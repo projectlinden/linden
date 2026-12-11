@@ -6,10 +6,19 @@
 *::after {
   box-sizing: border-box;
 }
+/* Set at runtime by the TestBanner to its own height (0 without the banner) – sheets and screens start below it. */
+:root {
+  --test-banner-height: 0px;
+}
 
 html {
   text-size-adjust: 100%;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Set at runtime by the TestBanner to its own height (0 without the banner) – sheets and screens start below it. */
+:root {
+  --test-banner-height: 0px;
 }
 
 body {

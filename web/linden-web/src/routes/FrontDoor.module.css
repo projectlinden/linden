@@ -1,0 +1,76 @@
+/* The front door (UX-011): content high, the action at thumb height. */
+.door {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: calc(100dvh - var(--test-banner-height, 0px));
+  margin: 0 auto;
+  padding: clamp(var(--space-6), 8dvh, 72px) var(--space-6) var(--space-6);
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  align-items: center;
+  gap: clamp(var(--space-4), 3dvh, var(--space-6));
+  text-align: center;
+}
+
+/* The app symbol (only the direct child – never an icon further down) shrinks on short screens. */
+.top > svg {
+  width: clamp(88px, 15dvh, 128px);
+  height: auto;
+}
+
+.slogan {
+  max-width: 300px;
+  margin: 0;
+  font: var(--text-slogan);
+  color: var(--ink-muted);
+}
+
+.box {
+  max-width: 320px;
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+  text-align: center;
+}
+
+.line {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.hint {
+  margin: 0;
+  font: var(--text-meta);
+  color: var(--ink-muted);
+}
+
+.made {
+  margin: var(--space-4) 0 0;
+  font: var(--text-kicker);
+  letter-spacing: var(--text-kicker-letter-spacing);
+  color: var(--ink-muted);
+}
+
+/* A tall screen (a tablet, a monitor) isn't held in one hand – the whole group sits in the middle instead. */
+@media (min-height: 900px) {
+  .door {
+    justify-content: center;
+  }
+
+  .top {
+    flex-grow: 0;
+  }
+}

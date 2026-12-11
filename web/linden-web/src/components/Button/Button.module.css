@@ -1,0 +1,40 @@
+/* The Button component in design system v1 – every value from the tokens. */
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-6);
+  border: 0;
+  font: var(--text-button);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.main {
+  width: 100%;
+  min-height: var(--size-button);
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.quiet {
+  min-height: 48px;
+  background: none;
+  color: var(--ink-muted);
+}
+
+.outlined {
+  border: 1.5px solid var(--edge-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

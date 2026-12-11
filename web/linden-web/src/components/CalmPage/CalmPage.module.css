@@ -1,0 +1,98 @@
+/* The quiet screens (UX-011) – the same layout as the front door. */
+.page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  min-height: calc(100dvh - var(--test-banner-height, 0px));
+  margin: 0 auto;
+  padding: clamp(var(--space-6), 8dvh, 72px) var(--space-6) var(--space-6);
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  align-items: center;
+  gap: clamp(var(--space-4), 3dvh, var(--space-6));
+  text-align: center;
+}
+
+/* The app symbol (only the direct child – never an icon further down) shrinks on short screens. */
+.top > svg {
+  width: clamp(88px, 15dvh, 128px);
+  height: auto;
+}
+
+.top h1 {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--ink);
+}
+
+.top p {
+  max-width: 300px;
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+  text-align: center;
+}
+
+.dots {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-muted);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots span {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* A tall screen (a tablet, a monitor) isn't held in one hand – the whole group sits in the middle instead. */
+@media (min-height: 900px) {
+  .page {
+    justify-content: center;
+  }
+
+  .top {
+    flex-grow: 0;
+  }
+}

@@ -1,0 +1,32 @@
+/* The app symbol's colours – the symbol-* tokens, so light and dark switch by themselves (design system v1). */
+.ring {
+  fill: none;
+  stroke: var(--symbol-ring);
+  stroke-width: 4;
+}
+
+.trunk {
+  fill: var(--symbol-trunk);
+}
+
+.branch {
+  fill: none;
+  stroke: var(--symbol-trunk);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.crown {
+  fill: var(--symbol-crown);
+}
+
+.crownLight {
+  fill: var(--symbol-crown-light);
+}
+
+.ground {
+  fill: none;
+  stroke: var(--symbol-crown);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
