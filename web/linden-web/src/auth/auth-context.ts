@@ -9,6 +9,8 @@ export interface Auth {
   readonly finishLogin: () => Promise<void>;
   /** Logs out completely – rejects if Keycloak can't be reached (this tab is logged out anyway). */
   readonly logout: () => Promise<void>;
+  /** "Try again" on the front door after an unconfirmed logout – rejects while Keycloak still can't be reached. */
+  readonly retryLogout: () => Promise<void>;
 }
 
 /** The login of this tab – set once in main.tsx (AuthProvider), read by every screen that needs it. */

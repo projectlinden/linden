@@ -2,6 +2,7 @@ import { User } from 'oidc-client-ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loginLibraryFor, userManagerForThisTab } from './user-manager';
 import { createAuthSession } from './auth-session';
+import { LOGOUT_FLAG_KEY, logoutFlagForThisDevice } from './logout-flag';
 
 /** A browser storage that remembers what was written. */
 class FakeStorage implements Storage {
@@ -74,8 +75,8 @@ describe('userManagerForThisTab', () => {
     expect(userManagerForThisTab().settings.scope).toBe('openid');
   });
 
-  it('after logout, no token or profile is left in sessionStorage (SEC-007)', async () => {
-    const { session } = stubBrowserTab();
+  it('after logout, sessionStorage is empty and localStorage holds only the flag (SEC-007)', async () => {
+    const { session, local } = stubBrowserTab();
     const userManager = userManagerForThisTab();
     await userManager.storeUser(
       new User({
@@ -92,8 +93,10 @@ describe('userManagerForThisTab', () => {
       leaveWithPost: () => undefined,
     };
 
-    await createAuthSession(library, { set: () => undefined, isSet: () => false, clear: () => undefined }).logout();
+    await createAuthSession(library, logoutFlagForThisDevice()).logout();
 
     expect(session.length).toBe(0);
+    expect(local.length).toBe(1);
+    expect(local.getItem(LOGOUT_FLAG_KEY)).toBe('yes');
   });
 });
