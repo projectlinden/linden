@@ -1,0 +1,56 @@
+/* The front door (UX-011): content high, the action at thumb height. */
+.door {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-height: calc(100dvh - var(--test-banner-height, 0px));
+    padding: 72px var(--space-6) var(--space-6);
+}
+
+.top {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    align-items: center;
+    gap: var(--space-6);
+    text-align: center;
+}
+
+.slogan {
+    max-width: 300px;
+    margin: 0;
+    font: var(--text-slogan);
+    color: var(--ink-muted);
+}
+
+.box {
+    max-width: 320px;
+}
+
+.bottom {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-6);
+    text-align: center;
+}
+
+.line {
+    margin: 0;
+    font: var(--text-label);
+    font-weight: 400;
+    color: var(--ink);
+}
+
+.hint {
+    margin: 0;
+    font: var(--text-meta);
+    color: var(--ink-muted);
+}
+
+.made {
+    margin: var(--space-4) 0 0;
+    font: var(--text-kicker);
+    letter-spacing: var(--text-kicker-letter-spacing);
+    color: var(--ink-muted);
+}
