@@ -3,8 +3,11 @@
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    width: 100%;
+    max-width: 480px;
     min-height: calc(100dvh - var(--test-banner-height, 0px));
-    padding: 72px var(--space-6) var(--space-6);
+    margin: 0 auto;
+    padding: clamp(var(--space-6), 8dvh, 72px) var(--space-6) var(--space-6);
 }
 
 .top {
@@ -12,8 +15,14 @@
     flex-direction: column;
     flex-grow: 1;
     align-items: center;
-    gap: var(--space-4);
+    gap: clamp(var(--space-4), 3dvh, var(--space-6));
     text-align: center;
+}
+
+/* The symbol shrinks on short screens, so Log in stays within reach. */
+.top svg {
+    width: clamp(88px, 15dvh, 128px);
+    height: auto;
 }
 
 .top h1 {
