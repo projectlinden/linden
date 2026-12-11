@@ -19,8 +19,8 @@
   text-align: center;
 }
 
-/* The symbol shrinks on short screens, so Log in stays within reach. */
-.top svg {
+/* The app symbol (only the direct child – never an icon further down) shrinks on short screens. */
+.top > svg {
   width: clamp(88px, 15dvh, 128px);
   height: auto;
 }
@@ -62,4 +62,15 @@
   font: var(--text-kicker);
   letter-spacing: var(--text-kicker-letter-spacing);
   color: var(--ink-muted);
+}
+
+/* A tall screen (a tablet, a monitor) isn't held in one hand – the whole group sits in the middle instead. */
+@media (min-height: 900px) {
+  .door {
+    justify-content: center;
+  }
+
+  .top {
+    flex-grow: 0;
+  }
 }
