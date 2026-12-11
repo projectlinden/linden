@@ -4,11 +4,20 @@ import type { LogoutFlag } from './logout-flag';
 /** Which line the front door shows after being logged out. */
 export type LoggedOutNote = 'none' | 'expired' | 'logout-unfinished';
 
-/** What the screens need to know about the login. */
+/**
+ * What the screens may know about the person – only what a screen shows, never a name: a name is shown only from a
+ * sealed profile (UX-013), never from Keycloak (security review of web app item 6, 2026-12-09, option A).
+ */
+export interface LoggedInPerson {
+  /** For *"Logged in as e…@example.com"* on *You* – from the ID token (SEC-004: the email lives only there). */
+  readonly email: string | undefined;
+}
+
+/** What the screens need to know about the login – never the tokens, never the ID token's other claims. */
 export type AuthState =
   | { readonly status: 'starting' }
   | { readonly status: 'logged-out'; readonly note: LoggedOutNote }
-  | { readonly status: 'logged-in'; readonly user: User };
+  | { readonly status: 'logged-in'; readonly person: LoggedInPerson };
 
 /** The parts of oidc-client-ts's `UserManager` we use – narrow, so a test can fake them. */
 export interface LoginLibrary {
@@ -70,16 +79,26 @@ const TEMPORARY_KEYCLOAK_ERRORS: ReadonlySet<string> = new Set(['temporarily_una
  */
 export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag): AuthSession {
   let state: AuthState = { status: 'starting' };
+  /** The library's user, with its tokens – kept inside the session; the screens only get `person`. */
+  let currentUser: User | null = null;
   const listeners = new Set<() => void>();
   let renewal: Promise<void> | undefined;
   let finishing: Promise<void> | undefined;
   let removers: (() => void)[] = [];
 
   function setState(next: AuthState): void {
+    if (next.status !== 'logged-in') {
+      currentUser = null;
+    }
     state = next;
     for (const listener of listeners) {
       listener();
     }
+  }
+
+  function setLoggedIn(user: User): void {
+    currentUser = user;
+    setState({ status: 'logged-in', person: { email: user.profile.email } });
   }
 
   async function handleRenewalError(error: unknown): Promise<void> {
@@ -108,7 +127,7 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
     async start() {
       removers = [
         library.events.addUserLoaded((user) => {
-          setState({ status: 'logged-in', user });
+          setLoggedIn(user);
         }),
         library.events.addAccessTokenExpired(() => {
           void renewOnce();
@@ -133,7 +152,7 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
         setState({ status: 'logged-out', note: 'none' });
         return;
       }
-      setState({ status: 'logged-in', user });
+      setLoggedIn(user);
       if (user.expired === true) {
         await renewOnce();
       }
@@ -195,7 +214,7 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
     },
 
     async renewIfExpired() {
-      if (state.status === 'logged-in' && state.user.expired === true) {
+      if (currentUser?.expired === true) {
         await renewOnce();
       }
     },

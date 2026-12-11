@@ -97,7 +97,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     await session.start();
 
     expect(library.signinSilent).toHaveBeenCalledTimes(1);
-    expect(session.getSnapshot()).toEqual({ status: 'logged-in', user: fresh });
+    expect(session.getSnapshot()).toEqual({ status: 'logged-in', person: { email: undefined } });
   });
 
   it.each(['invalid_grant', 'invalid_client', 'unauthorized_client', 'some_new_error'])(
@@ -129,7 +129,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
       await settle();
 
       expect(library.removeUser).not.toHaveBeenCalled();
-      expect(session.getSnapshot()).toEqual({ status: 'logged-in', user });
+      expect(session.getSnapshot()).toEqual({ status: 'logged-in', person: { email: undefined } });
     },
   );
 
@@ -144,7 +144,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     await settle();
 
     expect(library.removeUser).not.toHaveBeenCalled();
-    expect(session.getSnapshot()).toEqual({ status: 'logged-in', user });
+    expect(session.getSnapshot()).toEqual({ status: 'logged-in', person: { email: undefined } });
   });
 
   it('finishes the login only once, however often React asks – the code works only once', async () => {
@@ -274,5 +274,33 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
 
     expect(library.leaveWithPost).not.toHaveBeenCalled();
     expect(flag.value).toBe(true);
+  });
+
+  it('the screens get the email and nothing else – no name, no token, even when the ID token has them', async () => {
+    const user = new User({
+      access_token: 'fake-access-token-001',
+      refresh_token: 'fake-refresh-token-000',
+      token_type: 'Bearer',
+      id_token: 'fake-id-token-000',
+      expires_at: IN_FIVE_MINUTES,
+      profile: {
+        sub: '00000000-0000-4000-8000-000000000001',
+        iss: 'x',
+        aud: 'x',
+        exp: 0,
+        iat: 0,
+        email: 'fake.person@example.com',
+        name: 'Fake Person',
+        given_name: 'Fake',
+        family_name: 'Person',
+        preferred_username: 'fake.person',
+      },
+    });
+    const session = createAuthSession(new FakeLoginLibrary(user), new FakeLogoutFlag());
+
+    await session.start();
+
+    expect(session.getSnapshot()).toEqual({ status: 'logged-in', person: { email: 'fake.person@example.com' } });
+    expect(JSON.stringify(session.getSnapshot())).not.toMatch(/Fake|fake-access|fake-refresh|fake-id/);
   });
 });
