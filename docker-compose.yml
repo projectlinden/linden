@@ -79,7 +79,7 @@ services:
       start_period: 30s
 
   garage:
-    image: dxflrs/garage:v2.5.0
+    image: dxflrs/garage:v2.6.0
     container_name: linden-garage
     labels:
       linden.service: garage
