@@ -133,10 +133,14 @@ the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/
 address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked when Vite starts: `https://…`, or
 `http://localhost…` (never `127.0.0.1`), always ending in `/realms/<name>`.
 
-- The login (its tokens) lives **only in this tab's session storage**: closing the tab forgets it, and local storage
-  never holds anything from the login ([security](security.md)).
-- *Log out* ends both: the tab forgets the login, then Keycloak ends its session – the next login asks for the
-  password again.
+- The login (its tokens) lives **only in this tab's session storage**: closing the tab forgets it. Local storage holds
+  nothing from the login – only, after a logout, one yes/no value `logoutUnconfirmed` ([security](security.md)).
+- *Log out* ends both: the tab forgets the login, then Keycloak ends its session (a POST – watch it in the *Network*
+  tab). The next login **always** asks for the password, and then `logoutUnconfirmed` is gone – on purpose: the app
+  can't see whether the logout reached Keycloak.
+- If Keycloak can't be reached at *Log out*, you are logged out anyway, and the front door says *"You're logged out.
+  We couldn't reach the server just now."* with **Try again** – which shows Keycloak's own *"Do you want to log
+  out?"* (the tab no longer holds the ID token).
 - Every login leaves the app and comes back – a full page load, so a short blank moment is expected (shorter in the
   built app).
 
@@ -153,7 +157,7 @@ address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked w
 | `… is missing or empty – build it first`                     | `npm run check:no-fake-lock` needs both builds: `npm run build && npm run build:fake-lock`                                    |
 | `VITE_OIDC_ISSUER …` stops `npm run dev` or a build          | Keycloak's address is malformed – `https://…/realms/linden`, or `http://localhost:8180/realms/linden`; never `127.0.0.1`      |
 | Keycloak: *Invalid redirect uri* on 4173 (login or logout)   | The running realm doesn't know 4173 yet – add it under *Access settings* ([Realm `linden`](#realm-linden-as-code))             |
-| *"That login didn't finish"* after Keycloak                  | The code expired (one minute) or the callback page was reloaded – log in again                                                |
+| *"Let's try that again"* after Keycloak                      | The code expired (one minute), the callback page was reloaded, or the login was cancelled at Keycloak – tap **Log in**        |
 | *Log in* fails with *issuer does not match* in the console   | The app and Keycloak disagree on Keycloak's address – [local HTTPS](#local-https--testing-on-a-phone) is only half switched   |
 
 ## Keycloak
@@ -450,14 +454,16 @@ then, and especially when the API key's year is up.
 
 ### 7. The firewall (once)
 
-If Ubuntu's firewall is on (`sudo ufw status` says `active`), allow port 443 from the home network:
+If Ubuntu's firewall is on (`sudo ufw status` says `active`), allow port 443 from **your home network's own range** –
+never a wider one. Find it with `ip -4 addr`: e.g. `inet 192.168.0.137/24` → the range is `192.168.0.0/24`.
 
 ```bash
-sudo ufw allow from 192.168.0.0/16 to any port 443 proto tcp   # use your network's range
+sudo ufw allow from 192.168.0.0/24 to any port 443 proto tcp comment 'linden local https'   # your range
 ```
 
 The rule stays after a restart; when Caddy isn't running, nothing listens on 443. To remove it:
-`sudo ufw status numbered`, then `sudo ufw delete <number>`.
+`sudo ufw status numbered`, then `sudo ufw delete <number>`. A new router may hand out another range
+(`192.168.1.x`) – then add the new rule and delete the old one.
 
 ### 8. On the phone
 
@@ -468,7 +474,9 @@ The phone on the **same Wi-Fi** (not a guest network), then `https://dev.example
 | Symptom                                                                    | Cause                                                                                                                         |
 |----------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
 | *This site can't be reached* – on the phone only                           | The firewall (step 7), a guest Wi-Fi or "client isolation" in the router, or the phone uses mobile data                       |
-| *This site can't be reached* – everywhere                                  | Caddy isn't running (`docker compose ps caddy`), or the laptop's address changed (step 1)                                     |
+| *This site can't be reached* – everywhere                                  | Caddy isn't running (`docker compose ps caddy`) – every `up` needs `--profile https`, also with `-f docker-compose.monitoring.yml`; or the laptop's address changed (step 1) |
+| *This site can't be reached* – on the phone, after a router change         | The home network's range changed – the firewall rule (step 7) still names the old one                                       |
+| Keycloak admin console: *Timeout when waiting for 3rd party check iframe message* | Keycloak's address is switched to HTTPS – open the console at `https://login.dev.example.org/admin/master/console/`, not `localhost:8180` |
 | *Server not found* on the phone                                            | The phone's own DNS (Android *Private DNS*, a VPN, an ad blocker) drops answers pointing into the home network – turn it off |
 | Certificate warning, name mismatch                                         | `APP_HOST` / `LOGIN_HOST` don't match the certificate file names in `~/.config/linden-dev/lego/certificates/`                 |
 | `502 Bad Gateway`                                                          | Caddy can't reach Vite (5173), the API (8080) or Keycloak (8180) – is it running?                                             |

@@ -158,15 +158,18 @@ rules around it; no Keycloak-specific library, so Keycloak stays swappable (ADR-
 | File (`web/linden-web/`)                       | Job                                                                                                                                                                     |
 |------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `build/oidc-issuer.ts`                         | Checks Keycloak's address (`VITE_OIDC_ISSUER`) when the app is built – `https://`, or `http://` only for `localhost`; the path `/realms/<name>`                        |
-| `src/auth/user-manager.ts`                     | Sets up the library: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage`, renewal with the refresh token, no session iframe              |
-| `src/auth/auth-session.ts`                     | The rules: start, renew once, logged out only when Keycloak says no, finish the login once, log out completely – plain TypeScript, so they can be tested without React   |
+| `src/auth/user-manager.ts`                     | Sets up the library: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage`, renewal with the refresh token, no session iframe; `loginLibraryFor` hands the session only the parts it uses – `signoutRedirect` is not among them |
+| `src/auth/logout-flag.ts`                      | The one yes/no value in `localStorage`: `logoutUnconfirmed` – the next login asks for the password                                                                     |
+| `src/auth/leave-with-post.ts`                  | Sends the logout to Keycloak as a hidden form (POST) – the ID token in the body, never in an address                                                                  |
+| `src/auth/auth-session.ts`                     | The rules: start, renew once, logged out only when Keycloak says no, finish the login once, log out completely – plain TypeScript, so they can be tested without React. The screens get only `person.email` – never a name, never a token |
 | `src/auth/AuthProvider.tsx`, `auth-context.ts` | Hands the state to every screen (`useAuth()`)                                                                                                                           |
 | `src/routes/`                                  | The front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login                                                                         |
 
 **Where the login lives:** in **this tab's session storage** – `oidc.user:<issuer>:linden-web` holds the tokens while
-logged in; `oidc.<id>` entries hold the login or logout state for the few seconds you are at Keycloak (half-finished
-ones are swept after 15 minutes). Nothing from the login goes to local storage: it never expires, and the next person
-on a shared tablet would inherit it ([security](../security.md#11-the-web-app), SEC-007).
+logged in; an `oidc.<id>` entry holds the login state for the few seconds you are at Keycloak (half-finished ones are
+swept after 15 minutes). After a logout session storage is empty. Nothing from the login goes to local storage: it
+never expires, and the next person on a shared tablet would inherit it. Its **one exception** is the yes/no value
+`logoutUnconfirmed` – see "Logging out" below ([security](../security.md#11-the-web-app), SEC-007).
 
 ```mermaid
 stateDiagram-v2
@@ -174,6 +177,7 @@ stateDiagram-v2
     state "logged out" as out
     state "logged out – with the calm line" as expired
     state "logged in" as in
+    state "logged out – the logout didn't reach Keycloak" as unconfirmed
 
     [*] --> starting
     starting --> out: no stored login
@@ -182,22 +186,31 @@ stateDiagram-v2
     in --> in: token renewed with the refresh token
     in --> in: renewal failed for lack of a network – tries again when back online
     in --> expired: Keycloak refused the renewal
-    in --> out: Log out – this tab first, then Keycloak
+    in --> out: Log out – flag, this tab, then Keycloak (POST)
+    in --> unconfirmed: Log out while Keycloak can't be reached – this tab is logged out anyway
+    unconfirmed --> out: Try again – Keycloak asks once
     expired --> in: Log in
 ```
 
 - **Renewing:** the library renews the access token shortly before it runs out. When it has **already** run out (a
   reload, a laptop waking up), the session tries **one** renewal itself. Only one renewal runs at a time – two would
   use the same refresh token twice, and rotation's reuse detection (SEC-003) answers that with a logout.
-- **Logged out only when Keycloak says no:** only an error answer from Keycloak (`ErrorResponse`, e.g.
-  `invalid_grant` – the session is over) logs out, with *"You've been logged out. Log in again – nothing you wrote is
+- **Logged out only when Keycloak says no:** only an error answer from Keycloak (`ErrorResponse`) logs out –
+  `invalid_grant` (the session is over), `invalid_client`, `unauthorized_client` and any code we don't know; not
+  `temporarily_unavailable` or `server_error` (Keycloak busy – a restart must not log everyone out). It logs out with *"You've been logged out. Log in again – nothing you wrote is
   lost."* (UX-011). No network, a timeout or an unreachable Keycloak keep the login; the browser's `online` event
   triggers the next try.
 - **The callback** (`/auth/callback`) swaps the code for the tokens **once per page load** – React runs effects twice
   in development, and the code works only once – then replaces the address, so the code leaves the history.
-- **Logging out:** read the ID token → `removeUser()` (the tab forgets the login) → `signoutRedirect` with the ID
-  token as hint (Keycloak ends its session without asking *"Do you want to log out?"*) → back to the front door. The
-  next login asks for the password again.
+- **Logging out:** set the flag `logoutUnconfirmed` → read the ID token → ask for Keycloak's end-session address →
+  `removeUser()` (the tab forgets the login – always) → a hidden form **POSTs** `client_id`, the return address and
+  the ID token as `id_token_hint` (in the body – never in an address, so never in the history or an access log;
+  Keycloak ends its session without asking *"Do you want to log out?"*) → back to the front door.
+- **The flag:** the app can't see whether the POST reached Keycloak – the page has already left. So the flag stays
+  until the next login **succeeds**, and that login sends `prompt=login`: Keycloak asks for the password or passkey
+  even if its own cookie survived. On a shared tablet, nobody gets in without one. If the address can't be fetched at
+  all, the front door says *"You're logged out. We couldn't reach the server just now."* with **Try again** – the same
+  POST without the ID token, which the tab no longer has, so Keycloak asks once.
 - **The API sees none of this** – it only ever gets the access token, as in the diagram above.
 
 **One address for Keycloak:** Keycloak writes its address into every token (`iss`), and the API and the app check it.

@@ -77,13 +77,15 @@ Run them in `web/`.
 | `linden-web/src/lock/lock-context.ts` | `LockContext` and `useLock()` – how every screen gets the lock |
 | `linden-web/src/lock/NoLock.tsx` | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
 | `linden-web/src/auth/user-manager.ts` | The login library, set up once: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
-| `linden-web/src/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; scope `openid` only |
-| `linden-web/src/auth/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the tab first, then Keycloak |
-| `linden-web/src/auth/auth-session.test.ts` | The rules with a fake library: renewal after a reload, Keycloak refuses → logged out, no network → still logged in, the code is redeemed once, the logout order |
-| `linden-web/src/auth/auth-context.ts` / `AuthProvider.tsx` | `useAuth()` – how every screen gets the login state, `login()` and `logout()`; the provider only connects the session to React (`useSyncExternalStore`) |
+| `linden-web/src/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
+| `linden-web/src/auth/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
+| `linden-web/src/auth/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |
+| `linden-web/src/auth/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the flag first, then the tab, then Keycloak by POST; `prompt=login` while the flag is set; the screens get only the email |
+| `linden-web/src/auth/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
+| `linden-web/src/auth/auth-context.ts` / `AuthProvider.tsx` | `useAuth()` – how every screen gets the login state, `login()`, `logout()` and `retryLogout()`; the provider only connects the session to React (`useSyncExternalStore`) |
 | `linden-web/src/routes/router.ts` | Every screen and its address (React Router, data mode): one error screen around everything, the front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login |
 | `linden-web/src/routes/RequireLogin.tsx` | The guard: shows its screens only when logged in, otherwise back to `/` – for the person; the API is the protection |
-| `linden-web/src/routes/FrontDoor.tsx` | The front door – for now only what the login needs (*Log in*, the calm line after a logout by Keycloak); UX-011's design comes later |
+| `linden-web/src/routes/FrontDoor.tsx` | The front door – for now only what the login needs (*Log in*, the calm line after a logout by Keycloak, the line and *Try again* after an unconfirmed logout); UX-011's design comes later |
 | `linden-web/src/routes/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar |
 | `linden-web/src/routes/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"*, UX-002), and for unknown addresses |
 | `linden-web/src/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
@@ -109,7 +111,10 @@ Run them in `web/`.
 - **`src/` is what ships to the phone, `build/` runs only while building** (in Node, with `tsconfig.node.json`).
   `src/` is grouped by feature (`lock/`, `auth/`, `routes/`, `components/`, `styles/`).
 - **The login stays in session storage.** Both stores are set explicitly in `src/auth/user-manager.ts` – never
-  `localStorage`, never rely on the library's defaults; never log a token or a login error (SEC-007).
+  `localStorage`, never rely on the library's defaults; never log a token or a login error (SEC-007). The only value
+  in `localStorage` is the logout flag – nothing else goes there.
+- **Never `signoutRedirect`** – it would put the ID token into an address; the logout goes by POST (`leave-with-post.ts`).
+- **Screens never read a name from the login** – only `person.email`; a name comes from the sealed profile.
 - **Login rules belong in `auth-session.ts`**, with a test – the React files only connect them.
 - **Every screen that needs a login goes into `RequireLogin`'s `children`** in `router.ts` – never a check of its own.
 - **The dev server never gets `allowedHosts: true`** – only `localhost` and the one name from `DEV_SERVER_NAME`.
