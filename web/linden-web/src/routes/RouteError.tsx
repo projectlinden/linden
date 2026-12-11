@@ -8,9 +8,10 @@ export function RouteError() {
   if (isRouteErrorResponse(error) && error.status === 404) {
     return (
       <main className={styles.page}>
-        <p role="alert">This page doesn&apos;t exist.</p>
+        <h1>There&apos;s nothing here</h1>
+        <p>The link may be incomplete or out of date.</p>
         <Link to="/" replace>
-          Back to the start
+          Go to the start
         </Link>
       </main>
     );
