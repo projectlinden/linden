@@ -85,9 +85,13 @@ Run them in `web/`.
 | `linden-web/src/auth/auth-context.ts` / `AuthProvider.tsx` | `useAuth()` – how every screen gets the login state, `login()`, `logout()` and `retryLogout()`; the provider only connects the session to React (`useSyncExternalStore`) |
 | `linden-web/src/routes/router.ts` | Every screen and its address (React Router, data mode): one error screen around everything, the front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login |
 | `linden-web/src/routes/RequireLogin.tsx` | The guard: shows its screens only when logged in, otherwise back to `/` – for the person; the API is the protection |
-| `linden-web/src/routes/FrontDoor.tsx` | The front door – for now only what the login needs (*Log in*, the calm line after a logout by Keycloak, the line and *Try again* after an unconfirmed logout); UX-011's design comes later |
-| `linden-web/src/routes/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar |
-| `linden-web/src/routes/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"*, UX-002), and for unknown addresses |
+| `linden-web/src/routes/FrontDoor.tsx` | The front door (UX-011): the symbol, the slogan, one grey box – the promise with the real lock, the test line with the fake lock (UX-007, asked from `useLock().isReal`) – *Log in*, the lines after a logout, the invitation hint |
+| `linden-web/src/routes/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar. *Logging in…* (dots only after about a second); when it fails, *Let's try that again* with *Log in* |
+| `linden-web/src/routes/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"*, UX-002), and for unknown addresses (*There's nothing here*) |
+| `linden-web/src/components/AppSymbol/` | The placeholder app symbol – one drawing, its colours from the `symbol-*` tokens, so light and dark switch by themselves; `decorative` hides it from screen readers where a heading says enough |
+| `linden-web/src/components/Button/` | The Button from design system v1 – `main` (one per screen), `quiet`, `outlined`; `ButtonLink` is the same look for a way somewhere (it stays a link) |
+| `linden-web/src/components/InfoBox/` | The one grey box per screen – the lock icon only for a promise that is true, otherwise the "i" |
+| `linden-web/src/components/CalmPage/` | The quiet screens' layout (the front door's look): the symbol high, a few words, one way on at thumb height; a phone-wide column, centred on tall screens |
 | `linden-web/src/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
 ## Rules
@@ -103,6 +107,7 @@ Run them in `web/`.
   `npm run build` the second.
 - **Fonts are self-hosted** – Figtree comes from the npm package `@fontsource-variable/figtree` (SIL Open Font
   License), bundled into our build: no font CDN at runtime (CSP `font-src 'self'`, VISION § 6).
+- **Components come from design system v1** – one folder per component in `src/components/`, its look in a CSS module; a new screen reuses them instead of styling its own buttons or boxes.
 - **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
   `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).
