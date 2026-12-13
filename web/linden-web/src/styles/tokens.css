@@ -33,10 +33,6 @@
   --tint-moss-ink: #3f5a2c;
   --tint-clay: #f0d5c6;
   --tint-clay-ink: #7a3b24;
-  --symbol-ring: #36617a;
-  --symbol-trunk: #8a6a4a;
-  --symbol-crown: #56703f;
-  --symbol-crown-light: #7c9a5e;
   /* The Klön logo only (UX-017) – never buttons, links or decoration */
   --brand: #0f6e56;
   --brand-wordmark: #0f6e56;
@@ -109,10 +105,6 @@
     --tint-moss-ink: #dde4cc;
     --tint-clay: #3d2a22;
     --tint-clay-ink: #f0d5c6;
-    --symbol-ring: #e3d7c1;
-    --symbol-trunk: #a88a63;
-    --symbol-crown: #6e9152;
-    --symbol-crown-light: #a8c882;
     --brand: #0f6e56;
     --brand-wordmark: #5fb89a;
     --brand-mark: #f6f4ef;
@@ -147,10 +139,6 @@
   --tint-moss-ink: #dde4cc;
   --tint-clay: #3d2a22;
   --tint-clay-ink: #f0d5c6;
-  --symbol-ring: #e3d7c1;
-  --symbol-trunk: #a88a63;
-  --symbol-crown: #6e9152;
-  --symbol-crown-light: #a8c882;
   --brand: #0f6e56;
   --brand-wordmark: #5fb89a;
   --brand-mark: #f6f4ef;
