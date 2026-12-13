@@ -1,11 +1,16 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
-import styles from '../App.module.css';
+import { AppSymbol } from '../components/AppSymbol/AppSymbol';
+import { Button } from '../components/Button/Button';
+import { InfoBox } from '../components/InfoBox/InfoBox';
+import { useLock } from '../lock/lock-context';
+import styles from './FrontDoor.module.css';
 
 /** The front door at `/` – for now only what the login flow needs. */
 export function FrontDoor() {
   const { state, login, retryLogout } = useAuth();
+  const lock = useLock();
   const [unreachable, setUnreachable] = useState(false);
 
   function startLogin(): void {
@@ -25,23 +30,48 @@ export function FrontDoor() {
   if (state.status === 'logged-in') {
     return <Navigate to="/stuen" replace />;
   }
+
   return (
-    <main className={styles.page}>
-      {state.note === 'expired' && (
-        <p role="status">You&apos;ve been logged out. Log in again – nothing you wrote is lost.</p>
-      )}
-      <button type="button" onClick={startLogin}>
-        Log in
-      </button>
-      {state.note === 'logout-unfinished' && (
-        <p role="status">
-          <strong>You&apos;re logged out.</strong> We couldn&apos;t reach the server just now. Try again in a moment.{' '}
-          <button type="button" onClick={tryLogoutAgain}>
-            Try again
-          </button>
-        </p>
-      )}
-      {unreachable && <p role="alert">We can&apos;t be reached right now. Try again in a moment.</p>}
+    <main className={styles.door}>
+      <div className={styles.top}>
+        <AppSymbol />
+        <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
+        <div className={styles.box}>
+          {lock.isReal ? (
+            <InfoBox icon="lock">
+              Only the people in your kreds can see what you share. Not us, not anyone else.
+            </InfoBox>
+          ) : (
+            <InfoBox icon="info">This is a test version. Please don&apos;t share anything private yet.</InfoBox>
+          )}
+        </div>
+      </div>
+      <div className={styles.bottom}>
+        <Button onClick={startLogin}>Log in</Button>
+        {unreachable && (
+          <p className={styles.line} role="alert">
+            We can&apos;t be reached right now. Try again in a moment.
+          </p>
+        )}
+        {state.note === 'expired' && (
+          <p className={styles.line} role="status">
+            You&apos;ve been logged out. Log in again – nothing you wrote is lost.
+          </p>
+        )}
+        {state.note === 'logout-unfinished' && (
+          <>
+            <p className={styles.line} role="status">
+              <strong>You&apos;re logged out.</strong> We couldn&apos;t reach the server just now. Try again in a
+              moment.
+            </p>
+            <Button variant="quiet" onClick={tryLogoutAgain}>
+              Try again
+            </Button>
+          </>
+        )}
+        <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
+        <p className={styles.made}>MADE IN THE NORDICS</p>
+      </div>
     </main>
   );
 }
