@@ -1,0 +1,52 @@
+import type { ApiFailure } from './api-error';
+
+/** What a screen shows for a failed call – always one of our own sentences, never text from the network. */
+export interface FailureMessage {
+  readonly text: string;
+  /** The *Reference* line under an error on our side – the start of the correlation ID, so a bug can be traced. */
+  readonly reference: string | undefined;
+  /** UX-008: no *Try again* where it can never help (`401`, `403`, `404`) – a button that can't work is a small lie. */
+  readonly canRetry: boolean;
+}
+
+const UNREACHABLE = "We can't be reached right now. Try again in a moment.";
+const OUR_SIDE = 'Something went wrong on our side. Try again in a moment.';
+
+/**
+ * The general sentence for a failure (UX-002, UX-011, UX-008). A screen with a sentence of its own for a code – the
+ * invitation screens for `invitation_not_found`, *New kreds* for a name that is too long – checks that code first.
+ */
+export function failureMessage(failure: ApiFailure): FailureMessage {
+  switch (failure.kind) {
+    case 'offline':
+      // working text – no general offline sentence is designed yet (UX-002); the screens' own lines come first
+      return { text: "You're offline right now. Try again when you're back.", reference: undefined, canRetry: true };
+    case 'timeout':
+    case 'unreachable':
+      return { text: UNREACHABLE, reference: undefined, canRetry: true };
+    case 'logged-out':
+      return {
+        text: "You've been logged out. Log in again – nothing you wrote is lost.",
+        reference: undefined,
+        canRetry: false,
+      };
+    case 'problem':
+      return problemMessage(failure);
+  }
+}
+
+function problemMessage(failure: Extract<ApiFailure, { kind: 'problem' }>): FailureMessage {
+  const canRetry = ![401, 403, 404].includes(failure.status);
+  if (failure.code === 'service_unavailable') {
+    return { text: UNREACHABLE, reference: undefined, canRetry };
+  }
+  if (failure.code === 'circle_not_found') {
+    return { text: "This kreds isn't available any more.", reference: undefined, canRetry };
+  }
+  return {
+    text: OUR_SIDE,
+    // UX-011: a short, grey "Reference: 7f3a…" – enough to find the request in the logs next to its time
+    reference: failure.correlationId === undefined ? undefined : `${failure.correlationId.slice(0, 8)}…`,
+    canRetry,
+  };
+}
