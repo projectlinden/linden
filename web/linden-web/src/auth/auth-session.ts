@@ -60,6 +60,13 @@ export interface AuthSession {
   readonly retryLogout: () => Promise<void>;
   /** Back online: if the token ran out while we were offline, try once more. */
   renewIfExpired(): Promise<void>;
+  /**
+   * The access token for our own API – only the API client asks for it (`src/api/api-client.ts`); it never enters the
+   * screens' state (SEC-007).
+   */
+  readonly accessToken: () => string | undefined;
+  /** The API refused the token (`401`): renew once – one renewal at a time, logged out only if Keycloak says no. */
+  readonly renewAfterRefusal: () => Promise<void>;
 }
 
 /**
@@ -218,5 +225,9 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
         await renewOnce();
       }
     },
+
+    accessToken: () => currentUser?.access_token,
+
+    renewAfterRefusal: () => renewOnce(),
   };
 }
