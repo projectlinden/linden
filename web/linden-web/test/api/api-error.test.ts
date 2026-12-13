@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, problemFrom } from './api-error';
+import { ApiError, problemFrom } from '@/api/api-error';
 
 describe('problemFrom', () => {
   it("reads the API's own error answer – code, reference and invalid fields", () => {

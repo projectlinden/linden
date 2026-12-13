@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type ApiAuth, type ApiEnvironment, createApiClient } from './api-client';
-import { ApiError } from './api-error';
+import { type ApiAuth, type ApiEnvironment, createApiClient } from '@/api/api-client';
+import { ApiError } from '@/api/api-error';
 
 const ORIGIN = 'https://app.example.org';
 

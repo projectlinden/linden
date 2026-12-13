@@ -50,7 +50,7 @@ Run them in `web/`.
 | `linden-crypto/tsconfig.json`          | Extends the shared rules; checks only `src/`                                                                                                                                                                                                                                                 |
 | `linden-crypto/src/circle-lock.ts` | `CircleLock` – the one interface the app seals and opens through (`seal` / `open` bytes, `isReal`), the payload's format byte (`PayloadFormat`, written and checked only by a lock) and the two errors, which never carry the bytes |
 | `linden-crypto/src/fake-lock.ts` | The fake lock: format byte `0`, the bytes left readable on purpose; carries the marker `FAKE-LOCK-DO-NOT-SHIP` that CI searches for. **Local builds only – removed at the swap** |
-| `linden-crypto/src/fake-lock.test.ts` | Only what the app relies on: round trip, another format refused, no bytes in the error |
+| `linden-crypto/test/fake-lock.test.ts` | Only what the app relies on: round trip, another format refused, no bytes in the error |
 | `linden-web/package.json`              | The app: React, React Router (data mode), `oidc-client-ts` (the login), Vite (only here – the crypto package needs no bundler), and `linden-crypto`, linked from the workspace. `build` type-checks first, then builds                                                                                                                               |
 | `linden-web/tsconfig.json`             | Only points to the two below (`references`) – so editors (WebStorm, VS Code) check every file with the right one. Without it, the files outside `src/` got default settings and showed TS5097 for `.ts` endings                                                                              |
 | `linden-web/tsconfig.app.json`         | The browser code (`src/`): JSX (React) and Vite's types – **no Node types**, so `process` or `Buffer` in browser code is a type error                                                                                                                                                        |
@@ -58,13 +58,13 @@ Run them in `web/`.
 | `linden-web/vite.config.ts`            | A function of the build mode: checks Keycloak's address (`VITE_OIDC_ISSUER`) once and builds both CSPs from it. The development server: only on `localhost:5173` (`strictPort` – Keycloak needs a fixed address), plus **one** extra name for local HTTPS (`allowedHosts` from `DEV_SERVER_NAME`), the proxy that sends `/api` to the backend on `8080` (one origin, no CORS), and the CSP headers for dev and preview |
 | `linden-web/build/csp.ts`              | The two Content Security Policies: `strictCsp(issuer)` for the finished app (`vite preview`, later the server) and `devServerCsp(issuer)` – looser, for fast refresh – used only by the dev server, never shipped. Both allow network calls only to our own origin and Keycloak's (`connect-src`) |
 | `linden-web/build/oidc-issuer.ts` | `checkIssuerSetting` – checks Keycloak's address when Vite starts: `https://`, or `http://` only for `localhost` (never `127.0.0.1`); the path `/realms/<name>`; no user, password, query or fragment. Missing only in the modes `production` and `test` (for now – `docs/security.md` § 12) |
-| `linden-web/build/oidc-issuer.test.ts` | The accepted and refused addresses |
+| `linden-web/test/build/oidc-issuer.test.ts` | The accepted and refused addresses |
 | `linden-web/build/lock-setting.ts` | `lockGuard` – a Vite plugin that stops any build or dev server where `VITE_LOCK` doesn't fit the mode: `fake` only in `development` and `fake-lock`; the `fake-lock` mode always needs it; any other value is a typo |
-| `linden-web/build/lock-setting.test.ts` | The allowed and refused combinations, and that `vite.config.ts` really runs the guard |
+| `linden-web/test/build/lock-setting.test.ts` | The allowed and refused combinations, and that `vite.config.ts` really runs the guard |
 | `linden-web/build/check-no-fake-lock.sh` | The CI step "No fake lock in production builds" (`npm run check:no-fake-lock`): the marker must be absent from `dist/` and present in `dist-fake-lock/`; a missing folder is an error, never a pass |
 | `linden-web/.env.development` / `.env.fake-lock` | `VITE_LOCK=fake` and Keycloak's local address (`VITE_OIDC_ISSUER`) for the dev server and the local test build – **committed** (by exact path in `.gitignore`), because a `VITE_` value is never a secret: it ends up readable in the app |
 | `linden-web/.env.development.local` | **Not committed** (`.env.*` is ignored) – the switch for local HTTPS on a phone: Keycloak's HTTPS address and `DEV_SERVER_NAME`. Values here win over `.env.development` ([local-setup.md](../docs/local-setup.md#local-https--testing-on-a-phone)) |
-| `linden-web/build/csp.test.ts`         | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; network calls only to our origin and Keycloak's; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
+| `linden-web/test/build/csp.test.ts`         | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; network calls only to our origin and Keycloak's; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
 | `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
 | `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
 | `linden-web/src/App.tsx` | The placeholder for *Stuen* (`/stuen`) until it is built – with a temporary *Log out* button (the real one comes with *You*) |
@@ -73,15 +73,15 @@ Run them in `web/`.
 | `linden-web/src/main.tsx` | Starts the app: loads the lock, creates and starts the login session (once per tab – outside React), renews the login when the browser is back online, then renders the test banner and the router inside `LockContext` and `AuthProvider` – or the stop screen when the build has no lock; fails loudly if `#root` is missing |
 | `linden-web/src/vite-env.d.ts` | The types of the build settings the app reads (`import.meta.env.VITE_LOCK`, `VITE_OIDC_ISSUER`) |
 | `linden-web/src/lock/lock.ts` | `loadLock()` – **the one place that chooses the lock**: the fake lock (a dynamic import, so a production build leaves it out completely) when the build says `VITE_LOCK=fake`, otherwise `NoLockError` |
-| `linden-web/src/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
+| `linden-web/test/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
 | `linden-web/src/lock/lock-context.ts` | `LockContext` and `useLock()` – how every screen gets the lock |
 | `linden-web/src/lock/NoLock.tsx` | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
 | `linden-web/src/auth/user-manager.ts` | The login library, set up once: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
-| `linden-web/src/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
+| `linden-web/test/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
 | `linden-web/src/auth/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
 | `linden-web/src/auth/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |
 | `linden-web/src/auth/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the flag first, then the tab, then Keycloak by POST; `prompt=login` while the flag is set; the screens get only the email |
-| `linden-web/src/auth/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
+| `linden-web/test/auth/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
 | `linden-web/src/auth/auth-context.ts` / `AuthProvider.tsx` | `useAuth()` – how every screen gets the login state, `login()`, `logout()` and `retryLogout()`; the provider only connects the session to React (`useSyncExternalStore`) |
 | `linden-web/src/routes/router.ts` | Every screen and its address (React Router, data mode): one error screen around everything, the front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login |
 | `linden-web/src/routes/RequireLogin.tsx` | The guard: shows its screens only when logged in, otherwise back to `/` – for the person; the API is the protection |
@@ -128,7 +128,10 @@ Run them in `web/`.
 - **The dev server never gets `allowedHosts: true`** – only `localhost` and the one name from `DEV_SERVER_NAME`.
 - **Sheets and dialogs start below the test banner** – `top: var(--test-banner-height, 0px)` – so the banner is never
   covered (UX-007). Not a native top-layer dialog for anything that must stay under it.
-- **Tests sit next to their file, and only where they protect a rule or a promise** – logic only, no screen tests
-  (ADR-0011).
+- **Tests live in `test/`, mirroring the production folders** – like Maven's `src/test` (decided 2026-12-13):
+  `src/auth/auth-session.ts` → `test/auth/auth-session.test.ts`, `build/csp.ts` → `test/build/csp.test.ts`. Tests import
+  production code as `@/…` (= `src/…`; the alias is in `vite.config.ts` and `tsconfig.app.json`); tests of `build/` use a
+  relative path. Moving a file means moving its test too. **Tests only where security is concerned** – logic only, no
+  screen tests (ADR-0011).
 - **TypeScript stays on 6** until typescript-eslint supports TypeScript 7 – Dependabot holds the major update back
   (`.github/dependabot.yml`); remove that `ignore` when it's time.

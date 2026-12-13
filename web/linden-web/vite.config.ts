@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { devServerCsp, strictCsp } from './build/csp.ts';
@@ -13,6 +14,8 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), lockGuard()],
+    // @/… = src/… – used by the tests in test/, which mirror src/ (decided 2026-12-13)
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
     server: {
       host: 'localhost',
       port: 5173,
