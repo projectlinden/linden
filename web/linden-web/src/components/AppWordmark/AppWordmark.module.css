@@ -1,0 +1,4 @@
+/* The wordmark's colour – brand-wordmark, for the logo only (UX-017). */
+.word {
+  fill: var(--brand-wordmark);
+}
