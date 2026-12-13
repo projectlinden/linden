@@ -37,6 +37,12 @@
   --symbol-trunk: #8a6a4a;
   --symbol-crown: #56703f;
   --symbol-crown-light: #7c9a5e;
+  /* The Klön logo only (UX-017) – never buttons, links or decoration */
+  --brand: #0f6e56;
+  --brand-wordmark: #0f6e56;
+  --brand-mark: #f6f4ef;
+  --brand-dot-1: #c58853;
+  --brand-dot-2: #9ec0d3;
 
   /* Text styles – font shorthand: weight size/line-height family */
   /* The design system names the font "Figtree"; the self-hosted package (@fontsource-variable/figtree)
@@ -107,6 +113,11 @@
     --symbol-trunk: #a88a63;
     --symbol-crown: #6e9152;
     --symbol-crown-light: #a8c882;
+    --brand: #0f6e56;
+    --brand-wordmark: #5fb89a;
+    --brand-mark: #f6f4ef;
+    --brand-dot-1: #c58853;
+    --brand-dot-2: #9ec0d3;
   }
 }
 
@@ -140,4 +151,9 @@
   --symbol-trunk: #a88a63;
   --symbol-crown: #6e9152;
   --symbol-crown-light: #a8c882;
+  --brand: #0f6e56;
+  --brand-wordmark: #5fb89a;
+  --brand-mark: #f6f4ef;
+  --brand-dot-1: #c58853;
+  --brand-dot-2: #9ec0d3;
 }
