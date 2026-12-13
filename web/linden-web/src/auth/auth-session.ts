@@ -67,6 +67,8 @@ export interface AuthSession {
   readonly accessToken: () => string | undefined;
   /** The API refused the token (`401`): renew once – one renewal at a time, logged out only if Keycloak says no. */
   readonly renewAfterRefusal: () => Promise<void>;
+  /** The API refused even a renewed token: this tab forgets the login, and the front door says so (UX-011's `401`). */
+  readonly endAfterRefusal: () => Promise<void>;
 }
 
 /**
@@ -229,5 +231,13 @@ export function createAuthSession(library: LoginLibrary, logoutFlag: LogoutFlag)
     accessToken: () => currentUser?.access_token,
 
     renewAfterRefusal: () => renewOnce(),
+
+    endAfterRefusal: async () => {
+      try {
+        await library.removeUser(); // the tokens leave the tab
+      } finally {
+        setState({ status: 'logged-out', note: 'expired' });
+      }
+    },
   };
 }

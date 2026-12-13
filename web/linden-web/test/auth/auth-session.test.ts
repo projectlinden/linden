@@ -303,4 +303,16 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     expect(session.getSnapshot()).toEqual({ status: 'logged-in', person: { email: 'fake.person@example.com' } });
     expect(JSON.stringify(session.getSnapshot())).not.toMatch(/Fake|fake-access|fake-refresh|fake-id/);
   });
+
+  it('when the API refuses even a renewed token, the tab forgets the login and the front door says so', async () => {
+    const library = new FakeLoginLibrary(fakeUser('fake-access-token-001', IN_FIVE_MINUTES));
+    const session = createAuthSession(library, new FakeLogoutFlag());
+    await session.start();
+
+    await session.endAfterRefusal();
+
+    expect(library.removeUser).toHaveBeenCalled();
+    expect(session.accessToken()).toBeUndefined();
+    expect(session.getSnapshot()).toEqual({ status: 'logged-out', note: 'expired' });
+  });
 });
