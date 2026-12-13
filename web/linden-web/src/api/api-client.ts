@@ -54,30 +54,43 @@ export function createApiClient(auth: ApiAuth, environment: ApiEnvironment): Api
         throw new ApiError({ kind: 'offline' });
       }
       const timeout = AbortSignal.timeout(environment.timeoutMs);
+      let response: Response;
       try {
-        let response = await send(url, request, timeout);
+        response = await send(url, request, timeout);
         if (response.status === 401) {
           await auth.renewAfterRefusal(); // once – never a loop
           response = await send(url, request, timeout);
-          if (response.status === 401) {
-            throw new ApiError({ kind: 'logged-out' });
-          }
         }
-        if (!response.ok) {
-          throw new ApiError(problemFrom(response.status, await response.json().catch(() => undefined)));
-        }
-        return (response.status === 204 ? undefined : await response.json()) as T;
       } catch (error) {
-        if (error instanceof ApiError || request.signal?.aborted === true) {
-          throw error; // ours already, or the screen cancelled – TanStack Query expects its own abort back
-        }
-        if (timeout.aborted) {
-          throw new ApiError({ kind: 'timeout' });
-        }
-        throw new ApiError({ kind: environment.isOnline() ? 'unreachable' : 'offline' });
+        throw failureOf(error, request.signal, timeout, environment);
+      }
+      if (response.status === 401) {
+        throw new ApiError({ kind: 'logged-out' });
+      }
+      if (!response.ok) {
+        throw new ApiError(problemFrom(response.status, await response.json().catch(() => undefined)));
+      }
+      if (response.status === 204) {
+        return undefined as T;
+      }
+      try {
+        return (await response.json()) as T;
+      } catch (error) {
+        throw failureOf(error, request.signal, timeout, environment);
       }
     },
   };
+}
+
+/** A failed `fetch` as one of our kinds – or the screen's own cancel, passed back unchanged for TanStack Query. */
+function failureOf(error: unknown, signal: AbortSignal | undefined, timeout: AbortSignal, environment: ApiEnvironment) {
+  if (signal?.aborted === true) {
+    return error;
+  }
+  if (timeout.aborted) {
+    return new ApiError({ kind: 'timeout' });
+  }
+  return new ApiError({ kind: environment.isOnline() ? 'unreachable' : 'offline' });
 }
 
 /**
