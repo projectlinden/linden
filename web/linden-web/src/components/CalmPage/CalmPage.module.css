@@ -21,7 +21,7 @@
 
 /* The app symbol (only the direct child – never an icon further down) shrinks on short screens. */
 .top > svg {
-  width: clamp(88px, 15dvh, 128px);
+  width: clamp(64px, 11dvh, 96px);
   height: auto;
 }
 

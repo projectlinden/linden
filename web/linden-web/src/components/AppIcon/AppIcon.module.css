@@ -1,0 +1,17 @@
+/* The app icon's colours – the brand-* tokens, for the logo only (UX-017). */
+.tile {
+  fill: var(--brand);
+}
+
+.dotOne {
+  fill: var(--brand-dot-1);
+}
+
+.dotTwo {
+  fill: var(--brand-dot-2);
+}
+
+.mark {
+  fill: none;
+  stroke: var(--brand-mark);
+}

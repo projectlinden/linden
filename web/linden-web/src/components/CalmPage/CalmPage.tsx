@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { AppSymbol } from '../AppSymbol/AppSymbol';
 import styles from './CalmPage.module.css';
+import { AppIcon } from '../AppIcon/AppIcon';
 
 interface CalmPageProps {
   readonly children: ReactNode;
@@ -13,7 +13,7 @@ export function CalmPage({ children, action }: CalmPageProps) {
   return (
     <main className={styles.page}>
       <div className={styles.top}>
-        <AppSymbol decorative />
+        <AppIcon decorative />
         {children}
       </div>
       {action !== undefined && <div className={styles.bottom}>{action}</div>}

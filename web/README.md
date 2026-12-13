@@ -69,7 +69,7 @@ Run them in `web/`.
 | `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
 | `linden-web/src/App.tsx` | The placeholder for *Stuen* (`/stuen`) until it is built – with a temporary *Log out* button (the real one comes with *You*) |
 | `linden-web/src/App.module.css` | The placeholder screens' styles (also used by the front door, the callback, the error screen and the stop screen for now) – a CSS Module: class names are made unique per file |
-| `linden-web/index.html` | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). `viewport-fit=cover` lets the page reach into the notch – the top of a screen must then pad itself with `env(safe-area-inset-top)` (the test banner does). The `<title>` stays empty until the product name is decided (UX-004). `<meta name="color-scheme" content="light dark">` keeps the empty moment before the styles arrive dark on a dark phone (every login leaves the app and comes back) |
+| `linden-web/index.html` | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). `viewport-fit=cover` lets the page reach into the notch – the top of a screen must then pad itself with `env(safe-area-inset-top)` (the test banner does). The `<title>` is the product name **Klön** (UX-004), with the favicon and the iPhone home screen icon from `public/`. `<meta name="color-scheme" content="light dark">` keeps the empty moment before the styles arrive dark on a dark phone (every login leaves the app and comes back) |
 | `linden-web/src/main.tsx` | Starts the app: loads the lock, creates and starts the login session (once per tab – outside React), renews the login when the browser is back online, then renders the test banner and the router inside `LockContext` and `AuthProvider` – or the stop screen when the build has no lock; fails loudly if `#root` is missing |
 | `linden-web/src/vite-env.d.ts` | The types of the build settings the app reads (`import.meta.env.VITE_LOCK`, `VITE_OIDC_ISSUER`) |
 | `linden-web/src/lock/lock.ts` | `loadLock()` – **the one place that chooses the lock**: the fake lock (a dynamic import, so a production build leaves it out completely) when the build says `VITE_LOCK=fake`, otherwise `NoLockError` |
@@ -88,10 +88,12 @@ Run them in `web/`.
 | `linden-web/src/routes/FrontDoor.tsx` | The front door (UX-011): the symbol, the slogan, one grey box – the promise with the real lock, the test line with the fake lock (UX-007, asked from `useLock().isReal`) – *Log in*, the lines after a logout, the invitation hint |
 | `linden-web/src/routes/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar. *Logging in…* (dots only after about a second); when it fails, *Let's try that again* with *Log in* |
 | `linden-web/src/routes/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"*, UX-002), and for unknown addresses (*There's nothing here*) |
-| `linden-web/src/components/AppSymbol/` | The placeholder app symbol – one drawing, its colours from the `symbol-*` tokens, so light and dark switch by themselves; `decorative` hides it from screen readers where a heading says enough |
+| `linden-web/public/` | Served as it is at the site's root and copied into the build: the icons (`icon-32.png` favicon, `apple-touch-icon.png`, the 192/512 and maskable sizes for the manifest, UX-004). Copied from the logo package (UX-017) – renamed, so no product name is in a file name |
+| `linden-web/src/components/AppIcon/` | The app icon (UX-017) – the simple ö; colours from the `brand-*` tokens, the same in light and dark; below 48 px the small version (bigger dots, a thicker o); read as *"Klön"* unless `decorative` |
+| `linden-web/src/components/AppWordmark/` | The name *Klön* as outlines (no font to load), in `brand-wordmark` – teal on light, light teal on dark; read as *"Klön"* |
 | `linden-web/src/components/Button/` | The Button from design system v1 – `main` (one per screen), `quiet`, `outlined`; `ButtonLink` is the same look for a way somewhere (it stays a link) |
 | `linden-web/src/components/InfoBox/` | The one grey box per screen – the lock icon only for a promise that is true, otherwise the "i" |
-| `linden-web/src/components/CalmPage/` | The quiet screens' layout (the front door's look): the symbol high, a few words, one way on at thumb height; a phone-wide column, centred on tall screens |
+| `linden-web/src/components/CalmPage/` | The quiet screens' layout (the front door's look): the icon high, a few words, one way on at thumb height; a phone-wide column, centred on tall screens |
 | `linden-web/src/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
 ## Rules
@@ -108,6 +110,7 @@ Run them in `web/`.
 - **Fonts are self-hosted** – Figtree comes from the npm package `@fontsource-variable/figtree` (SIL Open Font
   License), bundled into our build: no font CDN at runtime (CSP `font-src 'self'`, VISION § 6).
 - **Components come from design system v1** – one folder per component in `src/components/`, its look in a CSS module; a new screen reuses them instead of styling its own buttons or boxes.
+- **The `brand-*` colours belong to the logo only** – never buttons, links or decoration (UX-017). **Klön** appears only as visible text (the tab title, a label) – never in a file, folder, component or class name.
 - **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
   `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).

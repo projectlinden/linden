@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
-import { AppSymbol } from '../components/AppSymbol/AppSymbol';
 import { Button } from '../components/Button/Button';
 import { InfoBox } from '../components/InfoBox/InfoBox';
 import { useLock } from '../lock/lock-context';
+import { AppIcon } from '../components/AppIcon/AppIcon';
+import { AppWordmark } from '../components/AppWordmark/AppWordmark';
 import styles from './FrontDoor.module.css';
 
 /** The front door at `/` – for now only what the login flow needs. */
@@ -34,7 +35,10 @@ export function FrontDoor() {
   return (
     <main className={styles.door}>
       <div className={styles.top}>
-        <AppSymbol />
+        <div className={styles.logo}>
+          <AppIcon decorative />
+          <AppWordmark />
+        </div>
         <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
         <div className={styles.box}>
           {lock.isReal ? (
