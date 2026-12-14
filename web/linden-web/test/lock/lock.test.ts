@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadLock, NoLockError } from './lock';
+import { loadLock, NoLockError } from '@/lock/lock';
 
 describe('loadLock', () => {
   afterEach(() => {

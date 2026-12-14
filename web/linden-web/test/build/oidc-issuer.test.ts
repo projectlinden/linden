@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkIssuerSetting, parseIssuer } from './oidc-issuer.ts';
+import { checkIssuerSetting, parseIssuer } from '../../build/oidc-issuer.ts';
 
 describe('parseIssuer', () => {
   it('accepts the local Keycloak and an https address', () => {

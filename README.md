@@ -6,10 +6,12 @@
 
 Linden is the code name of a private, end-to-end encrypted social app for family and friends –
 a Nordic alternative to Instagram, Facebook, Snapchat and WhatsApp. No ads, no strangers, no AI.
-The product name is not decided yet; it lives only in user-facing places, never in the code.
+The product is called **Klön** (from Low German *klönen* – a cosy, unhurried chat with people you know). The name lives
+only in what people see – texts, the app icon, emails – never in the code, which keeps saying `linden`.
 Inside the app, a group of people is called a *kreds* (Danish for *circle*).
 
-**Status:** early prototype – Phase 2 (login with Keycloak). Family and friends only.
+**Status:** early prototype – the web app is being built (login and the front door are done; the API client is next).
+Only the owner tests it so far; family and friends come once the real encryption is in.
 
 ## Stack
 

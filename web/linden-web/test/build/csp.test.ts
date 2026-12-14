@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import viteConfig from '../vite.config.ts';
-import { devServerCsp, strictCsp } from './csp.ts';
+import viteConfig from '../../vite.config.ts';
+import { devServerCsp, strictCsp } from '../../build/csp.ts';
 
 const ISSUER = new URL('http://localhost:8180/realms/linden');
 

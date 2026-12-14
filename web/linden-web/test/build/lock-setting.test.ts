@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import viteConfig from '../vite.config.ts';
-import { checkLockSetting } from './lock-setting.ts';
+import viteConfig from '../../vite.config.ts';
+import { checkLockSetting } from '../../build/lock-setting.ts';
 
 describe('checkLockSetting', () => {
   it('allows the fake lock on the development server and in the fake-lock build', () => {
