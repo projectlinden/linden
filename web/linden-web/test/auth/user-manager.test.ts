@@ -40,7 +40,7 @@ function stubBrowserTab() {
     sessionStorage: session,
     localStorage: local,
   });
-  vi.stubEnv('VITE_OIDC_ISSUER', 'http://localhost:8180/realms/linden');
+  vi.stubEnv('VITE_OIDC_ISSUER', 'http://localhost:8180/realms/app');
   return { session, local };
 }
 
@@ -89,7 +89,7 @@ describe('userManagerForThisTab', () => {
     );
     const library = {
       ...loginLibraryFor(userManager, 'http://localhost:5173'),
-      endSessionAddress: () => Promise.resolve('http://localhost:8180/realms/linden/protocol/openid-connect/logout'),
+      endSessionAddress: () => Promise.resolve('http://localhost:8180/realms/app/protocol/openid-connect/logout'),
       leaveWithPost: () => undefined,
     };
 

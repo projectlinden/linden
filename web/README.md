@@ -76,7 +76,7 @@ Run them in `web/`.
 | `linden-web/test/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
 | `linden-web/src/lock/lock-context.ts` | `LockContext` and `useLock()` – how every screen gets the lock |
 | `linden-web/src/lock/NoLock.tsx` | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
-| `linden-web/src/auth/user-manager.ts` | The login library, set up once: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
+| `linden-web/src/auth/user-manager.ts` | The login library, set up once: client `web` (in the realm `app`), PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
 | `linden-web/test/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
 | `linden-web/src/auth/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
 | `linden-web/src/auth/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |

@@ -3,19 +3,19 @@ import { checkIssuerSetting, parseIssuer } from '../../build/oidc-issuer.ts';
 
 describe('parseIssuer', () => {
   it('accepts the local Keycloak and an https address', () => {
-    expect(parseIssuer('http://localhost:8180/realms/linden').origin).toBe('http://localhost:8180');
-    expect(parseIssuer('https://auth.example.com/realms/linden').origin).toBe('https://auth.example.com');
+    expect(parseIssuer('http://localhost:8180/realms/app').origin).toBe('http://localhost:8180');
+    expect(parseIssuer('https://auth.example.com/realms/app').origin).toBe('https://auth.example.com');
   });
 
   it('refuses plain http anywhere but localhost – also 127.0.0.1', () => {
-    expect(() => parseIssuer('http://auth.example.com/realms/linden')).toThrow(/must use https/);
-    expect(() => parseIssuer('http://127.0.0.1:8180/realms/linden')).toThrow(/must use https/);
+    expect(() => parseIssuer('http://auth.example.com/realms/app')).toThrow(/must use https/);
+    expect(() => parseIssuer('http://127.0.0.1:8180/realms/app')).toThrow(/must use https/);
   });
 
   it('refuses anything but a realm address', () => {
     expect(() => parseIssuer('not an address')).toThrow(/is not an address/);
     expect(() => parseIssuer('http://localhost:8180/')).toThrow(/\/realms\/<name>/);
-    expect(() => parseIssuer('http://localhost:8180/realms/linden?x=1')).toThrow(/must not contain/);
+    expect(() => parseIssuer('http://localhost:8180/realms/app?x=1')).toThrow(/must not contain/);
   });
 });
 

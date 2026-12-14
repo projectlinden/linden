@@ -2,8 +2,8 @@ import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
 import type { LoginLibrary } from './auth-session';
 import { leaveWithPost } from './leave-with-post';
 
-/** Our client in Keycloak's realm `linden` – a public client with PKCE (keycloak/realm/linden-realm.json). */
-const CLIENT_ID = 'linden-web';
+/** Our client in Keycloak's realm `app` – a public client with PKCE (keycloak/realm/app-realm.json). */
+const CLIENT_ID = 'web';
 
 /** Where Keycloak sends the browser back after the login – a route that only finishes it. */
 export const CALLBACK_PATH = '/auth/callback';

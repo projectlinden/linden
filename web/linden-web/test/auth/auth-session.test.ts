@@ -4,7 +4,7 @@ import { createAuthSession, type LoginLibrary } from '@/auth/auth-session';
 import type { LogoutFlag } from '@/auth/logout-flag';
 
 const IN_FIVE_MINUTES = Math.floor(Date.now() / 1000) + 300;
-const END_SESSION = 'http://localhost:8180/realms/linden/protocol/openid-connect/logout';
+const END_SESSION = 'http://localhost:8180/realms/app/protocol/openid-connect/logout';
 const LONG_AGO = 1;
 
 function fakeUser(accessToken: string, expiresAt: number): User {
@@ -27,7 +27,7 @@ class FakeLoginLibrary implements LoginLibrary {
   readonly signinSilent = vi.fn<() => Promise<User | null>>();
   readonly signinRedirect = vi.fn<LoginLibrary['signinRedirect']>(() => Promise.resolve());
   readonly signinRedirectCallback = vi.fn<() => Promise<User>>();
-  readonly clientId = 'linden-web';
+  readonly clientId = 'web';
   readonly afterLogoutAddress = 'http://localhost:5173/';
   readonly endSessionAddress = vi.fn(() => Promise.resolve(END_SESSION));
   readonly leaveWithPost = vi.fn<(action: string, fields: Readonly<Record<string, string>>) => void>();
@@ -178,7 +178,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
 
     expect(calls).toEqual(['removeUser', 'post']);
     expect(library.leaveWithPost).toHaveBeenCalledWith(END_SESSION, {
-      client_id: 'linden-web',
+      client_id: 'web',
       post_logout_redirect_uri: 'http://localhost:5173/',
       id_token_hint: 'fake-id-token-000',
     });
@@ -257,7 +257,7 @@ describe('createAuthSession – logged out only after Keycloak says no (UX-011, 
     await session.retryLogout();
 
     expect(library.leaveWithPost).toHaveBeenCalledWith(END_SESSION, {
-      client_id: 'linden-web',
+      client_id: 'web',
       post_logout_redirect_uri: 'http://localhost:5173/',
     });
   });
