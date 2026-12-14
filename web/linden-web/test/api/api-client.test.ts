@@ -4,12 +4,23 @@ import { ApiError } from '@/api/api-error';
 
 const ORIGIN = 'https://app.example.org';
 
+/** What the session's renewal does to the token: a new one, none (Keycloak said no), or the same (no connection). */
+type RenewalResult = 'new token' | 'no token' | 'same token';
+
 function setUp(...answers: Response[]) {
-  let token = 'fake-access-token-001';
+  return setUpWithRenewal('new token', ...answers);
+}
+
+function setUpWithRenewal(result: RenewalResult, ...answers: Response[]) {
+  let token: string | undefined = 'fake-access-token-001';
   const auth: ApiAuth = {
     accessToken: () => token,
     renewAfterRefusal: vi.fn(() => {
-      token = 'fake-access-token-002';
+      if (result === 'new token') {
+        token = 'fake-access-token-002';
+      } else if (result === 'no token') {
+        token = undefined;
+      }
       return Promise.resolve();
     }),
   };
@@ -62,5 +73,31 @@ describe('createApiClient', () => {
     expect((error as ApiError).message).not.toContain('fake-access-token');
     expect(auth.renewAfterRefusal).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('SEC-007: a renewal that fails for lack of a connection keeps the login – "can\'t be reached", not logged out', async () => {
+    const { client, fetch } = setUpWithRenewal('same token', new Response(null, { status: 401 }));
+
+    const error: unknown = await client.request('/api/v1/me').catch((caught: unknown) => caught);
+
+    expect((error as ApiError).failure).toEqual({ kind: 'unreachable' });
+    expect(fetch).toHaveBeenCalledTimes(1); // the refused token is not sent again
+  });
+
+  it('when Keycloak says no to the renewal, the login is over – and nothing is sent again', async () => {
+    const { client, fetch } = setUpWithRenewal('no token', new Response(null, { status: 401 }));
+
+    const error: unknown = await client.request('/api/v1/me').catch((caught: unknown) => caught);
+
+    expect((error as ApiError).failure).toEqual({ kind: 'logged-out' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no cookies – the token is the only proof of who calls', async () => {
+    const { client, fetch } = setUp(json(200, {}));
+
+    await client.request('/api/v1/me');
+
+    expect(fetch.mock.calls[0]?.[1]?.credentials).toBe('omit');
   });
 });

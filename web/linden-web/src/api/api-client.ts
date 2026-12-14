@@ -54,17 +54,22 @@ export function createApiClient(auth: ApiAuth, environment: ApiEnvironment): Api
         throw new ApiError({ kind: 'offline' });
       }
       const timeout = AbortSignal.timeout(environment.timeoutMs);
-      let response: Response;
+      let response: Response | undefined;
+      let renewal: Renewal = 'not-needed';
       try {
         response = await send(url, request, timeout);
         if (response.status === 401) {
-          await auth.renewAfterRefusal(); // once – never a loop
-          response = await send(url, request, timeout);
+          renewal = await renewAfter(auth);
+          response = renewal === 'renewed' ? await send(url, request, timeout) : undefined; // once – never a loop
         }
       } catch (error) {
         throw failureOf(error, request.signal, timeout, environment);
       }
-      if (response.status === 401) {
+      if (renewal === 'failed-for-a-moment') {
+        // SEC-007: a lost connection to Keycloak never logs anyone out – the call is retried quietly instead
+        throw new ApiError({ kind: environment.isOnline() ? 'unreachable' : 'offline' });
+      }
+      if (response === undefined || response.status === 401) {
         throw new ApiError({ kind: 'logged-out' });
       }
       if (!response.ok) {
@@ -80,6 +85,24 @@ export function createApiClient(auth: ApiAuth, environment: ApiEnvironment): Api
       }
     },
   };
+}
+
+/**
+ * How the one renewal after a `401` went – read from the token, since the session's renewal never throws:
+ * - a new token: `renewed`, the call is sent once more;
+ * - no token any more: Keycloak said no, the login is over (`logged-out`);
+ * - the same token: no connection to Keycloak, or it was busy – the login is kept (SEC-007).
+ */
+type Renewal = 'not-needed' | 'renewed' | 'logged-out' | 'failed-for-a-moment';
+
+async function renewAfter(auth: ApiAuth): Promise<Renewal> {
+  const refused = auth.accessToken();
+  await auth.renewAfterRefusal();
+  const token = auth.accessToken();
+  if (token === undefined) {
+    return 'logged-out';
+  }
+  return token === refused ? 'failed-for-a-moment' : 'renewed';
 }
 
 /** A failed `fetch` as one of our kinds – or the screen's own cancel, passed back unchanged for TanStack Query. */
