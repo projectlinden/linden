@@ -46,7 +46,9 @@ export function failureMessage(failure: ApiFailure): FailureMessage {
 
 function problemMessage(failure: Extract<ApiFailure, { kind: 'problem' }>): FailureMessage {
   const canRetry = ![401, 403, 404].includes(failure.status);
-  if (failure.code === 'service_unavailable') {
+  // 502/504 come from our own proxy: it is running, the API behind it isn't (a restart, an update). To the person
+  // that is "can't be reached" – and no Reference, since the request never reached the API's logs (decided 2026-12-13).
+  if (failure.code === 'service_unavailable' || failure.status === 502 || failure.status === 504) {
     return { text: UNREACHABLE, reference: undefined, canRetry };
   }
   if (failure.code === 'circle_not_found') {
