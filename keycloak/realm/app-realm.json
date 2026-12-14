@@ -1,6 +1,6 @@
 {
-  "realm": "linden",
-  "displayName": "Linden",
+  "realm": "app",
+  "displayName": "Klön",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -16,8 +16,8 @@
   "ssoSessionMaxLifespan": 36000,
   "clients": [
     {
-      "clientId": "linden-web",
-      "name": "Linden web app",
+      "clientId": "web",
+      "name": "Klön",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -39,11 +39,11 @@
       },
       "protocolMappers": [
         {
-          "name": "audience-linden-api",
+          "name": "audience-api",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "linden-api",
+            "included.custom.audience": "api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }
