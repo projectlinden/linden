@@ -99,6 +99,24 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("Keycloak's separate update-email step stays off – the email changes only through an admin (SEC-003)")
+    void updateEmailStep_staysOff() {
+        // given – Keycloak 26 adds UPDATE_EMAIL switched off; only a realm file that lists it could switch it on.
+        // Even when on, it skips itself while the email is read-only (UpdateEmail, Keycloak 26.8) – the permissions
+        // test above guards that.
+        JsonNode actions = realm.path("requiredActions");
+
+        // then
+        for (int i = 0; i < actions.size(); i++) {
+            JsonNode action = actions.get(i);
+            if ("UPDATE_EMAIL".equals(action.path("providerId").asString())
+                    || "UPDATE_EMAIL".equals(action.path("alias").asString())) {
+                assertThat(action.path("enabled").asBoolean()).as("UPDATE_EMAIL in the realm file").isFalse();
+            }
+        }
+    }
+
+    @Test
     @DisplayName("the email is the username – a username is never a name (SEC-002 safeguard 3)")
     void email_isTheUsername() {
         assertThat(realm.path("registrationEmailAsUsername").asBoolean()).isTrue();
