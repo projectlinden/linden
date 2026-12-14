@@ -182,8 +182,14 @@ The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`
 - **Coming from the old realm `linden`** (renamed to `app` in December 2026 – Keycloak's addresses showed the code
   name): restart Keycloak once so it imports `app`, then delete the old realm (switch to `linden` → *Realm settings*
   → *Action* → *Delete*) and create your test users again in `app`. The client is now `web`, the audience `api`.
-- The `app` realm has **no users in Git**. Create local test users by hand: realm `app` → *Users* → *Add user*,
-  then set a password on the *Credentials* tab (turn *Temporary* off).
+  If your `app` realm was imported **before** the user profile came in (it asked for a first and last name), delete
+  `app` too and restart Keycloak once more – that also removes any names typed into it.
+- The `app` realm has **no users in Git**. Create local test users by hand: realm `app` → *Users* → *Add user* –
+  only an **email** (it is also the username), *Email verified* on – then set a password on the *Credentials* tab
+  (turn *Temporary* off).
+- **Keycloak knows only the email:** the realm's user profile holds exactly `username` and `email` – no first or last
+  name, no other field, and people can't change their email at login (SEC-003, `AuthSettingsTest`). If Keycloak ever
+  asks for a name, the realm in your Keycloak is older than the file – delete it and restart (first point).
 - Client `web`: a public client (no secret – it runs in the browser) using Authorization Code with
   PKCE (Proof Key for Code Exchange, `S256`). Allowed addresses – *Valid redirect URIs*, *Valid post logout redirect
   URIs* and *Web origins*: `http://localhost:5173` (Vite dev server) and `http://localhost:4173` (the fake-lock

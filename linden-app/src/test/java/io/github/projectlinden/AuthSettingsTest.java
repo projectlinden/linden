@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +23,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>Two things this guards: a rename that changes only one side (every call would get a {@code 401}), and a lost
  * {@code audiences} line (the API would accept any token from the realm – the account console's, a service account's –
  * and nothing else would turn red).
+ *
+ * <p>It also guards what Keycloak may know about a person: <b>only the email</b> – never a name (VISION § 5; SEC-003).
+ * The realm's user profile is read as an allow list, so any extra field turns the build red.
  */
 class AuthSettingsTest {
 
@@ -62,6 +67,66 @@ class AuthSettingsTest {
 
         // then
         assertThat(issuer).endsWith("/realms/" + realmName + "}");
+    }
+
+    @Test
+    @DisplayName("Keycloak's user profile holds exactly username and email – never a name, nothing else (SEC-003)")
+    void userProfile_allowsExactlyUsernameAndEmail() {
+        // given
+        JsonNode profile = userProfile();
+
+        // then
+        assertThat(attributeNames(profile)).containsExactlyInAnyOrder("username", "email");
+        assertThat(profile.has("unmanagedAttributePolicy"))
+                .as("unmanaged attributes stay disabled – no extra field by any side door, not even the Admin API")
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("people can see their email and username but never change them at login – only an admin can (SEC-003)")
+    void emailAndUsername_editableByAdminsOnly() {
+        // given
+        JsonNode attributes = userProfile().get("attributes");
+
+        // then
+        for (int i = 0; i < attributes.size(); i++) {
+            JsonNode attribute = attributes.get(i);
+            assertThat(texts(attribute.path("permissions").path("edit")))
+                    .as("who may edit " + attribute.get("name").asString())
+                    .containsExactly("admin");
+        }
+        assertThat(realm.path("editUsernameAllowed").asBoolean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("the email is the username – a username is never a name (SEC-002 safeguard 3)")
+    void email_isTheUsername() {
+        assertThat(realm.path("registrationEmailAsUsername").asBoolean()).isTrue();
+    }
+
+    /** The user profile lives as a JSON text inside the realm file's component settings. */
+    private static JsonNode userProfile() {
+        JsonNode providers = realm.path("components").path("org.keycloak.userprofile.UserProfileProvider");
+        assertThat(providers.size()).as("the realm file sets its own user profile").isEqualTo(1);
+        String config = providers.get(0).path("config").path("kc.user.profile.config").get(0).asString();
+        return new ObjectMapper().readTree(config);
+    }
+
+    private static List<String> attributeNames(JsonNode profile) {
+        List<String> names = new ArrayList<>();
+        JsonNode attributes = profile.get("attributes");
+        for (int i = 0; i < attributes.size(); i++) {
+            names.add(attributes.get(i).get("name").asString());
+        }
+        return names;
+    }
+
+    private static List<String> texts(JsonNode array) {
+        List<String> values = new ArrayList<>();
+        for (int i = 0; i < array.size(); i++) {
+            values.add(array.get(i).asString());
+        }
+        return values;
     }
 
     private static String audienceWrittenFor(String clientId) {
