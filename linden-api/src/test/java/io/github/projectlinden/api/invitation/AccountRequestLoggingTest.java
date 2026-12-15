@@ -10,6 +10,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -30,6 +32,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
  * that DEBUG really was on.
  */
 @WebMvcTest(AccountRequestController.class)
+// MockMvc's own printout of the request is test scaffolding, not the app's log – it would print the body we check for
+@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Import(SecurityConfig.class)
 @ExtendWith(OutputCaptureExtension.class)
 @TestPropertySource(properties = {
@@ -56,7 +60,8 @@ class AccountRequestLoggingTest {
     void success_logsNeitherEmailNorToken(CapturedOutput output) throws Exception {
         send(TOKEN, EMAIL);
 
-        assertThat(output).as("control: Spring's web layer logged at DEBUG").contains("Completed 202");
+        // control: Spring logged the request body at DEBUG – through AccountRequest's toString, which hides both
+        assertThat(output).as("control: Spring's web layer logged the body at DEBUG").contains("AccountRequest[token=hidden");
         assertClean(output);
     }
 
