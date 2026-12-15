@@ -13,6 +13,7 @@ public class FakeAccountProvisioning implements AccountProvisioning {
     public enum Behaviour { WORKS, ALREADY_EXISTS, UNAVAILABLE }
 
     private Behaviour behaviour = Behaviour.WORKS;
+    private Runnable duringCall = () -> { };
     private final List<EmailAddress> calls = new ArrayList<>();
     private final List<EmailAddress> created = new ArrayList<>();
 
@@ -20,9 +21,15 @@ public class FakeAccountProvisioning implements AccountProvisioning {
         this.behaviour = next;
     }
 
+    /** Runs while the "account is being created" – e.g. to look at the database from outside at that moment. */
+    public void duringCall(Runnable action) {
+        this.duringCall = action;
+    }
+
     /** Back to {@link Behaviour#WORKS}, with no calls remembered – for tests that share one Spring context. */
     public void reset() {
         behaviour = Behaviour.WORKS;
+        duringCall = () -> { };
         calls.clear();
         created.clear();
     }
@@ -30,6 +37,7 @@ public class FakeAccountProvisioning implements AccountProvisioning {
     @Override
     public void createAccount(EmailAddress email) {
         calls.add(email);
+        duringCall.run();
         switch (behaviour) {
             case WORKS -> created.add(email);
             case ALREADY_EXISTS -> throw new AccountAlreadyExistsException();
