@@ -156,6 +156,48 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("the service account's token is an Admin API token – with sub – and can carry at most manage-users")
+    void accountsClient_tokenHasExactlyTheScopesItNeeds() {
+        // given
+        JsonNode client = client(ACCOUNTS_CLIENT);
+
+        // then – Keycloak 26.8 only accepts Admin API tokens with the scope kc-admin-api; basic brings the sub
+        assertThat(texts(client.path("defaultClientScopes"))).containsExactlyInAnyOrder("basic", "kc-admin-api");
+        assertThat(texts(client.path("optionalClientScopes"))).as("optional scopes").isEmpty();
+        // no full scope: the token carries only the roles mapped below, even if the account ever had more
+        assertThat(client.path("fullScopeAllowed").asBoolean()).as("fullScopeAllowed").isFalse();
+        JsonNode mappings = realm.path("clientScopeMappings").path("realm-management");
+        assertThat(mappings.size()).as("clients with realm-management roles in their scope").isEqualTo(1);
+        assertThat(mappings.get(0).path("client").asString()).isEqualTo(ACCOUNTS_CLIENT);
+        assertThat(texts(mappings.get(0).path("roles"))).containsExactly("manage-users");
+    }
+
+    @Test
+    @DisplayName("only accounts may get Admin API tokens – kc-admin-api on no other client, default or optional (SEC-002)")
+    void adminApiScope_onlyOnTheAccountsClient() {
+        // given – an allow list across every client in the file, so a client added later is checked too
+        List<String> clientsWithAdminApi = new ArrayList<>();
+        JsonNode clients = realm.get("clients");
+        for (int i = 0; i < clients.size(); i++) {
+            JsonNode client = clients.get(i);
+            if (texts(client.path("defaultClientScopes")).contains("kc-admin-api")
+                    || texts(client.path("optionalClientScopes")).contains("kc-admin-api")) {
+                clientsWithAdminApi.add(client.get("clientId").asString());
+            }
+        }
+
+        // then – a person's login (web) can never be used on the Admin API
+        assertThat(clientsWithAdminApi).containsExactly(ACCOUNTS_CLIENT);
+    }
+
+    @Test
+    @DisplayName("no refresh token for accounts – a leaked token dies within minutes and can't be renewed (SEC-002)")
+    void accountsClient_getsNoRefreshToken() {
+        assertThat(client(ACCOUNTS_CLIENT).path("attributes").path("client_credentials.use_refresh_token").asString())
+                .isEqualTo("false");
+    }
+
+    @Test
     @DisplayName("the API uses the realm's service account – the client in application.properties is the one with manage-users")
     void accountsClient_isTheOneTheApiUses() {
         assertThat(settings.getProperty("linden.keycloak.client-id")).isEqualTo(ACCOUNTS_CLIENT);

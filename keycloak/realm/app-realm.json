@@ -79,9 +79,27 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "frontchannelLogout": false,
-      "fullScopeAllowed": false
+      "fullScopeAllowed": false,
+      "attributes": {
+        "client_credentials.use_refresh_token": "false"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
     }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "accounts",
+        "roles": [
+          "manage-users"
+        ]
+      }
+    ]
+  },
   "users": [
     {
       "username": "service-account-accounts",
