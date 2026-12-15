@@ -11,11 +11,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -169,10 +173,10 @@ class KeycloakAccountProvisioningTest {
     private void expectTokenRequest() {
         keycloak.expect(requestTo(TOKEN_URI))
                 .andExpect(method(HttpMethod.POST))
-                .andExpect(content().formDataContains(Map.of(
-                        "grant_type", "client_credentials",
-                        "client_id", "accounts",
-                        "client_secret", SECRET)))
+                // The secret goes in the Authorization header, never in the body – Spring logs bodies at DEBUG
+                .andExpect(header("Authorization", "Basic " + Base64.getEncoder().encodeToString(
+                        ("accounts:" + SECRET).getBytes(StandardCharsets.ISO_8859_1))))
+                .andExpect(content().formData(new LinkedMultiValueMap<>(Map.of("grant_type", List.of("client_credentials")))))
                 .andRespond(withSuccess("{\"access_token\": \"" + ACCESS_TOKEN + "\", \"expires_in\": 60}",
                         MediaType.APPLICATION_JSON));
     }

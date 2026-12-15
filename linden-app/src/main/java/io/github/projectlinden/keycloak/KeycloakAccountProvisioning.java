@@ -44,7 +44,7 @@ class KeycloakAccountProvisioning implements AccountProvisioning {
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .contentType(MediaType.APPLICATION_JSON)
                     // Field by field, nothing copied from the request (SEC-002 safeguard 3); the username comes from the email
-                    .body(Map.of("email", email.value(), "enabled", true, "emailVerified", false))
+                    .body(new NewKeycloakUser(email.value()))
                     .retrieve()
                     .toBodilessEntity();
         } catch (HttpClientErrorException.Conflict _) {
@@ -65,10 +65,10 @@ class KeycloakAccountProvisioning implements AccountProvisioning {
     private String serviceAccountToken() {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "client_credentials");
-        form.add("client_id", settings.clientId());
-        form.add("client_secret", settings.clientSecret());
         Map<String, Object> answer = restClient.post()
                 .uri(settings.tokenUri())
+                // The secret in the Authorization header – Spring writes request bodies into the log at DEBUG, never headers
+                .headers(headers -> headers.setBasicAuth(settings.clientId(), settings.clientSecret()))
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(form)
                 .retrieve()

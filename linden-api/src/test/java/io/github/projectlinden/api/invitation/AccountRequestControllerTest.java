@@ -116,13 +116,13 @@ class AccountRequestControllerTest {
     }
 
     @Test
-    @DisplayName("an email longer than 254 characters → 400 before anything else")
+    @DisplayName("an email longer than 254 characters → 400, checked by EmailAddress – never echoed back")
     void requestAccount_withATooLongEmail_isBadRequest() throws Exception {
         String tooLong = "a".repeat(243) + "@example.com";
 
         mockMvc.perform(accountRequest(body(TOKEN, tooLong)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("email"));
+                .andExpect(content().string(not(containsString(tooLong))));
         verify(accountRequestService, never()).requestAccount(anyString(), any());
     }
 

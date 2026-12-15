@@ -2,7 +2,6 @@ package io.github.projectlinden.api.invitation;
 
 import io.github.projectlinden.core.invitation.AccountRequestService;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -14,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record AccountRequest(
         @NotBlank @Nullable String token,
-        @NotBlank @Size(max = 254) @Nullable String email) {
+        @NotBlank @Nullable String email) {
 
     /**
      * Hides both – a stray log line must never leak the token or the email.
