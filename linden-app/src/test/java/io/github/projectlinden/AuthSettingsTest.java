@@ -156,6 +156,15 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("the API uses the realm's service account – the client in application.properties is the one with manage-users")
+    void accountsClient_isTheOneTheApiUses() {
+        assertThat(settings.getProperty("linden.keycloak.client-id")).isEqualTo(ACCOUNTS_CLIENT);
+        assertThat(settings.getProperty("linden.keycloak.client-secret"))
+                .as("the secret only from the environment")
+                .startsWith("${LINDEN_ACCOUNTS_CLIENT_SECRET");
+    }
+
+    @Test
     @DisplayName("every change through the Admin API leaves a trail – without the request's content (SEC-002)")
     void adminEvents_areOnWithoutDetails() {
         assertThat(realm.path("adminEventsEnabled").asBoolean()).as("admin events").isTrue();
