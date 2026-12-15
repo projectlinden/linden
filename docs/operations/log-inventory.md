@@ -29,7 +29,7 @@ All containers use the `json-file` log driver with rotation (`x-logging` in `doc
 A failed login writes a `WARN` line from `org.keycloak.events`:
 
 ```
-WARN [org.keycloak.events] type="LOGIN_ERROR", realmName="linden", clientId="account-console",
+WARN [org.keycloak.events] type="LOGIN_ERROR", realmName="app", clientId="account-console",
 userId="<uuid>", ipAddress="172.19.0.1", error="invalid_user_credentials", code_id="<id>", username="<username>"
 ```
 

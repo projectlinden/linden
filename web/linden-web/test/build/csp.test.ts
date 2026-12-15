@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import viteConfig from '../../vite.config.ts';
 import { devServerCsp, strictCsp } from '../../build/csp.ts';
 
-const ISSUER = new URL('http://localhost:8180/realms/linden');
+const ISSUER = new URL('http://localhost:8180/realms/app');
 
 /** Splits a policy into its directives: "script-src 'self'; …" → script-src → ["'self'"]. */
 function directivesOf(policy: string): Map<string, string[]> {

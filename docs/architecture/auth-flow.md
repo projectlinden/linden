@@ -19,7 +19,7 @@ flowchart LR
     pwa["linden-web<br/>React PWA"]
 
     subgraph kc["Keycloak – identity only"]
-        realm["Realm: linden<br/>accounts, passwords, passkeys,<br/>sessions, app-wide roles"]
+        realm["Realm: app<br/>accounts, passwords, passkeys,<br/>sessions, app-wide roles"]
     end
 
     subgraph app["Spring Boot (linden-app)"]
@@ -158,14 +158,14 @@ rules around it; no Keycloak-specific library, so Keycloak stays swappable (ADR-
 | File (`web/linden-web/`)                       | Job                                                                                                                                                                     |
 |------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `build/oidc-issuer.ts`                         | Checks Keycloak's address (`VITE_OIDC_ISSUER`) when the app is built – `https://`, or `http://` only for `localhost`; the path `/realms/<name>`                        |
-| `src/auth/user-manager.ts`                     | Sets up the library: client `linden-web`, PKCE, scope `openid` only, **both** stores in `sessionStorage`, renewal with the refresh token, no session iframe; `loginLibraryFor` hands the session only the parts it uses – `signoutRedirect` is not among them |
+| `src/auth/user-manager.ts`                     | Sets up the library: client `web`, PKCE, scope `openid` only, **both** stores in `sessionStorage`, renewal with the refresh token, no session iframe; `loginLibraryFor` hands the session only the parts it uses – `signoutRedirect` is not among them |
 | `src/auth/logout-flag.ts`                      | The one yes/no value in `localStorage`: `logoutUnconfirmed` – the next login asks for the password                                                                     |
 | `src/auth/leave-with-post.ts`                  | Sends the logout to Keycloak as a hidden form (POST) – the ID token in the body, never in an address                                                                  |
 | `src/auth/auth-session.ts`                     | The rules: start, renew once, logged out only when Keycloak says no, finish the login once, log out completely – plain TypeScript, so they can be tested without React. The screens get only `person.email` – never a name, never a token |
 | `src/auth/AuthProvider.tsx`, `auth-context.ts` | Hands the state to every screen (`useAuth()`)                                                                                                                           |
 | `src/routes/`                                  | The front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login                                                                         |
 
-**Where the login lives:** in **this tab's session storage** – `oidc.user:<issuer>:linden-web` holds the tokens while
+**Where the login lives:** in **this tab's session storage** – `oidc.user:<issuer>:web` holds the tokens while
 logged in; an `oidc.<id>` entry holds the login state for the few seconds you are at Keycloak (half-finished ones are
 swept after 15 minutes). After a logout session storage is empty. Nothing from the login goes to local storage: it
 never expires, and the next person on a shared tablet would inherit it. Its **one exception** is the yes/no value

@@ -1,6 +1,6 @@
 {
-  "realm": "linden",
-  "displayName": "Linden",
+  "realm": "app",
+  "displayName": "Klön",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
@@ -8,16 +8,31 @@
   "rememberMe": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
+  "registrationEmailAsUsername": true,
+  "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "failureFactor": 5,
   "passwordPolicy": "length(12) and notUsername and notEmail",
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}]}"
+          ]
+        }
+      }
+    ]
+  },
   "clients": [
     {
-      "clientId": "linden-web",
-      "name": "Linden web app",
+      "clientId": "web",
+      "name": "Klön",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -39,11 +54,11 @@
       },
       "protocolMappers": [
         {
-          "name": "audience-linden-api",
+          "name": "audience-api",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
           "config": {
-            "included.custom.audience": "linden-api",
+            "included.custom.audience": "api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }

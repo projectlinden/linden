@@ -56,7 +56,7 @@ Run configuration for `LindenApplication` → **Modify options → Environment v
 | `LINDEN_DB_PASSWORD`     | the same value as `LINDEN_DB_PASSWORD` in `.env` | yes                      |
 | `LINDEN_DB_URL`          | `jdbc:postgresql://localhost:5432/linden`        | no – that is the default |
 | `LINDEN_DB_USER`         | `linden`                                         | no – that is the default |
-| `LINDEN_AUTH_ISSUER_URI` | `http://localhost:8180/realms/linden`            | no – that is the default |
+| `LINDEN_AUTH_ISSUER_URI` | `http://localhost:8180/realms/app`            | no – that is the default |
 
 For [local HTTPS](#local-https--testing-on-a-phone), keep a **copy** of the run configuration (e.g.
 `linden-app (HTTPS)`) with `LINDEN_AUTH_ISSUER_URI` set to the HTTPS address – then switching is picking it in the
@@ -128,7 +128,7 @@ the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/
 
 ### 4. Logging in
 
-*Log in* on the front door (`/`) sends you to Keycloak's login page (realm `linden`); Keycloak sends you back to
+*Log in* on the front door (`/`) sends you to Keycloak's login page (realm `app`); Keycloak sends you back to
 `/auth/callback`, and on to *Stuen*. Both `npm run dev` (5173) and the fake-lock preview (4173) log in. Keycloak's
 address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked when Vite starts: `https://…`, or
 `http://localhost…` (never `127.0.0.1`), always ending in `/realms/<name>`.
@@ -155,8 +155,8 @@ address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked w
 | *"This build has no encryption yet"*                         | You opened the production build (`npm run build`) – use `npm run dev` or the fake-lock build (step 3)                         |
 | `VITE_LOCK=fake is not allowed in mode "production"`         | `VITE_LOCK=fake` is set in your shell or in a `.env.production` – remove it; the fake lock never goes into a production build |
 | `… is missing or empty – build it first`                     | `npm run check:no-fake-lock` needs both builds: `npm run build && npm run build:fake-lock`                                    |
-| `VITE_OIDC_ISSUER …` stops `npm run dev` or a build          | Keycloak's address is malformed – `https://…/realms/linden`, or `http://localhost:8180/realms/linden`; never `127.0.0.1`      |
-| Keycloak: *Invalid redirect uri* on 4173 (login or logout)   | The running realm doesn't know 4173 yet – add it under *Access settings* ([Realm `linden`](#realm-linden-as-code))             |
+| `VITE_OIDC_ISSUER …` stops `npm run dev` or a build          | Keycloak's address is malformed – `https://…/realms/app`, or `http://localhost:8180/realms/app`; never `127.0.0.1`      |
+| Keycloak: *Invalid redirect uri* on 4173 (login or logout)   | The running realm doesn't know 4173 yet – add it under *Access settings* ([Realm `app`](#realm-app-as-code))             |
 | *"Let's try that again"* after Keycloak                      | The code expired (one minute), the callback page was reloaded, or the login was cancelled at Keycloak – tap **Log in**        |
 | *Log in* fails with *issuer does not match* in the console   | The app and Keycloak disagree on Keycloak's address – [local HTTPS](#local-https--testing-on-a-phone) is only half switched   |
 
@@ -167,40 +167,49 @@ Runs in development mode (`start-dev`) on http://localhost:8180, with its data i
 - Admin console: http://localhost:8180/admin – log in with `KEYCLOAK_ADMIN_USER` / `KEYCLOAK_ADMIN_PASSWORD`.
 - This bootstrap admin is created on the **first start only** and is meant to be temporary. Changing the
   values in `.env` later has no effect.
-- The `master` realm is only for administering Keycloak. Linden uses its own realm `linden`.
+- The `master` realm is only for administering Keycloak. Linden uses its own realm `app` – a neutral name, because Keycloak's addresses show it.
 - Health: port 9000 inside the container (used by the Docker health check, not published).
 
-### Realm `linden` (as code)
+### Realm `app` (as code)
 
-The realm lives in `keycloak/realm/linden-realm.json` and is imported on startup (`--import-realm`).
+The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`--import-realm`).
 
 - **Imported only if the realm does not exist yet.** After changing the file, delete the realm in the
-  admin console (switch to realm `linden` → *Realm settings* → *Action* → *Delete*) and restart Keycloak:
+  admin console (switch to realm `app` → *Realm settings* → *Action* → *Delete*) and restart Keycloak:
   `docker compose restart keycloak`.
-- Two realms: `master` (only for administering Keycloak, where `KEYCLOAK_ADMIN_USER` lives) and `linden`
-  (Linden users). An admin account cannot log in to `linden`, and that is intended.
-- The `linden` realm has **no users in Git**. Create local test users by hand: realm `linden` → *Users* → *Add user*,
-  then set a password on the *Credentials* tab (turn *Temporary* off).
-- Client `linden-web`: a public client (no secret – it runs in the browser) using Authorization Code with
+- Two realms: `master` (only for administering Keycloak, where `KEYCLOAK_ADMIN_USER` lives) and `app`
+  (Linden users). An admin account cannot log in to `app`, and that is intended.
+- **Coming from the old realm `linden`** (renamed to `app` in December 2026 – Keycloak's addresses showed the code
+  name): restart Keycloak once so it imports `app`, then delete the old realm (switch to `linden` → *Realm settings*
+  → *Action* → *Delete*) and create your test users again in `app`. The client is now `web`, the audience `api`.
+  If your `app` realm was imported **before** the user profile came in (it asked for a first and last name), delete
+  `app` too and restart Keycloak once more – that also removes any names typed into it.
+- The `app` realm has **no users in Git**. Create local test users by hand: realm `app` → *Users* → *Add user* –
+  only an **email** (it is also the username), *Email verified* on – then set a password on the *Credentials* tab
+  (turn *Temporary* off).
+- **Keycloak knows only the email:** the realm's user profile holds exactly `username` and `email` – no first or last
+  name, no other field, and people can't change their email at login (SEC-003, `AuthSettingsTest`). If Keycloak ever
+  asks for a name, the realm in your Keycloak is older than the file – delete it and restart (first point).
+- Client `web`: a public client (no secret – it runs in the browser) using Authorization Code with
   PKCE (Proof Key for Code Exchange, `S256`). Allowed addresses – *Valid redirect URIs*, *Valid post logout redirect
   URIs* and *Web origins*: `http://localhost:5173` (Vite dev server) and `http://localhost:4173` (the fake-lock
   preview).
 - **A new address in the realm file doesn't reach a running Keycloak** (see the first point). Either delete and
-  re-import the realm (the test users are lost), or add the address by hand: realm `linden` → *Clients* → `linden-web`
+  re-import the realm (the test users are lost), or add the address by hand: realm `app` → *Clients* → `web`
   → *Settings* → **Access settings** – all three fields.
 - Self-registration is off (invite-only), and so is "forgot password" until email is set up.
 
 Check that the realm is up:
 
-    curl -s http://localhost:8180/realms/linden/.well-known/openid-configuration
+    curl -s http://localhost:8180/realms/app/.well-known/openid-configuration
 
 ## Try the API with a real token
 
-The API only accepts a **Bearer token** from Keycloak (realm `linden`). Until `linden-web` exists, you get one with
+The API only accepts a **Bearer token** from Keycloak (realm `app`, audience `api`). Until `linden-web` exists, you get one with
 **Authorization Code + PKCE** – the same login flow the PWA will use. Bruno does the whole flow for you.
 
 > **Always use `localhost`, never `127.0.0.1`, in the Keycloak URLs.** The token contains the address it was issued
-> by (`iss`), and Spring Boot only accepts `http://localhost:8180/realms/linden` (`LINDEN_AUTH_ISSUER_URI`). A token
+> by (`iss`), and Spring Boot only accepts `http://localhost:8180/realms/app` (`LINDEN_AUTH_ISSUER_URI`). A token
 > from
 > `127.0.0.1:8180` is rejected with `401`.
 
@@ -208,7 +217,7 @@ The API only accepts a **Bearer token** from Keycloak (realm `linden`). Until `l
 
 1. Open the admin console: `http://localhost:8180/admin` – log in with `KEYCLOAK_ADMIN_USER` /
    `KEYCLOAK_ADMIN_PASSWORD` from `.env`.
-2. Switch to the realm **linden** (drop-down top left – not `master`).
+2. Switch to the realm **app** (drop-down top left – not `master`).
 3. **Users → Create new user:** username e.g. `anna`, email `anna@example.com`, *Email verified* on → **Create**.
 4. Tab **Credentials → Set password:** a test password, *Temporary* **off** → **Save**.
 
@@ -229,10 +238,10 @@ Set the auth **once on the collection**, so every request inherits it:
 |-------------------|---------------------------------------------------------------------|
 | Grant type        | Authorization Code                                                  |
 | Callback URL      | `http://localhost:5173/`                                            |
-| Authorization URL | `{{KEYCLOAK_URL}}/realms/linden/protocol/openid-connect/auth`       |
-| Access Token URL  | `{{KEYCLOAK_URL}}/realms/linden/protocol/openid-connect/token`      |
-| Client ID         | `linden-web`                                                        |
-| Client Secret     | *(empty – `linden-web` is a public client)*                         |
+| Authorization URL | `{{KEYCLOAK_URL}}/realms/app/protocol/openid-connect/auth`       |
+| Access Token URL  | `{{KEYCLOAK_URL}}/realms/app/protocol/openid-connect/token`      |
+| Client ID         | `web`                                                               |
+| Client Secret     | *(empty – `web` is a public client)*                                |
 | Scope             | `openid`                                                            |
 | Use PKCE          | **on**                                                              |
 
@@ -261,7 +270,7 @@ as the previous user without asking (Keycloak still has that session), add `?pro
    ```bash
    CODE_VERIFIER=$(openssl rand -base64 48 | tr -d '=+/\n' | cut -c1-64)
    CODE_CHALLENGE=$(printf '%s' "$CODE_VERIFIER" | openssl dgst -sha256 -binary | openssl base64 | tr '+/' '-_' | tr -d '=\n')
-   echo "http://localhost:8180/realms/linden/protocol/openid-connect/auth?client_id=linden-web&response_type=code&scope=openid&redirect_uri=http://localhost:5173/&code_challenge=$CODE_CHALLENGE&code_challenge_method=S256"
+   echo "http://localhost:8180/realms/app/protocol/openid-connect/auth?client_id=web&response_type=code&scope=openid&redirect_uri=http://localhost:5173/&code_challenge=$CODE_CHALLENGE&code_challenge_method=S256"
    ```
 
 2. Log in. The browser then fails to open `localhost:5173` – expected. Copy the value of `code` from the address bar
@@ -270,8 +279,8 @@ as the previous user without asking (Keycloak still has that session), add `?pro
 
    ```bash
    CODE='paste-the-code-here'
-   TOKEN=$(curl -s -X POST http://localhost:8180/realms/linden/protocol/openid-connect/token \
-     -d grant_type=authorization_code -d client_id=linden-web -d redirect_uri=http://localhost:5173/ \
+   TOKEN=$(curl -s -X POST http://localhost:8180/realms/app/protocol/openid-connect/token \
+     -d grant_type=authorization_code -d client_id=web -d redirect_uri=http://localhost:5173/ \
      -d code="$CODE" -d code_verifier="$CODE_VERIFIER" | jq -r .access_token)
    curl -i -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/me
    ```
@@ -283,7 +292,7 @@ as the previous user without asking (Keycloak still has that session), add `?pro
 | `401` although a token was sent                         | Token from `127.0.0.1` instead of `localhost` (wrong `iss`), or expired – get a new one |
 | `401` and no `Authorization` header in Bruno's Timeline | The request's Auth is not set to *Inherit*                                              |
 | Keycloak: *Invalid parameter: redirect_uri*             | Callback URL is not exactly `http://localhost:5173/`                                    |
-| Keycloak: *Client not found*                            | Realm `master` instead of `linden` in the URLs                                          |
+| Keycloak: *Client not found*                            | Realm `master` instead of `app` in the URLs                                          |
 | `invalid_grant` (curl)                                  | The code expired or was used twice – log in again                                       |
 
 Never paste tokens into online JWT decoders – a token is a key to the account.
@@ -442,9 +451,9 @@ then, and especially when the API key's year is up.
 |-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
 | Caddy           | `APP_HOST` and `LOGIN_HOST` in `.env`, then `docker compose --profile https up -d caddy`                                                                                          | a plain `docker compose up` never starts it |
 | Keycloak        | `KEYCLOAK_URL=https://login.dev.example.org` in `.env`, then `docker compose up -d keycloak`                                                                                     | `http://localhost:8180`                   |
-| Keycloak client | once, in the admin console (*Clients* → `linden-web` → *Settings* → **Access settings**): `https://dev.example.org/*` in both redirect fields, `https://dev.example.org` in *Web origins* | – (the localhost entries stay)            |
-| API             | run configuration `linden-app (HTTPS)` with `LINDEN_AUTH_ISSUER_URI=https://login.dev.example.org/realms/linden`                                                                  | the normal run configuration              |
-| Web app         | `web/linden-web/.env.development.local`: `VITE_OIDC_ISSUER=https://login.dev.example.org/realms/linden` and `DEV_SERVER_NAME=dev.example.org`, then restart `npm run dev`        | both lines commented out                  |
+| Keycloak client | once, in the admin console (*Clients* → `web` → *Settings* → **Access settings**): `https://dev.example.org/*` in both redirect fields, `https://dev.example.org` in *Web origins* | – (the localhost entries stay)            |
+| API             | run configuration `linden-app (HTTPS)` with `LINDEN_AUTH_ISSUER_URI=https://login.dev.example.org/realms/app`                                                                  | the normal run configuration              |
+| Web app         | `web/linden-web/.env.development.local`: `VITE_OIDC_ISSUER=https://login.dev.example.org/realms/app` and `DEV_SERVER_NAME=dev.example.org`, then restart `npm run dev`        | both lines commented out                  |
 | Bruno           | environment **Local HTTPS**, with `HTTPS_KEYCLOAK_URL` and `HTTPS_APP_URL` in `bruno/linden/.env`                                                                                 | environment **Local**                     |
 
 - Keycloak's address is written into every token (`iss`), and the API and the app check it – so a **half-switched**

@@ -17,14 +17,14 @@ const REALM_PATH = /^\/realms\/[A-Za-z0-9_-]+$/;
  *
  * - `https://` anywhere; `http://` only for `localhost` – never `127.0.0.1`: the address must match Spring's
  *   `issuer-uri` exactly, or every token is refused.
- * - The path is the realm (`/realms/linden`); no user name, password, `?…` or `#…`.
+ * - The path is the realm (`/realms/app`); no user name, password, `?…` or `#…`.
  */
 export function parseIssuer(value: string): URL {
   let issuer: URL;
   try {
     issuer = new URL(value);
   } catch {
-    throw new Error(`VITE_OIDC_ISSUER "${value}" is not an address – e.g. http://localhost:8180/realms/linden.`);
+    throw new Error(`VITE_OIDC_ISSUER "${value}" is not an address – e.g. http://localhost:8180/realms/app.`);
   }
   const localHttp = issuer.protocol === 'http:' && issuer.hostname === 'localhost';
   if (issuer.protocol !== 'https:' && !localHttp) {
@@ -34,7 +34,7 @@ export function parseIssuer(value: string): URL {
     throw new Error(`VITE_OIDC_ISSUER "${value}" must not contain a user name, password, "?" or "#".`);
   }
   if (!REALM_PATH.test(issuer.pathname)) {
-    throw new Error(`VITE_OIDC_ISSUER "${value}" must end with /realms/<name> – e.g. /realms/linden.`);
+    throw new Error(`VITE_OIDC_ISSUER "${value}" must end with /realms/<name> – e.g. /realms/app.`);
   }
   return issuer;
 }
