@@ -10,6 +10,8 @@
   "duplicateEmailsAllowed": false,
   "registrationEmailAsUsername": true,
   "editUsernameAllowed": false,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
   "bruteForceProtected": true,
   "failureFactor": 5,
   "passwordPolicy": "length(12) and notUsername and notEmail",
@@ -64,6 +66,32 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "accounts",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${LINDEN_ACCOUNTS_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": false
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-accounts",
+      "enabled": true,
+      "serviceAccountClientId": "accounts",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
   ]
 }
