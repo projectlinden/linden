@@ -1,0 +1,33 @@
+info:
+  name: Ask again through the same link → exactly the same answer
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/account"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "email": "someone-else-{{newcomerEmail}}"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // A second account through one link is never created – and the answer must not tell the difference (SEC-002 8.3)
+        test("the same status and the same (empty) body as the first request", function () {
+          const answer = JSON.stringify({ status: res.getStatus(), body: res.getBody() || "" });
+          expect(answer).to.equal(bru.getVar("accountAnswer"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,38 @@
+info:
+  name: Ask through an unknown link → 404, nothing echoed
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/account"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "fake-token-00000000000000000000000000000000",
+        "email": "{{newcomerEmail}}"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("404 invitation_not_found – the same as for accept", function () {
+          expect(res.getStatus()).to.equal(404);
+          expect(res.getBody().code).to.equal("invitation_not_found");
+        });
+
+        test("neither the token nor the email comes back", function () {
+          const body = JSON.stringify(res.getBody());
+          expect(body).to.not.include("fake-token");
+          expect(body).to.not.include("newcomer");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
