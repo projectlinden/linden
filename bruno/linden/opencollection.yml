@@ -26,7 +26,7 @@ request:
       clientId: web
       placement: body
     scope: openid
-    pkce: { }
+    pkce: {}
     tokenConfig:
       id: credentials
       placement:
@@ -35,6 +35,9 @@ request:
     settings:
       autoFetchToken: true
       autoRefreshToken: false
+  variables:
+    - name: newcomerEmail
+      value: tester2@example.com
 bundled: false
 extensions:
   bruno:
