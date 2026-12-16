@@ -1,0 +1,38 @@
+info:
+  name: Ask for an account, no login → 202, empty
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/account"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "email": "{{newcomerEmail}}"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("newcomerEmail", "newcomer-" + Date.now() + "@example.com");
+    - type: after-response
+      code: |-
+        bru.setVar("accountAnswer", JSON.stringify({ status: res.getStatus(), body: res.getBody() || "" }));
+    - type: tests
+      code: |-
+        test("202 with an empty body – sent without a login", function () {
+          expect(res.getStatus()).to.equal(202);
+          expect(res.getBody() || "").to.equal("");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

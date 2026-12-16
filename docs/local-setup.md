@@ -184,12 +184,19 @@ The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`
   → *Action* → *Delete*) and create your test users again in `app`. The client is now `web`, the audience `api`.
   If your `app` realm was imported **before** the user profile came in (it asked for a first and last name), delete
   `app` too and restart Keycloak once more – that also removes any names typed into it.
-- The `app` realm has **no users in Git**. Create local test users by hand: realm `app` → *Users* → *Add user* –
+- The `app` realm has **no people in Git** – only the service account of the client `accounts` (below). Create
+  local test users by hand: realm `app` → *Users* → *Add user* –
   only an **email** (it is also the username), *Email verified* on – then set a password on the *Credentials* tab
   (turn *Temporary* off).
 - **Keycloak knows only the email:** the realm's user profile holds exactly `username` and `email` – no first or last
   name, no other field, and people can't change their email at login (SEC-003, `AuthSettingsTest`). If Keycloak ever
   asks for a name, the realm in your Keycloak is older than the file – delete it and restart (first point).
+- Client `accounts`: the **API's service account** – a confidential client that can't log anyone in (no browser
+  flows); it only gets its own token and may do exactly one thing in Keycloak: `manage-users` (create accounts, later
+  delete them – SEC-002). Its secret comes from `LINDEN_ACCOUNTS_CLIENT_SECRET` in `.env` (`openssl rand -hex 32`);
+  the realm import reads it from the environment, so it is never in the realm file. **Compose refuses to start
+  without it.** Every change it makes is an *admin event* (realm `app` → *Events* → *Admin events*), without the
+  request's content.
 - Client `web`: a public client (no secret – it runs in the browser) using Authorization Code with
   PKCE (Proof Key for Code Exchange, `S256`). Allowed addresses – *Valid redirect URIs*, *Valid post logout redirect
   URIs* and *Web origins*: `http://localhost:5173` (Vite dev server) and `http://localhost:4173` (the fake-lock

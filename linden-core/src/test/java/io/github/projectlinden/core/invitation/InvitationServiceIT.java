@@ -12,6 +12,7 @@ import io.github.projectlinden.core.user.AppUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -29,6 +30,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -257,6 +259,9 @@ class InvitationServiceIT {
                 .containsExactly(created.id());
     }
 
+    // A deadlock or a lost wake-up must fail the test, not hang the build: the test runs in its own thread and is
+    // abandoned after a minute – a normal run takes a few seconds (moved here from web item 3, 2026-12-03)
+    @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
     @DisplayName("the owner creates an invitation while leaving → no open invitation of the old owner survives")
@@ -423,6 +428,9 @@ class InvitationServiceIT {
         return jdbcTemplate.queryForObject("SELECT used_at FROM invitation WHERE id = ?", Timestamp.class, invitationId);
     }
 
+    // A deadlock or a lost wake-up must fail the test, not hang the build: the test runs in its own thread and is
+    // abandoned after a minute – a normal run takes a few seconds (moved here from web item 3, 2026-12-03)
+    @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
     @DisplayName("two people accept the same link at the same moment → exactly one joins, the other gets 'not found'")

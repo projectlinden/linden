@@ -5,6 +5,7 @@ import io.github.projectlinden.core.user.AppUserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -258,6 +260,9 @@ class CircleServiceIT {
         assertThat(appUserRepository.findById(CREATOR_ID)).as("the user row").isPresent();
     }
 
+    // A deadlock or a lost wake-up must fail the test, not hang the build: the test runs in its own thread and is
+    // abandoned after a minute – a normal run takes a few seconds (moved here from web item 3, 2026-12-03)
+    @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
     @DisplayName("the last two members leave at the same moment → the circle is deleted, never left empty")

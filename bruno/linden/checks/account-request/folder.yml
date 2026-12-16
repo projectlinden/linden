@@ -1,0 +1,7 @@
+info:
+  name: Ask for an account – one answer for everything
+  type: folder
+  seq: 6
+
+request:
+  auth: inherit

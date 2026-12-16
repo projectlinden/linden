@@ -1,0 +1,39 @@
+info:
+  name: Ask for an account (no login)
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/account"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "email": "{{newcomerEmail}}"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // A fresh, obviously fake address each time – example.com never receives mail
+        bru.setVar("newcomerEmail", "newcomer-" + Date.now() + "@example.com");
+    - type: tests
+      code: |-
+        // Uses invitationToken, remembered by Create an invitation (memory only – never saved to a file).
+        // Sent WITHOUT a login: the one endpoint that is open. Look for the new account in the admin console
+        // (realm Klön → Users) – it can't log in yet: the email code comes with the plugin (ADR-0012).
+        test("202 with an empty body", function () {
+          expect(res.getStatus()).to.equal(202);
+          expect(res.getBody() || "").to.equal("");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -32,6 +32,7 @@ class AuthSettingsTest {
     /** Maven runs the tests from the module's folder, so the realm file is one level up. */
     private static final Path REALM_FILE = Path.of("../keycloak/realm/app-realm.json");
     private static final String WEB_CLIENT = "web";
+    private static final String ACCOUNTS_CLIENT = "accounts";
 
     private static Properties settings;
     private static JsonNode realm;
@@ -120,6 +121,118 @@ class AuthSettingsTest {
     @DisplayName("the email is the username – a username is never a name (SEC-002 safeguard 3)")
     void email_isTheUsername() {
         assertThat(realm.path("registrationEmailAsUsername").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("the service account `accounts` is confidential and can't log anyone in – it only gets its own token")
+    void accountsClient_isAConfidentialServiceAccountOnly() {
+        // given
+        JsonNode client = client(ACCOUNTS_CLIENT);
+
+        // then
+        assertThat(client.path("publicClient").asBoolean()).as("publicClient").isFalse();
+        assertThat(client.path("serviceAccountsEnabled").asBoolean()).as("serviceAccountsEnabled").isTrue();
+        assertThat(client.path("standardFlowEnabled").asBoolean()).as("standardFlowEnabled").isFalse();
+        assertThat(client.path("implicitFlowEnabled").asBoolean()).as("implicitFlowEnabled").isFalse();
+        assertThat(client.path("directAccessGrantsEnabled").asBoolean()).as("directAccessGrantsEnabled").isFalse();
+        assertThat(client.path("secret").asString())
+                .as("the secret comes from the environment – never a value in Git")
+                .isEqualTo("${LINDEN_ACCOUNTS_CLIENT_SECRET}");
+    }
+
+    @Test
+    @DisplayName("the service account's roles are exactly manage-users – any other role fails (SEC-002 safeguard 7)")
+    void accountsServiceAccount_hasExactlyManageUsers() {
+        // given
+        JsonNode serviceAccount = serviceAccountOf(ACCOUNTS_CLIENT);
+        JsonNode clientRoles = serviceAccount.path("clientRoles");
+
+        // then
+        assertThat(clientRoles.size()).as("clients the service account has roles in").isEqualTo(1);
+        assertThat(clientRoles.has("realm-management")).as("roles in realm-management").isTrue();
+        assertThat(texts(clientRoles.path("realm-management"))).containsExactly("manage-users");
+        assertThat(texts(serviceAccount.path("realmRoles"))).as("realm roles").isEmpty();
+        assertThat(serviceAccount.has("groups")).as("groups").isFalse();
+    }
+
+    @Test
+    @DisplayName("the service account's token is an Admin API token – with sub – and can carry at most manage-users")
+    void accountsClient_tokenHasExactlyTheScopesItNeeds() {
+        // given
+        JsonNode client = client(ACCOUNTS_CLIENT);
+
+        // then – Keycloak 26.8 only accepts Admin API tokens with the scope kc-admin-api; basic brings the sub
+        assertThat(texts(client.path("defaultClientScopes"))).containsExactlyInAnyOrder("basic", "kc-admin-api");
+        assertThat(texts(client.path("optionalClientScopes"))).as("optional scopes").isEmpty();
+        // no full scope: the token carries only the roles mapped below, even if the account ever had more
+        assertThat(client.path("fullScopeAllowed").asBoolean()).as("fullScopeAllowed").isFalse();
+        JsonNode mappings = realm.path("clientScopeMappings").path("realm-management");
+        assertThat(mappings.size()).as("clients with realm-management roles in their scope").isEqualTo(1);
+        assertThat(mappings.get(0).path("client").asString()).isEqualTo(ACCOUNTS_CLIENT);
+        assertThat(texts(mappings.get(0).path("roles"))).containsExactly("manage-users");
+    }
+
+    @Test
+    @DisplayName("only accounts may get Admin API tokens – kc-admin-api on no other client, default or optional (SEC-002)")
+    void adminApiScope_onlyOnTheAccountsClient() {
+        // given – an allow list across every client in the file, so a client added later is checked too
+        List<String> clientsWithAdminApi = new ArrayList<>();
+        JsonNode clients = realm.get("clients");
+        for (int i = 0; i < clients.size(); i++) {
+            JsonNode client = clients.get(i);
+            if (texts(client.path("defaultClientScopes")).contains("kc-admin-api")
+                    || texts(client.path("optionalClientScopes")).contains("kc-admin-api")) {
+                clientsWithAdminApi.add(client.get("clientId").asString());
+            }
+        }
+
+        // then – a person's login (web) can never be used on the Admin API
+        assertThat(clientsWithAdminApi).containsExactly(ACCOUNTS_CLIENT);
+    }
+
+    @Test
+    @DisplayName("no refresh token for accounts – a leaked token dies within minutes and can't be renewed (SEC-002)")
+    void accountsClient_getsNoRefreshToken() {
+        assertThat(client(ACCOUNTS_CLIENT).path("attributes").path("client_credentials.use_refresh_token").asString())
+                .isEqualTo("false");
+    }
+
+    @Test
+    @DisplayName("the API uses the realm's service account – the client in application.properties is the one with manage-users")
+    void accountsClient_isTheOneTheApiUses() {
+        assertThat(settings.getProperty("linden.keycloak.client-id")).isEqualTo(ACCOUNTS_CLIENT);
+        assertThat(settings.getProperty("linden.keycloak.client-secret"))
+                .as("the secret only from the environment")
+                .startsWith("${LINDEN_ACCOUNTS_CLIENT_SECRET");
+    }
+
+    @Test
+    @DisplayName("every change through the Admin API leaves a trail – without the request's content (SEC-002)")
+    void adminEvents_areOnWithoutDetails() {
+        assertThat(realm.path("adminEventsEnabled").asBoolean()).as("admin events").isTrue();
+        assertThat(realm.path("adminEventsDetailsEnabled").asBoolean())
+                .as("details would put the email into the event log")
+                .isFalse();
+    }
+
+    private static JsonNode client(String clientId) {
+        JsonNode clients = realm.get("clients");
+        for (int i = 0; i < clients.size(); i++) {
+            if (clientId.equals(clients.get(i).get("clientId").asString())) {
+                return clients.get(i);
+            }
+        }
+        throw new AssertionError("The realm file has no client \"" + clientId + "\"");
+    }
+
+    private static JsonNode serviceAccountOf(String clientId) {
+        JsonNode users = realm.path("users");
+        for (int i = 0; i < users.size(); i++) {
+            if (clientId.equals(users.get(i).path("serviceAccountClientId").asString())) {
+                return users.get(i);
+            }
+        }
+        throw new AssertionError("The realm file has no service account for \"" + clientId + "\"");
     }
 
     /** The user profile lives as a JSON text inside the realm file's component settings. */

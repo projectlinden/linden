@@ -1,0 +1,32 @@
+info:
+  name: Ask with a malformed email → 400, not echoed
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{API_URL}}/invitations/account"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{invitationToken}}",
+        "email": "not-an-address"
+      }
+  auth: none
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("400 – and the address is not echoed back", function () {
+          expect(res.getStatus()).to.equal(400);
+          expect(JSON.stringify(res.getBody())).to.not.include("not-an-address");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -69,4 +69,19 @@ public interface InvitationRepository extends JpaRepository<Invitation, UUID> {
             value = "UPDATE invitation SET used_at = now() WHERE id = :invitationId AND" + OPEN)
     int claimIfOpen(@Param("invitationId") UUID invitationId);
 
+    /**
+     * Marks the open invitation "account requested" – once per link (SEC-002). 1 = marked, 0 = not open or already marked.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "UPDATE invitation SET account_requested_at = now() "
+            + "WHERE token_hash = :tokenHash AND" + OPEN + "AND account_requested_at IS NULL")
+    int markAccountRequested(@Param("tokenHash") byte[] tokenHash);
+
+    /**
+     * Undoes the mark when no account was made – the link works for another try.
+     */
+    @Modifying
+    @Query(nativeQuery = true, value = "UPDATE invitation SET account_requested_at = NULL WHERE token_hash = :tokenHash")
+    int clearAccountRequested(@Param("tokenHash") byte[] tokenHash);
+
 }

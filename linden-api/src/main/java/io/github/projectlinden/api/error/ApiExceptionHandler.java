@@ -1,6 +1,7 @@
 package io.github.projectlinden.api.error;
 
 import io.github.projectlinden.api.logging.CorrelationIdFilter;
+import io.github.projectlinden.core.account.AccountProvisioningUnavailableException;
 import io.github.projectlinden.core.circle.AlreadyMemberException;
 import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
 import io.github.projectlinden.core.circle.MemberNotFoundException;
@@ -142,6 +143,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         LOGGER.debug("Already a member: {}", exception.getMessage());
         return problem(HttpStatus.CONFLICT, "Already a member",
                 "You're already in this circle.", "already_member");
+    }
+
+    /**
+     * Keycloak can't create the account right now – down, too slow or an error: 503, so the app can say "try again".
+     * The invitation link stays usable. The cause goes to the log; it never carries the email.
+     */
+    @ExceptionHandler(AccountProvisioningUnavailableException.class)
+    ProblemDetail handleAccountsUnavailable(AccountProvisioningUnavailableException exception) {
+        LOGGER.warn("Keycloak couldn't create an account", exception);
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable",
+                "We can't create your account right now. Please try again in a moment.", "service_unavailable");
     }
 
     /**

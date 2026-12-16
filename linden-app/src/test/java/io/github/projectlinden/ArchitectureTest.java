@@ -34,6 +34,18 @@ class ArchitectureTest {
     void import_seesTheModules() {
         assertThat(LINDEN_CLASSES.contain("io.github.projectlinden.core.circle.CircleService")).as("core").isTrue();
         assertThat(LINDEN_CLASSES.contain("io.github.projectlinden.api.circle.CircleController")).as("api").isTrue();
+        assertThat(LINDEN_CLASSES.contain("io.github.projectlinden.keycloak.KeycloakAccountProvisioning"))
+                .as("the Keycloak adapter").isTrue();
+    }
+
+    @Test
+    @DisplayName("only the Keycloak adapter knows Keycloak – everything else reaches it through AccountProvisioning")
+    void keycloakAdapter_isReachedOnlyThroughThePort() {
+        ArchRule rule = noClasses().that().resideOutsideOfPackage("io.github.projectlinden.keycloak..")
+                .should().dependOnClassesThat().resideInAPackage("io.github.projectlinden.keycloak..")
+                .because("the identity provider is a detail – core and the API stay the same if it changes, and the "
+                        + "Admin API's power sits in one small package (SEC-002)");
+        rule.check(LINDEN_CLASSES);
     }
 
     private static final String CORE = "io.github.projectlinden.core..";

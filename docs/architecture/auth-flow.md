@@ -329,13 +329,15 @@ sequenceDiagram
 
 **Only *Accept*, while logged in, makes someone a member** (ADR-0010) – for people with an account and for new people
 alike. Identity comes only from the login token, never from the request body. *Accept*, the member list and the sealed
-profile are built; the account step for new people is **(coming)**.
+profile are built; **the account step for new people is built without email** (PR #75) – logging in with the email
+code comes with our Keycloak plugin (ADR-0012), so until then a new account exists but can't log in yet.
 
 | Request | Answer |
 |---|---|
 | `POST /api/v1/invitations/accept` `{ "token", "profile"? }` | `200` `{ "circleId" }`; already a member → `409 already_member` (the link stays open); every dead link – malformed, unknown, expired, used, cancelled, circle gone – → the same `404 invitation_not_found` |
 | `GET /api/v1/circles/{circleId}/members` | `200` `{ "members": [ { "userId", "role", "joinedAt", "profile" } ] }` – members only, oldest first, exactly these four fields |
 | `PUT /api/v1/circles/{circleId}/members/me/profile` `{ "profile" }` | `204` – only `me`: there is no endpoint for someone else's profile |
+| `POST /api/v1/invitations/account` `{ "token", "email" }` – **without a login** | `202`, empty – the same whether the account is new, the email already had one, or the link was already used for it; every dead link → `404 invitation_not_found`; Keycloak can't be reached → `503 service_unavailable`; a malformed email → `400` |
 
 ```mermaid
 sequenceDiagram
@@ -348,12 +350,13 @@ sequenceDiagram
 
     N->>W: opens …/bifrost#token
     W->>W: reads the token, removes it from the address bar
-    opt Erik has no account yet (coming)
-        W->>A: POST /api/v1/invitations/account { token, email }
-        A->>P: mark "account requested" (one statement – one account per link)
-        A->>K: create the user (least-privilege service account, Admin API)
-        K-->>N: email: set your password or passkey
-        N->>K: sets it – and is logged in
+    opt Erik has no account yet
+        W->>A: POST /api/v1/invitations/account { token, email } – no login
+        A->>P: mark "account requested" (one statement, committed – one account per link)
+        A->>K: service account accounts: its own token (client credentials, kc-admin-api)
+        A->>K: create the user – email, enabled, emailVerified: false (nothing else)
+        A-->>W: 202 – the same answer if the email already had an account
+        N->>K: logs in with the email code, then a passkey (the plugin – coming, ADR-0012)
     end
     W->>A: POST /api/v1/invitations/accept { token, profile } + JWT
     A->>P: find the open invitation by its fingerprint
@@ -375,6 +378,12 @@ sequenceDiagram
 - **The member list** is the circle's own data: the web app shows it right after joining, so a link edited to say
   *"Mum invites you"* can't hide who is really in the circle.
 - **The account step writes no membership.** A mistyped email address gets an empty account, never a circle.
+- **The mark is committed before Keycloak is asked**, in its own short transaction – no database connection waits on
+  Keycloak, and a second request at that moment finds the link already marked. If Keycloak can't be reached, or the
+  email already has an account, the mark is undone, so the link works for another try.
+- **Only the Keycloak adapter talks to Keycloak** (`linden-app`, package `keycloak`, guarded by `ArchitectureTest`),
+  through the core port `AccountProvisioning`: a new token per account, a 2 s connect and 5 s read timeout, and
+  Keycloak's answers never travel in our exceptions (they could name the email).
 - **The screen after joining shows the circle as it really is**, from the member list – the names in the link's `#`
   part are not verified, so they are never trusted.
 - **Old rows are deleted** 7 days after use, expiry or cancellation.

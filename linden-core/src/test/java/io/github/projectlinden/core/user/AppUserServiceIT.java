@@ -3,6 +3,7 @@ package io.github.projectlinden.core.user;
 import io.github.projectlinden.core.PostgresTestConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -14,7 +15,12 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.*;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static java.time.temporal.ChronoUnit.MINUTES;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -67,10 +73,13 @@ class AppUserServiceIT {
         assertThat(secondVisit.getCreatedAt()).as("first visit kept").isEqualTo(firstVisit);
     }
 
+    // A deadlock or a lost wake-up must fail the test, not hang the build: the test runs in its own thread and is
+    // abandoned after a minute – a normal run takes a few seconds (moved here from web item 3, 2026-12-03)
+    @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
     @DisplayName("parallel first visits → no error and exactly one row")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-        // each call commits on its own, like real requests
+    // each call commits on its own, like real requests
     void getOrCreate_parallelFirstVisits_createExactlyOneRow() throws Exception {
         // given
         UUID userId = UUID.fromString("9c4e1a7d-3b5f-4e2a-8d6c-0f1b3d5e7a9c");

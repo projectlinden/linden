@@ -51,6 +51,9 @@ services:
       # Temporary admin for the master realm, created on the first start only
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      # The secret of the service account `accounts` (the API creates accounts with it) – read by the realm import
+      # (keycloak/realm/app-realm.json). Never in Git; Compose stops if it is missing.
+      LINDEN_ACCOUNTS_CLIENT_SECRET: ${LINDEN_ACCOUNTS_CLIENT_SECRET:?set LINDEN_ACCOUNTS_CLIENT_SECRET in .env}
       KC_HEALTH_ENABLED: "true"
       # Metrics on the management port (9000) – only reachable inside the Docker network (ADR-0003)
       KC_METRICS_ENABLED: "true"
