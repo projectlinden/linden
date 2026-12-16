@@ -35,9 +35,6 @@ request:
     settings:
       autoFetchToken: true
       autoRefreshToken: false
-  variables:
-    - name: newcomerEmail
-      value: tester2@example.com
 bundled: false
 extensions:
   bruno:
