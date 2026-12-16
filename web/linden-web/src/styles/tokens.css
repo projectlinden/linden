@@ -1,5 +1,5 @@
 /*
- * Design tokens – copied from "Linden – design system v1" (UX-009, version 1796141768-b347, 2026-11-29).
+ * Design tokens – copied from "Linden – design system v1" (UX-009, version 1797451831-2945, 2026-12-16).
  * The design system is the source: a value changes THERE first (with its contrast checked), then here.
  * Components use only these variables – never a raw colour, size or radius (ADR-0011).
  * Light is the default. Dark follows the phone's setting, unless the person chose in the app:
@@ -27,12 +27,27 @@
   --banner: #a32d2d;
   --on-banner: #ffffff;
   --scrim: rgba(30, 41, 46, 0.45);
-  --tint-birch: #ebd9b8;
-  --tint-birch-ink: #6b4a16;
-  --tint-moss: #dde4cc;
-  --tint-moss-ink: #3f5a2c;
-  --tint-clay: #f0d5c6;
-  --tint-clay-ink: #7a3b24;
+  /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
+  --tint-moss: #e3e9dd;
+  --tint-moss-ink: #465a35;
+  --tint-fjord: #dae5ec;
+  --tint-fjord-ink: #2c4f63;
+  --tint-birch: #ebe5db;
+  --tint-birch-ink: #614e2e;
+  --tint-heather: #e6dde9;
+  --tint-heather-ink: #503659;
+  --tint-lingonberry: #edd9dc;
+  --tint-lingonberry-ink: #662931;
+  --tint-cloudberry: #f2e2d4;
+  --tint-cloudberry-ink: #774418;
+  --tint-sea: #dbebe9;
+  --tint-sea-ink: #2f5f59;
+  --tint-granite: #e1e3e5;
+  --tint-granite-ink: #41474e;
+  /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
+  --front-glow: rgba(232, 178, 110, 0.26);
+  --front-bg-top: #faf5ec;
+  --info-bg-glass: rgba(239, 236, 229, 0.85);
   /* The Klön logo only (UX-017) – never buttons, links or decoration */
   --brand: #0f6e56;
   --brand-wordmark: #0f6e56;
@@ -76,6 +91,20 @@
   --size-touch: 44px;
   --size-button: 56px;
   --size-avatar: 40px;
+
+  /* The front door (UX-016) – a phone; the -tablet sizes from 600px wide (a media query can't read a variable) */
+  --space-front-min: 24px;
+  --space-front-max: 96px;
+  --size-front-glow-reach: 140% 70%;
+  --size-front-column: 440px;
+  --size-lockup-icon: 40px;
+  --size-lockup-icon-tablet: 48px;
+  --size-lockup-gap: 12px;
+  --size-lockup-gap-tablet: 14px;
+  --size-cluster-avatar: 44px;
+  --size-cluster-avatar-tablet: 52px;
+  --size-cluster-overlap: 12px;
+  --size-cluster-ring: 3px;
 }
 
 /* Dark – because the phone is set to dark, and the person didn't choose light in the app. */
@@ -99,12 +128,27 @@
     --banner: #a32d2d;
     --on-banner: #ffffff;
     --scrim: rgba(0, 0, 0, 0.55);
-    --tint-birch: #3a3324;
-    --tint-birch-ink: #ebd9b8;
-    --tint-moss: #2a3524;
-    --tint-moss-ink: #dde4cc;
-    --tint-clay: #3d2a22;
-    --tint-clay-ink: #f0d5c6;
+    /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
+    --tint-moss: #323c2a;
+    --tint-moss-ink: #bccab0;
+    --tint-fjord: #263640;
+    --tint-fjord-ink: #aac2d0;
+    --tint-birch: #3f3627;
+    --tint-birch-ink: #cfc1ab;
+    --tint-heather: #372b3b;
+    --tint-heather-ink: #c3b1c9;
+    --tint-lingonberry: #422428;
+    --tint-lingonberry-ink: #d2a7ad;
+    --tint-cloudberry: #49321d;
+    --tint-cloudberry-ink: #debb9c;
+    --tint-sea: #283e3b;
+    --tint-sea-ink: #accdc9;
+    --tint-granite: #303336;
+    --tint-granite-ink: #b8bdc1;
+    /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
+    --front-glow: rgba(197, 136, 83, 0.18);
+    --front-bg-top: #1a2124;
+    --info-bg-glass: rgba(36, 48, 53, 0.85);
     --brand: #0f6e56;
     --brand-wordmark: #5fb89a;
     --brand-mark: #f6f4ef;
@@ -133,12 +177,27 @@
   --banner: #a32d2d;
   --on-banner: #ffffff;
   --scrim: rgba(0, 0, 0, 0.55);
-  --tint-birch: #3a3324;
-  --tint-birch-ink: #ebd9b8;
-  --tint-moss: #2a3524;
-  --tint-moss-ink: #dde4cc;
-  --tint-clay: #3d2a22;
-  --tint-clay-ink: #f0d5c6;
+  /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
+  --tint-moss: #323c2a;
+  --tint-moss-ink: #bccab0;
+  --tint-fjord: #263640;
+  --tint-fjord-ink: #aac2d0;
+  --tint-birch: #3f3627;
+  --tint-birch-ink: #cfc1ab;
+  --tint-heather: #372b3b;
+  --tint-heather-ink: #c3b1c9;
+  --tint-lingonberry: #422428;
+  --tint-lingonberry-ink: #d2a7ad;
+  --tint-cloudberry: #49321d;
+  --tint-cloudberry-ink: #debb9c;
+  --tint-sea: #283e3b;
+  --tint-sea-ink: #accdc9;
+  --tint-granite: #303336;
+  --tint-granite-ink: #b8bdc1;
+  /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
+  --front-glow: rgba(197, 136, 83, 0.18);
+  --front-bg-top: #1a2124;
+  --info-bg-glass: rgba(36, 48, 53, 0.85);
   --brand: #0f6e56;
   --brand-wordmark: #5fb89a;
   --brand-mark: #f6f4ef;
