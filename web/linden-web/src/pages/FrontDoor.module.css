@@ -25,19 +25,6 @@
   text-align: center;
 }
 
-/* The logo: the icon, the name under it. The icon shrinks on short screens, so Log in stays within reach. */
-.logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.logo > svg:first-child {
-  width: clamp(64px, 11dvh, 96px);
-  height: auto;
-}
-
 .slogan {
   max-width: 300px;
   margin: 0;

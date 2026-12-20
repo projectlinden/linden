@@ -1,0 +1,32 @@
+/* The sizes come from the tokens; from 600px wide the tablet sizes (a media query can't read a variable). */
+.lockup {
+    --icon-height: var(--size-lockup-icon);
+    --gap: var(--size-lockup-gap);
+
+    display: flex;
+    align-items: flex-end;
+    gap: var(--gap);
+}
+
+@media (width >= 600px) {
+    .lockup {
+        --icon-height: var(--size-lockup-icon-tablet);
+        --gap: var(--size-lockup-gap-tablet);
+    }
+}
+
+.icon {
+    height: var(--icon-height);
+}
+
+/* 1.08 × the icon: the wordmark's box is a little taller than its K, so the K ends up exactly as tall as the icon. */
+.wordmark {
+    height: calc(var(--icon-height) * 1.08);
+}
+
+.icon svg,
+.wordmark svg {
+    display: block;
+    width: auto;
+    height: 100%;
+}

@@ -4,9 +4,8 @@ import { useAuth } from '../auth/auth-context';
 import { Button } from '../ui/Button/Button';
 import { InfoBox } from '../ui/InfoBox/InfoBox';
 import { useLock } from '../lock/lock-context';
-import { AppIcon } from '../ui/AppIcon/AppIcon';
-import { AppWordmark } from '../ui/AppWordmark/AppWordmark';
 import styles from './FrontDoor.module.css';
+import { AppLockup } from '../ui/AppLockup/AppLockup';
 
 /** The front door at `/` – for now only what the login flow needs. */
 export function FrontDoor() {
@@ -36,10 +35,7 @@ export function FrontDoor() {
     <main className={styles.page}>
       <div className={styles.door}>
         <div className={styles.top}>
-          <div className={styles.logo}>
-            <AppIcon decorative />
-            <AppWordmark />
-          </div>
+          <AppLockup />
           <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
           <div className={styles.box}>
             {lock.isReal ? (
