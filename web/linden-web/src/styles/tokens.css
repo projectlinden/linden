@@ -7,158 +7,109 @@
  */
 
 :root {
-    color-scheme: light;
+  color-scheme: light;
 
-    /* Colours – light */
-    --bg: #f6f4ef;
-    --surface: #ffffff;
-    --edge: #e6e1d6;
-    --edge-control: #8c8478;
-    --ink: #1e292e;
-    --ink-muted: #5b6870;
-    --action: #36617a;
-    --on-action: #ffffff;
-    --info-bg: #efece5;
-    --info-ink: #3f4a4f;
-    --attention-bg: #f7e9d2;
-    --attention-ink: #5a4220;
-    --attention-edge: #b8862e;
-    --kicker: #56703f;
-    --banner: #a32d2d;
-    --on-banner: #ffffff;
-    --scrim: rgba(30, 41, 46, 0.45);
-    /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
-    --tint-moss: #e3e9dd;
-    --tint-moss-ink: #465a35;
-    --tint-fjord: #dae5ec;
-    --tint-fjord-ink: #2c4f63;
-    --tint-birch: #ebe5db;
-    --tint-birch-ink: #614e2e;
-    --tint-heather: #e6dde9;
-    --tint-heather-ink: #503659;
-    --tint-lingonberry: #edd9dc;
-    --tint-lingonberry-ink: #662931;
-    --tint-cloudberry: #f2e2d4;
-    --tint-cloudberry-ink: #774418;
-    --tint-sea: #dbebe9;
-    --tint-sea-ink: #2f5f59;
-    --tint-granite: #e1e3e5;
-    --tint-granite-ink: #41474e;
-    /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
-    --front-glow: rgba(232, 178, 110, 0.26);
-    --front-bg-top: #faf5ec;
-    --info-bg-glass: rgba(239, 236, 229, 0.85);
-    /* The Klön logo only (UX-017) – never buttons, links or decoration */
-    --brand: #0f6e56;
-    --brand-wordmark: #0f6e56;
-    --brand-mark: #f6f4ef;
-    --brand-dot-1: #c58853;
-    --brand-dot-2: #9ec0d3;
+  /* Colours – light */
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --edge: #e6e1d6;
+  --edge-control: #8c8478;
+  --ink: #1e292e;
+  --ink-muted: #5b6870;
+  --action: #36617a;
+  --on-action: #ffffff;
+  --info-bg: #efece5;
+  --info-ink: #3f4a4f;
+  --attention-bg: #f7e9d2;
+  --attention-ink: #5a4220;
+  --attention-edge: #b8862e;
+  --kicker: #56703f;
+  --banner: #a32d2d;
+  --on-banner: #ffffff;
+  --scrim: rgba(30, 41, 46, 0.45);
+  /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
+  --tint-moss: #e3e9dd;
+  --tint-moss-ink: #465a35;
+  --tint-fjord: #dae5ec;
+  --tint-fjord-ink: #2c4f63;
+  --tint-birch: #ebe5db;
+  --tint-birch-ink: #614e2e;
+  --tint-heather: #e6dde9;
+  --tint-heather-ink: #503659;
+  --tint-lingonberry: #edd9dc;
+  --tint-lingonberry-ink: #662931;
+  --tint-cloudberry: #f2e2d4;
+  --tint-cloudberry-ink: #774418;
+  --tint-sea: #dbebe9;
+  --tint-sea-ink: #2f5f59;
+  --tint-granite: #e1e3e5;
+  --tint-granite-ink: #41474e;
+  /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
+  --front-glow: rgba(232, 178, 110, 0.26);
+  --front-bg-top: #faf5ec;
+  --info-bg-glass: rgba(239, 236, 229, 0.85);
+  /* The Klön logo only (UX-017) – never buttons, links or decoration */
+  --brand: #0f6e56;
+  --brand-wordmark: #0f6e56;
+  --brand-mark: #f6f4ef;
+  --brand-dot-1: #c58853;
+  --brand-dot-2: #9ec0d3;
 
-    /* Text styles – font shorthand: weight size/line-height family */
-    /* The design system names the font "Figtree"; the self-hosted package (@fontsource-variable/figtree)
+  /* Text styles – font shorthand: weight size/line-height family */
+  /* The design system names the font "Figtree"; the self-hosted package (@fontsource-variable/figtree)
        names its one variable file "Figtree Variable" – listed first, so the bundled file is used. */
-    --font-sans: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
-    --text-word: 700 34px/40px var(--font-sans);
-    --text-screen-title: 700 30px/36px var(--font-sans);
-    --text-title: 700 24px/30px var(--font-sans);
-    --text-slogan: 400 22px/32px var(--font-sans);
-    --text-body: 400 17px/26px var(--font-sans);
-    --text-button: 600 17px/22px var(--font-sans);
-    --text-post: 400 16px/24px var(--font-sans);
-    --text-label: 600 15px/22px var(--font-sans);
-    --text-meta: 400 13px/18px var(--font-sans);
-    --text-tab: 600 12px/16px var(--font-sans);
-    --text-kicker: 700 12px/16px var(--font-sans);
-    --text-kicker-letter-spacing: 0.16em;
+  --font-sans: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+  --text-word: 700 34px/40px var(--font-sans);
+  --text-screen-title: 700 30px/36px var(--font-sans);
+  --text-title: 700 24px/30px var(--font-sans);
+  --text-slogan: 400 22px/32px var(--font-sans);
+  --text-body: 400 17px/26px var(--font-sans);
+  --text-button: 600 17px/22px var(--font-sans);
+  --text-post: 400 16px/24px var(--font-sans);
+  --text-label: 600 15px/22px var(--font-sans);
+  --text-meta: 400 13px/18px var(--font-sans);
+  --text-tab: 600 12px/16px var(--font-sans);
+  --text-kicker: 700 12px/16px var(--font-sans);
+  --text-kicker-letter-spacing: 0.16em;
 
-    /* Spacing */
-    --space-1: 4px;
-    --space-2: 8px;
-    --space-3: 12px;
-    --space-4: 16px;
-    --space-6: 24px;
-    --space-8: 32px;
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
 
-    /* Radii */
-    --radius-sm: 12px;
-    --radius-md: 16px;
-    --radius-lg: 20px;
-    --radius-sheet: 26px;
-    --radius-pill: 9999px;
+  /* Radii */
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-sheet: 26px;
+  --radius-pill: 9999px;
 
-    /* Sizes */
-    --size-touch: 44px;
-    --size-button: 56px;
-    --size-avatar: 40px;
+  /* Sizes */
+  --size-touch: 44px;
+  --size-button: 56px;
+  --size-avatar: 40px;
 
-    /* The front door (UX-016) – a phone; the -tablet sizes from 600px wide (a media query can't read a variable) */
-    --space-front-min: 24px;
-    --space-front-max: 96px;
-    --size-front-glow-reach: 140% 70%;
-    --size-front-column: 440px;
-    --size-lockup-icon: 40px;
-    --size-lockup-icon-tablet: 48px;
-    --size-lockup-gap: 12px;
-    --size-lockup-gap-tablet: 14px;
-    --size-cluster-avatar: 44px;
-    --size-cluster-avatar-tablet: 52px;
-    --size-cluster-overlap: 12px;
-    --size-cluster-ring: 3px;
+  /* The front door (UX-016) – a phone; the -tablet sizes from 600px wide (a media query can't read a variable) */
+  --space-front-min: 24px;
+  --space-front-max: 96px;
+  --size-front-glow-reach: 140% 70%;
+  --size-front-column: 440px;
+  --size-lockup-icon: 40px;
+  --size-lockup-icon-tablet: 48px;
+  --size-lockup-gap: 12px;
+  --size-lockup-gap-tablet: 14px;
+  --size-cluster-avatar: 44px;
+  --size-cluster-avatar-tablet: 52px;
+  --size-cluster-overlap: 12px;
+  --size-cluster-ring: 3px;
 }
 
 /* Dark – because the phone is set to dark, and the person didn't choose light in the app. */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-        color-scheme: dark;
-        --bg: #12181b;
-        --surface: #1c2428;
-        --edge: #2c373c;
-        --edge-control: #6b777c;
-        --ink: #e3d7c1;
-        --ink-muted: #a9a291;
-        --action: #9ec0d3;
-        --on-action: #12181b;
-        --info-bg: #243035;
-        --info-ink: #c9c1ae;
-        --attention-bg: #3a3324;
-        --attention-ink: #ebd9b8;
-        --attention-edge: #8a6a2e;
-        --kicker: #a8c882;
-        --banner: #a32d2d;
-        --on-banner: #ffffff;
-        --scrim: rgba(0, 0, 0, 0.55);
-        /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
-        --tint-moss: #323c2a;
-        --tint-moss-ink: #bccab0;
-        --tint-fjord: #263640;
-        --tint-fjord-ink: #aac2d0;
-        --tint-birch: #3f3627;
-        --tint-birch-ink: #cfc1ab;
-        --tint-heather: #372b3b;
-        --tint-heather-ink: #c3b1c9;
-        --tint-lingonberry: #422428;
-        --tint-lingonberry-ink: #d2a7ad;
-        --tint-cloudberry: #49321d;
-        --tint-cloudberry-ink: #debb9c;
-        --tint-sea: #283e3b;
-        --tint-sea-ink: #accdc9;
-        --tint-granite: #303336;
-        --tint-granite-ink: #b8bdc1;
-        /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
-        --front-glow: rgba(197, 136, 83, 0.18);
-        --front-bg-top: #1a2124;
-        --info-bg-glass: rgba(36, 48, 53, 0.85);
-        --brand: #0f6e56;
-        --brand-wordmark: #5fb89a;
-        --brand-mark: #f6f4ef;
-        --brand-dot-1: #c58853;
-        --brand-dot-2: #9ec0d3;
-    }
-}
-
-/* Dark – because the person chose dark in the app, whatever the phone says. */
-:root[data-theme='dark'] {
+  :root:not([data-theme='light']) {
     color-scheme: dark;
     --bg: #12181b;
     --surface: #1c2428;
@@ -203,4 +154,53 @@
     --brand-mark: #f6f4ef;
     --brand-dot-1: #c58853;
     --brand-dot-2: #9ec0d3;
+  }
+}
+
+/* Dark – because the person chose dark in the app, whatever the phone says. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12181b;
+  --surface: #1c2428;
+  --edge: #2c373c;
+  --edge-control: #6b777c;
+  --ink: #e3d7c1;
+  --ink-muted: #a9a291;
+  --action: #9ec0d3;
+  --on-action: #12181b;
+  --info-bg: #243035;
+  --info-ink: #c9c1ae;
+  --attention-bg: #3a3324;
+  --attention-ink: #ebd9b8;
+  --attention-edge: #8a6a2e;
+  --kicker: #a8c882;
+  --banner: #a32d2d;
+  --on-banner: #ffffff;
+  --scrim: rgba(0, 0, 0, 0.55);
+  /* Person colours (UX-014) – the circle and its initials; position 0–7 picks the automatic colour, so never reorder or rename */
+  --tint-moss: #323c2a;
+  --tint-moss-ink: #bccab0;
+  --tint-fjord: #263640;
+  --tint-fjord-ink: #aac2d0;
+  --tint-birch: #3f3627;
+  --tint-birch-ink: #cfc1ab;
+  --tint-heather: #372b3b;
+  --tint-heather-ink: #c3b1c9;
+  --tint-lingonberry: #422428;
+  --tint-lingonberry-ink: #d2a7ad;
+  --tint-cloudberry: #49321d;
+  --tint-cloudberry-ink: #debb9c;
+  --tint-sea: #283e3b;
+  --tint-sea-ink: #accdc9;
+  --tint-granite: #303336;
+  --tint-granite-ink: #b8bdc1;
+  /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
+  --front-glow: rgba(197, 136, 83, 0.18);
+  --front-bg-top: #1a2124;
+  --info-bg-glass: rgba(36, 48, 53, 0.85);
+  --brand: #0f6e56;
+  --brand-wordmark: #5fb89a;
+  --brand-mark: #f6f4ef;
+  --brand-dot-1: #c58853;
+  --brand-dot-2: #9ec0d3;
 }
