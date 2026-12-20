@@ -1,0 +1,20 @@
+/* A circle with the initials in the middle; the size from --avatar-size, the letters about 40 % of it. */
+.avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--avatar-size, var(--size-avatar));
+    height: var(--avatar-size, var(--size-avatar));
+    border-radius: var(--radius-pill);
+    font-family: var(--font-sans);
+    font-size: calc(var(--avatar-size, var(--size-avatar)) * 0.4);
+    font-weight: 500;
+    line-height: 1;
+}
+
+/* One class per person colour – the circle and its initials (UX-014). */
+.moss {
+    background: var(--tint-moss);
+    color: var(--tint-moss-ink);
+}
