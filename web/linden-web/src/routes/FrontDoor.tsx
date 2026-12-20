@@ -33,48 +33,50 @@ export function FrontDoor() {
   }
 
   return (
-    <main className={styles.door}>
-      <div className={styles.top}>
-        <div className={styles.logo}>
-          <AppIcon decorative />
-          <AppWordmark />
+    <main className={styles.page}>
+      <div className={styles.door}>
+        <div className={styles.top}>
+          <div className={styles.logo}>
+            <AppIcon decorative />
+            <AppWordmark />
+          </div>
+          <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
+          <div className={styles.box}>
+            {lock.isReal ? (
+              <InfoBox icon="lock">
+                Only the people in your kreds can see what you share. Not us, not anyone else.
+              </InfoBox>
+            ) : (
+              <InfoBox icon="info">This is a test version. Please don&apos;t share anything private yet.</InfoBox>
+            )}
+          </div>
         </div>
-        <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
-        <div className={styles.box}>
-          {lock.isReal ? (
-            <InfoBox icon="lock">
-              Only the people in your kreds can see what you share. Not us, not anyone else.
-            </InfoBox>
-          ) : (
-            <InfoBox icon="info">This is a test version. Please don&apos;t share anything private yet.</InfoBox>
-          )}
-        </div>
-      </div>
-      <div className={styles.bottom}>
-        <Button onClick={startLogin}>Log in</Button>
-        {unreachable && (
-          <p className={styles.line} role="alert">
-            We can&apos;t be reached right now. Try again in a moment.
-          </p>
-        )}
-        {state.note === 'expired' && (
-          <p className={styles.line} role="status">
-            You&apos;ve been logged out. Log in again – nothing you wrote is lost.
-          </p>
-        )}
-        {state.note === 'logout-unfinished' && (
-          <>
-            <p className={styles.line} role="status">
-              <strong>You&apos;re logged out.</strong> We couldn&apos;t reach the server just now. Try again in a
-              moment.
+        <div className={styles.bottom}>
+          <Button onClick={startLogin}>Log in</Button>
+          {unreachable && (
+            <p className={styles.line} role="alert">
+              We can&apos;t be reached right now. Try again in a moment.
             </p>
-            <Button variant="quiet" onClick={tryLogoutAgain}>
-              Try again
-            </Button>
-          </>
-        )}
-        <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
-        <p className={styles.made}>MADE IN THE NORDICS</p>
+          )}
+          {state.note === 'expired' && (
+            <p className={styles.line} role="status">
+              You&apos;ve been logged out. Log in again – nothing you wrote is lost.
+            </p>
+          )}
+          {state.note === 'logout-unfinished' && (
+            <>
+              <p className={styles.line} role="status">
+                <strong>You&apos;re logged out.</strong> We couldn&apos;t reach the server just now. Try again in a
+                moment.
+              </p>
+              <Button variant="quiet" onClick={tryLogoutAgain}>
+                Try again
+              </Button>
+            </>
+          )}
+          <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
+          <p className={styles.made}>MADE IN THE NORDICS</p>
+        </div>
       </div>
     </main>
   );
