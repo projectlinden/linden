@@ -1,7 +1,7 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router';
-import { ButtonLink } from '../components/Button/Button';
-import { CalmPage } from '../components/CalmPage/CalmPage';
-import styles from '../App.module.css';
+import { ButtonLink } from '../ui/Button/Button';
+import { CalmPage } from '../ui/CalmPage/CalmPage';
+import styles from './RouteError.module.css';
 
 /** Shown instead of any screen that crashed, and for unknown addresses (UX-002; ENGINEERING.md § 7). */
 export function RouteError() {

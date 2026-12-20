@@ -1,7 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { RouteError } from './RouteError';
-import { App } from '../App';
-import { FrontDoor } from './FrontDoor';
+import { Home } from '../pages/Home';
+import { FrontDoor } from '../pages/FrontDoor';
 import { RequireLogin } from './RequireLogin';
 import { CALLBACK_PATH } from '../auth/user-manager';
 import { LoginCallback } from './LoginCallback';
@@ -19,7 +19,7 @@ export const router = createBrowserRouter([
       { path: CALLBACK_PATH, Component: LoginCallback },
       {
         Component: RequireLogin,
-        children: [{ path: '/stuen', Component: App }], // App is the placeholder until Stuen is built
+        children: [{ path: '/stuen', Component: Home }], // Stuen – the home feed
       },
     ],
   },

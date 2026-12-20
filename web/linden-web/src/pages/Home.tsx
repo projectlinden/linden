@@ -1,16 +1,17 @@
 import { PayloadFormat } from 'linden-crypto';
 import { useQuery } from '@tanstack/react-query';
-import { useApi } from './api/api-context';
-import { ApiError } from './api/api-error';
-import { failureMessage } from './api/failure-message';
+import { useApi } from '../api/api-context';
+import { ApiError } from '../api/api-error';
+import { failureMessage } from '../api/failure-message';
 import { useAuth } from '@/auth/auth-context';
-import styles from './App.module.css';
+import styles from './Home.module.css';
 
 interface Me {
   readonly userId: string;
 }
 
-export function App() {
+/** Stuen – the home feed. For now the placeholder: asks the API who you are, and a temporary Log out. */
+export function Home() {
   const { logout } = useAuth();
 
   const api = useApi();
