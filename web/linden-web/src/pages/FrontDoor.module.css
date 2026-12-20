@@ -1,8 +1,10 @@
 /* The warm light (UX-016): a glow from the top over a soft gradient – full width, behind the column. */
 .page {
+  --cluster-ring-colour: var(--front-bg-top);
+
   background:
-    radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
-    linear-gradient(var(--front-bg-top), var(--bg));
+          radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
+          linear-gradient(var(--front-bg-top), var(--bg));
 }
 
 .door {

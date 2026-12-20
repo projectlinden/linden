@@ -6,6 +6,16 @@ import { InfoBox } from '../ui/InfoBox/InfoBox';
 import { useLock } from '../lock/lock-context';
 import styles from './FrontDoor.module.css';
 import { AppLockup } from '../ui/AppLockup/AppLockup';
+import { AvatarCluster, type ClusterPerson } from '../ui/AvatarCluster/AvatarCluster';
+
+/** Made-up people for the cluster (UX-016) – decoration, never real members. */
+const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
+  { initials: 'AJ', colour: 'cloudberry' },
+  { initials: 'EH', colour: 'fjord' },
+  { initials: 'L', colour: 'moss' },
+  { initials: 'M', colour: 'lingonberry' },
+  { initials: 'IK', colour: 'sea' },
+];
 
 /** The front door at `/` – for now only what the login flow needs. */
 export function FrontDoor() {
@@ -37,6 +47,7 @@ export function FrontDoor() {
         <div className={styles.top}>
           <AppLockup />
           <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
+          <AvatarCluster people={FRONT_DOOR_PEOPLE} />
           <div className={styles.box}>
             {lock.isReal ? (
               <InfoBox icon="lock">
