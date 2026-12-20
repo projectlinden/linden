@@ -73,6 +73,7 @@ Run them in `web/`.
 | `linden-web/src/main.tsx` | Starts the app – read it top to bottom: find `#root` (fails loudly if missing), load the lock, create the services, render the test banner and the router inside `AppProviders` – or the stop screen when the build has no lock |
 | `linden-web/src/app/create-app-services.ts` | `createAppServices()` – the long-lived parts, created once per tab outside React: the login session (started, renewed when the browser is back online), the API client (15 s timeout) and the query client – **emptied as soon as the login ends** |
 | `linden-web/src/app/AppProviders.tsx` | Hands the lock, the login, the query cache and the API client to every screen (`LockContext`, `AuthProvider`, `QueryClientProvider`, `ApiContext`) |
+| `linden-web/src/app/QueryDevtools.tsx` | TanStack Query's devtools – the cached API answers on screen (the flower button, bottom right) – **only on the development server**: loaded only when `import.meta.env.DEV` is true, so no build contains them |
 | `linden-web/src/vite-env.d.ts` | The types of the build settings the app reads (`import.meta.env.VITE_LOCK`, `VITE_OIDC_ISSUER`) |
 | `linden-web/src/lock/lock.ts` | `loadLock()` – **the one place that chooses the lock**: the fake lock (a dynamic import, so a production build leaves it out completely) when the build says `VITE_LOCK=fake`, otherwise `NoLockError` |
 | `linden-web/test/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
@@ -140,7 +141,8 @@ Run them in `web/`.
   left (`startLogin`, not `handleClick`; `isLoggedIn`, not `flag`).
 - **The login stays in session storage.** Both stores are set explicitly in `src/auth/user-manager.ts` – never
   `localStorage`, never rely on the library's defaults; never log a token or a login error (SEC-007). The only value
-  in `localStorage` is the logout flag – nothing else goes there.
+  in `localStorage` is the logout flag – nothing else goes there (on the development server only, the query devtools
+  also keep their panel settings there – never API data).
 - **Never `signoutRedirect`** – it would put the ID token into an address; the logout goes by POST (`leave-with-post.ts`).
 - **Screens never read a name from the login** – only `person.email`; a name comes from the sealed profile.
 - **Login rules belong in `auth-session.ts`**, with a test – the React files only connect them.
