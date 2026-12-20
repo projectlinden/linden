@@ -18,3 +18,38 @@
     background: var(--tint-moss);
     color: var(--tint-moss-ink);
 }
+
+.fjord {
+    background: var(--tint-fjord);
+    color: var(--tint-fjord-ink);
+}
+
+.birch {
+    background: var(--tint-birch);
+    color: var(--tint-birch-ink);
+}
+
+.heather {
+    background: var(--tint-heather);
+    color: var(--tint-heather-ink);
+}
+
+.lingonberry {
+    background: var(--tint-lingonberry);
+    color: var(--tint-lingonberry-ink);
+}
+
+.cloudberry {
+    background: var(--tint-cloudberry);
+    color: var(--tint-cloudberry-ink);
+}
+
+.sea {
+    background: var(--tint-sea);
+    color: var(--tint-sea-ink);
+}
+
+.granite {
+    background: var(--tint-granite);
+    color: var(--tint-granite-ink);
+}
