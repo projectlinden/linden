@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
-import { useAuth } from '../auth/auth-context';
-import { Button } from '../components/Button/Button';
-import { InfoBox } from '../components/InfoBox/InfoBox';
-import { useLock } from '../lock/lock-context';
-import { AppIcon } from '../components/AppIcon/AppIcon';
-import { AppWordmark } from '../components/AppWordmark/AppWordmark';
+import { useAuth } from '@/auth/auth-context';
+import { Button } from '@/ui/Button/Button';
+import { InfoBox } from '@/ui/InfoBox/InfoBox';
+import { useLock } from '@/lock/lock-context';
+import { AppIcon } from '@/ui/AppIcon/AppIcon';
+import { AppWordmark } from '@/ui/AppWordmark/AppWordmark';
 import styles from './FrontDoor.module.css';
 
 /** The front door at `/` – for now only what the login flow needs. */

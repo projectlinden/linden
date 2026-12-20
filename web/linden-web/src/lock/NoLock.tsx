@@ -1,4 +1,4 @@
-import styles from '../App.module.css';
+import styles from './NoLock.module.css';
 
 /** Shown instead of the app when a build has no lock (web app item 5, point 3) – text from UX-010. */
 export function NoLock() {
