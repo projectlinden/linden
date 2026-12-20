@@ -70,7 +70,9 @@ Run them in `web/`.
 | `linden-web/src/pages/Home.tsx` | *Stuen* – the home feed (`/stuen`); for now the placeholder – asks `GET /api/v1/me` (the first real call: the answer, or one of our own failure sentences) and has a temporary *Log out* button (the real one comes with *You*) |
 | `linden-web/src/pages/Home.module.css` | *Stuen*'s placeholder styles – a CSS Module: class names are made unique per file. Every page, `ui/` building block and screen has its own module (`RouteError.module.css`, `NoLock.module.css`) – never one borrowed from another page |
 | `linden-web/index.html` | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). `viewport-fit=cover` lets the page reach into the notch – the top of a screen must then pad itself with `env(safe-area-inset-top)` (the test banner does). The `<title>` is the product name **Klön** (UX-004), with the favicon and the iPhone home screen icon from `public/`. `<meta name="color-scheme" content="light dark">` keeps the empty moment before the styles arrive dark on a dark phone (every login leaves the app and comes back) |
-| `linden-web/src/main.tsx` | Starts the app: loads the lock, creates and starts the login session (once per tab – outside React), renews the login when the browser is back online, creates the API client (15 s timeout) and the query client – **emptied as soon as the login ends** – then renders the test banner and the router inside `LockContext`, `AuthProvider`, `QueryClientProvider` and `ApiContext` – or the stop screen when the build has no lock; fails loudly if `#root` is missing |
+| `linden-web/src/main.tsx` | Starts the app – read it top to bottom: find `#root` (fails loudly if missing), load the lock, create the services, render the test banner and the router inside `AppProviders` – or the stop screen when the build has no lock |
+| `linden-web/src/app/create-app-services.ts` | `createAppServices()` – the long-lived parts, created once per tab outside React: the login session (started, renewed when the browser is back online), the API client (15 s timeout) and the query client – **emptied as soon as the login ends** |
+| `linden-web/src/app/AppProviders.tsx` | Hands the lock, the login, the query cache and the API client to every screen (`LockContext`, `AuthProvider`, `QueryClientProvider`, `ApiContext`) |
 | `linden-web/src/vite-env.d.ts` | The types of the build settings the app reads (`import.meta.env.VITE_LOCK`, `VITE_OIDC_ISSUER`) |
 | `linden-web/src/lock/lock.ts` | `loadLock()` – **the one place that chooses the lock**: the fake lock (a dynamic import, so a production build leaves it out completely) when the build says `VITE_LOCK=fake`, otherwise `NoLockError` |
 | `linden-web/test/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
@@ -131,6 +133,7 @@ Run them in `web/`.
     components, API calls, hooks and **its own types** – no global `types/` folder (created with the first feature);
   - `ui/` – the shared building blocks from design system v1;
   - `router/` – every address, the login guard, the login callback and the error screen;
+  - `app/` – how the app starts: its services and the providers around every screen;
   - `api/`, `auth/`, `lock/`, `styles/` – the API client, the login, the lock, the tokens.
 
   Names are **English** (*Stuen* → `Home`, *kreds* → `circle`) and say exactly what a thing is or does – no doubt
