@@ -1,0 +1,6 @@
+.line {
+    margin: 0;
+    font: var(--text-kicker);
+    letter-spacing: var(--text-kicker-letter-spacing);
+    color: var(--ink-muted);
+}

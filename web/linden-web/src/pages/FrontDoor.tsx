@@ -87,7 +87,7 @@ export function FrontDoor() {
                 </Button>
               </>
             )}
-            <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
+            <p className={styles.hint}>Got an invitation? Open the link you were sent.</p>
           </div>
         </div>
         <div className={styles.footer}>
