@@ -1,6 +1,6 @@
-import { Button } from '../ui/Button/Button';
+import { Button } from '../../../ui/Button/Button';
 import styles from './LoginButton.module.css';
-import { useStartLogin } from './use-start-login';
+import { useStartLogin } from '../../hooks/use-start-login';
 
 /** Log in – and, when Keycloak can't be reached, the line that says so right below it (UX-011). */
 export function LoginButton() {

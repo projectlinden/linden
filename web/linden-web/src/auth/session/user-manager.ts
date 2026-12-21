@@ -1,5 +1,5 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts';
-import type { LoginLibrary } from './auth-session';
+import type { LoginLibrary } from './auth-types';
 import { leaveWithPost } from './leave-with-post';
 
 /** Our client in Keycloak's realm `app` – a public client with PKCE (keycloak/realm/app-realm.json). */

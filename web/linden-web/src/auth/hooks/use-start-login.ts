@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from './auth-context';
+import { useAuth } from '../auth-context';
 
 export interface StartLogin {
   /** Off to Keycloak's login page. */

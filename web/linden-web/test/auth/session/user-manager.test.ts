@@ -1,8 +1,8 @@
 import { User } from 'oidc-client-ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loginLibraryFor, userManagerForThisTab } from '@/auth/user-manager';
-import { createAuthSession } from '@/auth/auth-session';
-import { LOGOUT_FLAG_KEY, logoutFlagForThisDevice } from '@/auth/logout-flag';
+import { loginLibraryFor, userManagerForThisTab } from '@/auth/session/user-manager';
+import { createAuthSession } from '@/auth/session/auth-session';
+import { LOGOUT_FLAG_KEY, logoutFlagForThisDevice } from '@/auth/session/logout-flag';
 
 /** A browser storage that remembers what was written. */
 class FakeStorage implements Storage {

@@ -1,5 +1,5 @@
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
-import { CALLBACK_PATH } from '../auth/user-manager';
+import { CALLBACK_PATH } from '../auth/session/user-manager';
 import { FrontDoor } from '../pages/FrontDoor';
 import { Home } from '../pages/Home';
 import { LoginCallback } from './LoginCallback';

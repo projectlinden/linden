@@ -79,12 +79,15 @@ Run them in `web/`.
 | `linden-web/test/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
 | `linden-web/src/lock/lock-context.ts` | `LockContext` and `useLock()` – how every screen gets the lock |
 | `linden-web/src/lock/NoLock.tsx` / `NoLock.module.css` | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
-| `linden-web/src/auth/user-manager.ts` | The login library, set up once: client `web` (in the realm `app`), PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
-| `linden-web/test/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
-| `linden-web/src/auth/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
-| `linden-web/src/auth/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |
-| `linden-web/src/auth/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the flag first, then the tab, then Keycloak by POST; `prompt=login` while the flag is set; the screens get only the email |
-| `linden-web/test/auth/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
+| `linden-web/src/auth/session/user-manager.ts` | The login library, set up once: client `web` (in the realm `app`), PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
+| `linden-web/test/auth/session/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
+| `linden-web/src/auth/session/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
+| `linden-web/src/auth/session/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |
+| `linden-web/src/auth/session/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the flag first, then the tab, then Keycloak by POST; `prompt=login` while the flag is set; the screens get only the email |
+| `linden-web/src/auth/session/auth-types.ts` | The login's shapes: `AuthState` (what the screens may know – never a token), `LoggedInPerson` (only the email), `LoginLibrary` (the narrow part of `oidc-client-ts` we use – so a test can fake it), `AuthSession` |
+| `linden-web/test/auth/session/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
+| `linden-web/src/auth/hooks/use-start-login.ts` | `useStartLogin()` – starting the login from any screen, and whether Keycloak couldn't be reached: the one place for that rule |
+| `linden-web/src/auth/components/LoginButton/` | **Log in** and, when Keycloak can't be reached, the line that says so right below it – used by the front door and *Let's try that again* |
 | `linden-web/src/auth/auth-context.ts` / `AuthProvider.tsx` | `useAuth()` – how every screen gets the login state, `login()`, `logout()` and `retryLogout()`; the provider only connects the session to React (`useSyncExternalStore`) |
 | `linden-web/src/api/api-client.ts` | **The one way to call our API**: only `/api/…` on the page's own origin (anything else is refused before it is sent), the token in `Authorization`, no cookies, a timeout; on a `401` one renewal and one more try – a new token refused again, or none at all, means logged out; the same token means the renewal failed for a moment, so the login is kept (SEC-007). Every failure becomes an `ApiError` |
 | `linden-web/test/api/api-client.test.ts` | The token never leaves for another address, no cookies, one renewal and never a loop, and a lost connection to Keycloak never logs out |
@@ -137,9 +140,13 @@ Run them in `web/`.
   - `app/` – how the app starts: its services and the providers around every screen;
   - `api/`, `auth/`, `lock/`, `styles/` – the API client, the login, the lock, the tokens.
 
+  **Inside a subject, sorted by kind** – e.g. `auth/`: `session/` (the rules and their types, plain TypeScript, no
+  React), `hooks/` (our own hooks), `components/<Name>/` (one folder per component with its CSS), and the React glue
+  (`AuthProvider.tsx`, `auth-context.ts`) at the top. A top-level `src/hooks/` only for hooks several subjects share.
+
   Names are **English** (*Stuen* → `Home`, *kreds* → `circle`) and say exactly what a thing is or does – no doubt
   left (`startLogin`, not `handleClick`; `isLoggedIn`, not `flag`).
-- **The login stays in session storage.** Both stores are set explicitly in `src/auth/user-manager.ts` – never
+- **The login stays in session storage.** Both stores are set explicitly in `src/auth/session/user-manager.ts` – never
   `localStorage`, never rely on the library's defaults; never log a token or a login error (SEC-007). The only value
   in `localStorage` is the logout flag – nothing else goes there (on the development server only, the query devtools
   also keep their panel settings there – never API data).
@@ -158,7 +165,7 @@ Run them in `web/`.
 - **Sheets and dialogs start below the test banner** – `top: var(--test-banner-height, 0px)` – so the banner is never
   covered (UX-007). Not a native top-layer dialog for anything that must stay under it.
 - **Tests live in `test/`, mirroring the production folders** – like Maven's `src/test` (decided 2026-12-13):
-  `src/auth/auth-session.ts` → `test/auth/auth-session.test.ts`, `build/csp.ts` → `test/build/csp.test.ts`. Tests import
+  `src/auth/session/auth-session.ts` → `test/auth/session/auth-session.test.ts`, `build/csp.ts` → `test/build/csp.test.ts`. Tests import
   production code as `@/…` (= `src/…`; the alias is in `vite.config.ts` and `tsconfig.app.json`); tests of `build/` use a
   relative path. Moving a file means moving its test too. **Tests only where security is concerned** – logic only, no
   screen tests (ADR-0011).

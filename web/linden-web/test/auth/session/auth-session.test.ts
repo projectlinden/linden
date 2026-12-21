@@ -1,7 +1,8 @@
 import { ErrorResponse, User } from 'oidc-client-ts';
 import { describe, expect, it, vi } from 'vitest';
-import { createAuthSession, type LoginLibrary } from '@/auth/auth-session';
-import type { LogoutFlag } from '@/auth/logout-flag';
+import { createAuthSession } from '@/auth/session/auth-session';
+import type { LoginLibrary } from '@/auth/session/auth-types';
+import type { LogoutFlag } from '@/auth/session/logout-flag';
 
 const IN_FIVE_MINUTES = Math.floor(Date.now() / 1000) + 300;
 const END_SESSION = 'http://localhost:8180/realms/app/protocol/openid-connect/logout';
