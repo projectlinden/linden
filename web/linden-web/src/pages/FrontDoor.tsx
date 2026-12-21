@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
-import { Button } from '../ui/Button/Button';
-import { InfoBox } from '../ui/InfoBox/InfoBox';
 import { useLock } from '../lock/lock-context';
 import styles from './FrontDoor.module.css';
 import { AppLockup } from '../ui/AppLockup/AppLockup';
 import { AvatarCluster, type ClusterPerson } from '../ui/AvatarCluster/AvatarCluster';
+import { InfoBox } from '../ui/InfoBox/InfoBox';
+import { Button } from '../ui/Button/Button';
 
 /** Made-up people for the cluster (UX-016) – decoration, never real members. */
 const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
@@ -44,21 +44,24 @@ export function FrontDoor() {
   return (
     <main className={styles.page}>
       <div className={styles.door}>
-        <div className={styles.top}>
+        <div className={styles.space} />
+        <header className={styles.welcome}>
           <AppLockup />
           <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
           <AvatarCluster people={FRONT_DOOR_PEOPLE} />
-          <div className={styles.box}>
-            {lock.isReal ? (
-              <InfoBox icon="lock">
-                Only the people in your kreds can see what you share. Not us, not anyone else.
-              </InfoBox>
-            ) : (
-              <InfoBox icon="info">This is a test version. Please don&apos;t share anything private yet.</InfoBox>
-            )}
-          </div>
+        </header>
+        <div className={styles.space} />
+        <div className={styles.promise}>
+          {lock.isReal ? (
+            <InfoBox icon="lock">
+              Only the people in your kreds can see what you share. Not us, not anyone else.
+            </InfoBox>
+          ) : (
+            <InfoBox icon="info">This is a test version. Please don&apos;t share anything private yet.</InfoBox>
+          )}
         </div>
-        <div className={styles.bottom}>
+        <div className={styles.space} />
+        <div className={styles.entry}>
           <Button onClick={startLogin}>Log in</Button>
           {unreachable && (
             <p className={styles.line} role="alert">
@@ -81,9 +84,9 @@ export function FrontDoor() {
               </Button>
             </>
           )}
-          <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
-          <p className={styles.made}>MADE IN THE NORDICS</p>
         </div>
+        <div className={styles.space} />
+        <p className={styles.made}>MADE IN THE NORDICS</p>
       </div>
     </main>
   );

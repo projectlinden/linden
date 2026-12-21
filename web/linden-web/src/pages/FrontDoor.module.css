@@ -1,49 +1,69 @@
 /* The warm light (UX-016): a glow from the top over a soft gradient – full width, behind the column. */
 .page {
   --cluster-ring-colour: var(--front-bg-top);
+  --info-box-bg: var(--info-bg-glass);
 
   background:
           radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
           linear-gradient(var(--front-bg-top), var(--bg));
 }
 
+/*
+ * The four groups (UX-016): the spaces between them grow evenly with the screen – never below space-front-min, never
+ * above space-front-max. When every space has reached its maximum, the whole column sits in the middle.
+ */
 .door {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   box-sizing: border-box;
   width: 100%;
-  max-width: 480px;
+  max-width: var(--size-front-column);
   min-height: calc(100dvh - var(--test-banner-height, 0px));
   margin: 0 auto;
-  padding: clamp(var(--space-6), 8dvh, 72px) var(--space-6) var(--space-6);
+  padding: 0 var(--space-6) var(--space-6);
+  text-align: center;
 }
 
-.top {
+.space {
+  flex: 1 1 0;
+  min-height: var(--space-front-min);
+  max-height: var(--space-front-max);
+}
+
+/* A phone on its side: little height – smaller spaces, so Log in still fits. */
+@media (height < 500px) {
+  .space {
+    min-height: var(--space-3);
+  }
+}
+
+/* 1 – the name, the slogan, the people. */
+.welcome {
   display: flex;
   flex-direction: column;
-  flex-grow: 1;
   align-items: center;
-  gap: clamp(var(--space-4), 3dvh, var(--space-6));
-  text-align: center;
+  gap: var(--space-4);
 }
 
 .slogan {
   max-width: 300px;
   margin: 0;
   font: var(--text-slogan);
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
-.box {
-  max-width: 320px;
+/* 2 – the promise. */
+.promise {
+  display: flex;
+  justify-content: center;
 }
 
-.bottom {
+/* 3 – Log in, where the thumb is. */
+.entry {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding-top: var(--space-6);
-  text-align: center;
 }
 
 .line {
@@ -59,20 +79,10 @@
   color: var(--ink-muted);
 }
 
+/* 4 – quietly, at the very bottom. */
 .made {
-  margin: var(--space-4) 0 0;
+  margin: 0;
   font: var(--text-kicker);
   letter-spacing: var(--text-kicker-letter-spacing);
   color: var(--ink-muted);
-}
-
-/* A tall screen (a tablet, a monitor) isn't held in one hand – the whole group sits in the middle instead. */
-@media (min-height: 900px) {
-  .door {
-    justify-content: center;
-  }
-
-  .top {
-    flex-grow: 0;
-  }
 }
