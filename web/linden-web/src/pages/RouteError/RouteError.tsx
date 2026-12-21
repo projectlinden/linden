@@ -1,7 +1,6 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router';
-import { ButtonLink } from '../../ui/Button/Button';
+import { Button, ButtonLink } from '../../ui/Button/Button';
 import { CalmPage } from '../../ui/CalmPage/CalmPage';
-import styles from './RouteError.module.css';
 
 /** Shown instead of any screen that crashed, and for unknown addresses (UX-002; ENGINEERING.md § 7). */
 export function RouteError() {
@@ -22,16 +21,18 @@ export function RouteError() {
     );
   }
   return (
-    <main className={styles.page}>
+    <CalmPage
+      action={
+        <Button
+          onClick={() => {
+            window.location.reload();
+          }}
+        >
+          Try again
+        </Button>
+      }
+    >
       <p role="alert">Something went wrong on our side. Try again in a moment.</p>
-      <button
-        type="button"
-        onClick={() => {
-          window.location.reload();
-        }}
-      >
-        Try again
-      </button>
-    </main>
+    </CalmPage>
   );
 }
