@@ -9,7 +9,7 @@
 }
 
 /*
- * The four groups (UX-016): the spaces between them grow evenly with the screen – never below space-front-min, never
+ * The three groups (UX-016): the spaces between them grow evenly with the screen – never below space-front-min, never
  * above space-front-max. When every space has reached its maximum, the whole column sits in the middle.
  */
 .door {
@@ -21,7 +21,7 @@
   max-width: var(--size-front-column);
   min-height: calc(100dvh - var(--test-banner-height, 0px));
   margin: 0 auto;
-  padding: 0 var(--space-6) var(--space-6);
+  padding: var(--space-6);
   text-align: center;
 }
 
@@ -33,6 +33,10 @@
 
 /* A phone on its side: little height – smaller spaces, so Log in still fits. */
 @media (height < 500px) {
+  .door {
+    padding-top: var(--space-3);
+  }
+
   .space {
     min-height: var(--space-3);
   }
@@ -53,14 +57,19 @@
   color: var(--ink);
 }
 
-/* 2 – the promise. */
+/* 2 – the promise, then Log in where the thumb is – one group, 24 px apart. */
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
 .promise {
   display: flex;
   justify-content: center;
 }
 
-/* 3 – Log in, where the thumb is. */
-.entry {
+.login {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -79,7 +88,7 @@
   color: var(--ink-muted);
 }
 
-/* 4 – quietly, at the very bottom. */
+/* 3 – quietly, at the very bottom. */
 .made {
   margin: 0;
   font: var(--text-kicker);
