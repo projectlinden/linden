@@ -84,6 +84,7 @@ export function FrontDoor() {
               </Button>
             </>
           )}
+          <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
         </div>
         <div className={styles.space} />
         <p className={styles.made}>MADE IN THE NORDICS</p>

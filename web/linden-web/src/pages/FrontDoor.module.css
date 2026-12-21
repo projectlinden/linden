@@ -4,8 +4,8 @@
   --info-box-bg: var(--info-bg-glass);
 
   background:
-          radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
-          linear-gradient(var(--front-bg-top), var(--bg));
+    radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
+    linear-gradient(var(--front-bg-top), var(--bg));
 }
 
 /*
