@@ -4,6 +4,7 @@
 
 - [ ] Branch from an up-to-date `main`
 - [ ] Test first (or documentation for non-code steps)
+- [ ] Code follows [`docs/code-style.md`](../docs/code-style.md)
 - [ ] `./mvnw verify` is green – locally and in CI
 - [ ] Break check done
 - [ ] Docs updated (README / docs)
