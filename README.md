@@ -56,6 +56,7 @@ First start? See [docs/local-setup.md](docs/local-setup.md) (Garage setup, Keycl
 
 - [Local setup](docs/local-setup.md) – first start, Keycloak, Garage, tokens with Bruno
 - [Web app](web/README.md) – the npm workspace: what each file is for, the commands, the rules
+- [How we write code](docs/code-style.md) – the checklist every change follows, web app and backend
 - [Project rules](docs/project-rules.md) – what the "Project rules" CI job checks, and what to do when it is red
 - [Architecture](docs/architecture/) – login (`auth-flow.md`) and end-to-end encryption (`encryption-flow.md`)
 - [Operations](docs/operations/) – monitoring and the log inventory
