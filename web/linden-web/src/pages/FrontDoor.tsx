@@ -7,6 +7,7 @@ import { AppLockup } from '../ui/AppLockup/AppLockup';
 import { AvatarCluster, type ClusterPerson } from '../ui/AvatarCluster/AvatarCluster';
 import { InfoBox } from '../ui/InfoBox/InfoBox';
 import { Button } from '../ui/Button/Button';
+import { Footer } from '../ui/Footer/Footer';
 
 /** Made-up people for the cluster (UX-016) – decoration, never real members. */
 const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
@@ -44,14 +45,15 @@ export function FrontDoor() {
   return (
     <main className={styles.page}>
       <div className={styles.door}>
-        <header className={styles.welcome}>
-          <AppLockup />
-          <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
-          <div className={styles.people}>
-            <AvatarCluster people={FRONT_DOOR_PEOPLE} />
-          </div>
-        </header>
-        <div className={styles.space} />
+        <div className={styles.top}>
+          <header className={styles.welcome}>
+            <AppLockup />
+            <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
+            <div className={styles.people}>
+              <AvatarCluster people={FRONT_DOOR_PEOPLE} />
+            </div>
+          </header>
+        </div>
         <div className={styles.entry}>
           <div className={styles.promise}>
             {lock.isReal ? (
@@ -88,8 +90,9 @@ export function FrontDoor() {
             <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
           </div>
         </div>
-        <div className={styles.space} />
-        <p className={styles.made}>MADE IN THE NORDICS</p>
+        <div className={styles.footer}>
+          <Footer />
+        </div>
       </div>
     </main>
   );
