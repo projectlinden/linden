@@ -67,8 +67,8 @@ Run them in `web/`.
 | `linden-web/test/build/csp.test.ts`         | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; network calls only to our origin and Keycloak's; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
 | `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
 | `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
-| `linden-web/src/pages/Home.tsx` | *Stuen* – the home feed (`/stuen`); for now the placeholder – asks `GET /api/v1/me` (the first real call: the answer, or one of our own failure sentences) and has a temporary *Log out* button (the real one comes with *You*) |
-| `linden-web/src/pages/Home.module.css` | *Stuen*'s placeholder styles – a CSS Module: class names are made unique per file. Every page, `ui/` building block and screen has its own module (`RouteError.module.css`, `NoLock.module.css`) – never one borrowed from another page |
+| `linden-web/src/pages/Home/Home.tsx` | *Stuen* – the home feed (`/stuen`); for now the placeholder – asks `GET /api/v1/me` (the first real call: the answer, or one of our own failure sentences) and has a temporary *Log out* button (the real one comes with *You*) |
+| `linden-web/src/pages/Home/Home.module.css` | *Stuen*'s placeholder styles – a CSS Module: class names are made unique per file. Every page, `ui/` building block and screen has its own module (e.g. `NoLock.module.css`) – never one borrowed from another page |
 | `linden-web/index.html` | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). `viewport-fit=cover` lets the page reach into the notch – the top of a screen must then pad itself with `env(safe-area-inset-top)` (the test banner does). The `<title>` is the product name **Klön** (UX-004), with the favicon and the iPhone home screen icon from `public/`. `<meta name="color-scheme" content="light dark">` keeps the empty moment before the styles arrive dark on a dark phone (every login leaves the app and comes back) |
 | `linden-web/src/main.tsx` | Starts the app – read it top to bottom: find `#root` (fails loudly if missing), load the lock, create the services, render the test banner and the router inside `AppProviders` – or the stop screen when the build has no lock |
 | `linden-web/src/app/create-app-services.ts` | `createAppServices()` – the long-lived parts, created once per tab outside React: the login session (started, renewed when the browser is back online), the API client (15 s timeout) and the query client – **emptied as soon as the login ends** |
@@ -78,13 +78,16 @@ Run them in `web/`.
 | `linden-web/src/lock/lock.ts` | `loadLock()` – **the one place that chooses the lock**: the fake lock (a dynamic import, so a production build leaves it out completely) when the build says `VITE_LOCK=fake`, otherwise `NoLockError` |
 | `linden-web/test/lock/lock.test.ts` | The lock choice: `fake` loads the fake lock; no or another value refuses to start |
 | `linden-web/src/lock/lock-context.ts` | `LockContext` and `useLock()` – how every screen gets the lock |
-| `linden-web/src/lock/NoLock.tsx` / `NoLock.module.css` | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
-| `linden-web/src/auth/user-manager.ts` | The login library, set up once: client `web` (in the realm `app`), PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
-| `linden-web/test/auth/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
-| `linden-web/src/auth/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
-| `linden-web/src/auth/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |
-| `linden-web/src/auth/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the flag first, then the tab, then Keycloak by POST; `prompt=login` while the flag is set; the screens get only the email |
-| `linden-web/test/auth/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
+| `linden-web/src/pages/NoLock/` (`NoLock.tsx`, `NoLock.module.css`) | The stop screen of a build without a lock – *"This build has no encryption yet"* (working text, UX-010) |
+| `linden-web/src/auth/session/user-manager.ts` | The login library, set up once: client `web` (in the realm `app`), PKCE, scope `openid` only, **both** stores in `sessionStorage` (the library's own default for the login state is `localStorage`), renewal with the refresh token, no session iframe (the CSP forbids frames) |
+| `linden-web/test/auth/session/user-manager.test.ts` | SEC-007 and SEC-004: nothing from the login in `localStorage`; after a logout, session storage is empty and local storage holds only the flag; scope `openid` only |
+| `linden-web/src/auth/session/logout-flag.ts` | The one yes/no value in `localStorage` (`logoutUnconfirmed`) – set before every logout, cleared by the next successful login; storage that can't be read counts as set |
+| `linden-web/src/auth/session/leave-with-post.ts` | The logout's POST to Keycloak – a hidden form, so the ID token never goes into an address. Browser code, no test – checked in the *Network* tab |
+| `linden-web/src/auth/session/auth-session.ts` | **The login rules**, in plain TypeScript (testable without React): start; renew **once** when the token ran out, one renewal at a time; logged out **only when Keycloak says no** (a lost connection never logs out); finish the login once per page load; log out completely – the flag first, then the tab, then Keycloak by POST; `prompt=login` while the flag is set; the screens get only the email |
+| `linden-web/src/auth/session/auth-types.ts` | The login's shapes: `AuthState` (what the screens may know – never a token), `LoggedInPerson` (only the email), `LoginLibrary` (the narrow part of `oidc-client-ts` we use – so a test can fake it), `AuthSession` |
+| `linden-web/test/auth/session/auth-session.test.ts` | The rules with a fake library: renewal after a reload, which Keycloak answers log out, no network → still logged in, the code is redeemed once, the logout order and its POST, the flag and `prompt=login`, *Try again*, no name or token in the state |
+| `linden-web/src/auth/hooks/use-start-login.ts` | `useStartLogin()` – starting the login from any screen, and whether Keycloak couldn't be reached: the one place for that rule |
+| `linden-web/src/auth/components/LoginButton/` | **Log in** and, when Keycloak can't be reached, the line that says so right below it – used by the front door and *Let's try that again* |
 | `linden-web/src/auth/auth-context.ts` / `AuthProvider.tsx` | `useAuth()` – how every screen gets the login state, `login()`, `logout()` and `retryLogout()`; the provider only connects the session to React (`useSyncExternalStore`) |
 | `linden-web/src/api/api-client.ts` | **The one way to call our API**: only `/api/…` on the page's own origin (anything else is refused before it is sent), the token in `Authorization`, no cookies, a timeout; on a `401` one renewal and one more try – a new token refused again, or none at all, means logged out; the same token means the renewal failed for a moment, so the login is kept (SEC-007). Every failure becomes an `ApiError` |
 | `linden-web/test/api/api-client.test.ts` | The token never leaves for another address, no cookies, one renewal and never a loop, and a lost connection to Keycloak never logs out |
@@ -95,16 +98,18 @@ Run them in `web/`.
 | `linden-web/src/api/api-context.ts` | `ApiContext` and `useApi()` – how every screen gets the API client |
 | `linden-web/src/router/router.tsx` | Every screen and its address (React Router, data mode): one error screen around everything, the front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login |
 | `linden-web/src/router/RequireLogin.tsx` | The guard: shows its screens only when logged in, otherwise back to `/` – for the person; the API is the protection |
-| `linden-web/src/pages/FrontDoor.tsx` | The front door (UX-011, the warm light of UX-016): the logo, the slogan, one grey box – the promise with the real lock, the test line with the fake lock (UX-007, asked from `useLock().isReal`) – *Log in*, the lines after a logout, the invitation hint |
-| `linden-web/src/router/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar. *Logging in…* (dots only after about a second); when it fails, *Let's try that again* with *Log in* |
-| `linden-web/src/router/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"*, UX-002), and for unknown addresses (*There's nothing here*) |
+| `linden-web/src/pages/FrontDoor/FrontDoor.tsx` | The front door (UX-011, the warm light of UX-016): the logo, the slogan, one grey box – the promise with the real lock, the test line with the fake lock (UX-007, asked from `useLock().isReal`) – *Log in*, the lines after a logout, the invitation hint |
+| `linden-web/src/pages/LoginCallback/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar. *Logging in…* (dots only after about a second); when it fails, *Let's try that again* with *Log in* |
+| `linden-web/src/pages/RouteError/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"* with *Try again*, UX-002), and for unknown addresses (*There's nothing here*) – both as a `CalmPage` |
 | `linden-web/public/` | Served as it is at the site's root and copied into the build: the icons (`icon-32.png` favicon, `apple-touch-icon.png`, the 192/512 and maskable sizes for the manifest, UX-004). Copied from the logo package (UX-017) – renamed, so no product name is in a file name |
 | `linden-web/src/ui/AppIcon/` | The app icon (UX-017) – the simple ö; colours from the `brand-*` tokens, the same in light and dark; below 48 px the small version (bigger dots, a thicker o); read as *"Klön"* unless `decorative` |
 | `linden-web/src/ui/AppWordmark/` | The name *Klön* as outlines (no font to load), in `brand-wordmark` – teal on light, light teal on dark; read as *"Klön"* |
 | `linden-web/src/ui/Button/` | The Button from design system v1 – `main` (one per screen), `quiet`, `outlined`; `ButtonLink` is the same look for a way somewhere (it stays a link) |
 | `linden-web/src/ui/InfoBox/` | The one grey box per screen – the lock icon only for a promise that is true, otherwise the "i" |
-| `linden-web/src/ui/CalmPage/` | The quiet screens' layout (the front door's look): the icon high, a few words, one way on at thumb height; a phone-wide column, centred on tall screens |
-| `linden-web/src/ui/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
+| `linden-web/src/ui/FrontLayout/` | The frame of every screen before logging in (UX-011, UX-016): the warm light, one centred column, built from the bottom up – footer at the lower edge, the action just above it, the welcome centred in what is left. The front door and `CalmPage` share it |
+| `linden-web/src/ui/CalmPage/` | A quiet screen before logging in (*Logging in…*, *Let's try that again*, *There's nothing here*): `FrontLayout` with the lockup and a few words, one way on low – no people, no grey box, no footer |
+| `linden-web/src/ui/LoadingDots/` | Three softly pulsing dots – "still working" (*Logging in…*); hidden from screen readers, still for reduced motion |
+| `linden-web/src/lock/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
 ## Rules
 
@@ -128,18 +133,22 @@ Run them in `web/`.
   lock guard stops a wrong build, and CI checks every production build for the marker. Never loosen either.
 - **`src/` is what ships to the phone, `build/` runs only while building** (in Node, with `tsconfig.node.json`).
   `src/` is grouped by what each part is for:
-  - `pages/` – **thin**, one file per screen a person sees (`FrontDoor`, `Home` = *Stuen*, later `You`, `Settings`,
+  - `pages/` – **thin**, one folder per screen a person sees (the page and its CSS) (`FrontDoor`, `Home` = *Stuen*, later `You`, `Settings`,
     `Circle` = the *kreds* screen, `Join`, `PageNotFound`); a page only puts features and building blocks together;
   - `features/` – the real work **by subject** (`circles`, `invitations`, `posts`, `people`, `account`), each with its
     components, API calls, hooks and **its own types** – no global `types/` folder (created with the first feature);
-  - `ui/` – the shared building blocks from design system v1;
-  - `router/` – every address, the login guard, the login callback and the error screen;
+  - `ui/` – the shared building blocks from design system v1 – they know nothing about the app (no login, no lock);
+  - `router/` – only *which* screen: every address and the login guard;
   - `app/` – how the app starts: its services and the providers around every screen;
   - `api/`, `auth/`, `lock/`, `styles/` – the API client, the login, the lock, the tokens.
 
+  **Inside a subject, sorted by kind** – e.g. `auth/`: `session/` (the rules and their types, plain TypeScript, no
+  React), `hooks/` (our own hooks), `components/<Name>/` (one folder per component with its CSS), and the React glue
+  (`AuthProvider.tsx`, `auth-context.ts`) at the top. A top-level `src/hooks/` only for hooks several subjects share.
+
   Names are **English** (*Stuen* → `Home`, *kreds* → `circle`) and say exactly what a thing is or does – no doubt
   left (`startLogin`, not `handleClick`; `isLoggedIn`, not `flag`).
-- **The login stays in session storage.** Both stores are set explicitly in `src/auth/user-manager.ts` – never
+- **The login stays in session storage.** Both stores are set explicitly in `src/auth/session/user-manager.ts` – never
   `localStorage`, never rely on the library's defaults; never log a token or a login error (SEC-007). The only value
   in `localStorage` is the logout flag – nothing else goes there (on the development server only, the query devtools
   also keep their panel settings there – never API data).
@@ -158,7 +167,7 @@ Run them in `web/`.
 - **Sheets and dialogs start below the test banner** – `top: var(--test-banner-height, 0px)` – so the banner is never
   covered (UX-007). Not a native top-layer dialog for anything that must stay under it.
 - **Tests live in `test/`, mirroring the production folders** – like Maven's `src/test` (decided 2026-12-13):
-  `src/auth/auth-session.ts` → `test/auth/auth-session.test.ts`, `build/csp.ts` → `test/build/csp.test.ts`. Tests import
+  `src/auth/session/auth-session.ts` → `test/auth/session/auth-session.test.ts`, `build/csp.ts` → `test/build/csp.test.ts`. Tests import
   production code as `@/…` (= `src/…`; the alias is in `vite.config.ts` and `tsconfig.app.json`); tests of `build/` use a
   relative path. Moving a file means moving its test too. **Tests only where security is concerned** – logic only, no
   screen tests (ADR-0011).

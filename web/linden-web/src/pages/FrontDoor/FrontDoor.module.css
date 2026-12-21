@@ -1,0 +1,53 @@
+/* Very little height: the people (decoration) go – Log in never leaves the screen. If it is ever still too tight,
+   the slogan shrinks next – never Log in (UX-016). */
+@media (height < 420px) {
+  .people {
+    display: none;
+  }
+}
+
+/* 1 – the name, the slogan, the people. */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.slogan {
+  max-width: 300px;
+  margin: 0;
+  font: var(--text-slogan);
+  color: var(--ink);
+}
+
+/* 2 – the promise, then Log in where the thumb is – one group, 24 px apart. */
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.promise {
+  display: flex;
+  justify-content: center;
+}
+
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.line {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.hint {
+  margin: 0;
+  font: var(--text-meta);
+  color: var(--ink-muted);
+}

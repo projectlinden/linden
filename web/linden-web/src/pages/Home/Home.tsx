@@ -1,9 +1,9 @@
 import { PayloadFormat } from 'linden-crypto';
 import { useQuery } from '@tanstack/react-query';
-import { useApi } from '../api/api-context';
-import { ApiError } from '../api/api-error';
-import { failureMessage } from '../api/failure-message';
-import { useAuth } from '@/auth/auth-context';
+import { useApi } from '../../api/api-context';
+import { ApiError } from '../../api/api-error';
+import { failureMessage } from '../../api/failure-message';
+import { useAuth } from '../../auth/auth-context';
 import styles from './Home.module.css';
 
 interface Me {

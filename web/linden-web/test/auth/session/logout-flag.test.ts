@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOGOUT_FLAG_KEY, logoutFlagIn } from '@/auth/logout-flag';
+import { LOGOUT_FLAG_KEY, logoutFlagIn } from '@/auth/session/logout-flag';
 
 function memoryStorage() {
   const values = new Map<string, string>();

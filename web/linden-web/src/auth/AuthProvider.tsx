@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
 import { AuthContext } from './auth-context';
-import type { AuthSession } from './auth-session';
+import type { AuthSession } from './session/auth-types';
 
 interface AuthProviderProps {
   readonly session: AuthSession;

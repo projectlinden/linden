@@ -1,9 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { createApiClient, type ApiClient } from '../api/api-client';
 import { createQueryClient } from '../api/query-client';
-import { createAuthSession, type AuthSession } from '../auth/auth-session';
-import { logoutFlagForThisDevice } from '../auth/logout-flag';
-import { loginLibraryForThisTab } from '../auth/user-manager';
+import { createAuthSession } from '../auth/session/auth-session';
+import type { AuthSession } from '../auth/session/auth-types';
+import { logoutFlagForThisDevice } from '../auth/session/logout-flag';
+import { loginLibraryForThisTab } from '../auth/session/user-manager';
 
 /** The long-lived parts of the app – created once per tab, outside React, and handed to the screens by AppProviders. */
 export interface AppServices {

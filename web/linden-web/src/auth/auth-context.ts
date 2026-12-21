@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { AuthState } from './auth-session';
+import type { AuthState } from './session/auth-types';
 
 export interface Auth {
   readonly state: AuthState;

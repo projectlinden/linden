@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useAuth } from '../auth/auth-context';
-import { calmDots, CalmPage } from '../ui/CalmPage/CalmPage';
-import { Button } from '../ui/Button/Button';
+import { useAuth } from '../../auth/auth-context';
+import { CalmPage } from '../../ui/CalmPage/CalmPage';
+import { LoadingDots } from '../../ui/LoadingDots/LoadingDots';
+import { LoginButton } from '../../auth/components/LoginButton/LoginButton';
 
 /** Where Keycloak sends the browser back: finish the login, then on to Stuen – the code leaves the address bar. */
 export function LoginCallback() {
-  const { finishLogin, login } = useAuth();
+  const { finishLogin } = useAuth();
   const navigate = useNavigate();
   const [failed, setFailed] = useState(false);
-  const [unreachable, setUnreachable] = useState(false);
   const [slow, setSlow] = useState(false);
 
   useEffect(() => {
@@ -32,23 +32,9 @@ export function LoginCallback() {
     };
   }, []);
 
-  function startLogin(): void {
-    setUnreachable(false);
-    void login().catch(() => {
-      setUnreachable(true); // Keycloak can't be reached – the browser stays here
-    });
-  }
-
   if (failed) {
     return (
-      <CalmPage
-        action={
-          <>
-            <Button onClick={startLogin}>Log in</Button>
-            {unreachable && <p role="alert">We can&apos;t be reached right now. Try again in a moment.</p>}
-          </>
-        }
-      >
+      <CalmPage action={<LoginButton />}>
         <h1>Let&apos;s try that again</h1>
         <p>Logging in was interrupted. Nothing is lost.</p>
       </CalmPage>
@@ -57,13 +43,7 @@ export function LoginCallback() {
   return (
     <CalmPage>
       <p role="status">Logging in…</p>
-      {slow && (
-        <span className={calmDots} aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </span>
-      )}
+      {slow && <LoadingDots />}
     </CalmPage>
   );
 }

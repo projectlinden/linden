@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useLock } from '../../lock/lock-context';
+import { useLock } from '../../lock-context';
 import styles from './TestBanner.module.css';
 
 /**

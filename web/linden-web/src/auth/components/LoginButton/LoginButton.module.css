@@ -1,0 +1,6 @@
+.unreachable {
+  margin: 0;
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink);
+}
