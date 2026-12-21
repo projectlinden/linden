@@ -47,7 +47,9 @@ export function FrontDoor() {
         <header className={styles.welcome}>
           <AppLockup />
           <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
-          <AvatarCluster people={FRONT_DOOR_PEOPLE} />
+          <div className={styles.people}>
+            <AvatarCluster people={FRONT_DOOR_PEOPLE} />
+          </div>
         </header>
         <div className={styles.space} />
         <div className={styles.entry}>

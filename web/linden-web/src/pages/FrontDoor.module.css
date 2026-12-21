@@ -31,14 +31,22 @@
   max-height: var(--space-front-max);
 }
 
-/* A phone on its side: little height – smaller spaces, so Log in still fits. */
+/* Little height (a phone on its side, a short window): smaller spaces, so Log in still fits. */
 @media (height < 500px) {
+  .space {
+    min-height: var(--space-3);
+  }
+}
+
+/* Very little height: the people (decoration) go and the top comes closer – Log in never leaves the screen. If it is
+   ever still too tight, the slogan shrinks next – never Log in (UX-016). */
+@media (height < 420px) {
   .door {
     padding-top: var(--space-3);
   }
 
-  .space {
-    min-height: var(--space-3);
+  .people {
+    display: none;
   }
 }
 
