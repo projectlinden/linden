@@ -1,0 +1,55 @@
+/* A circle with the initials in the middle; the size from --avatar-size, the letters about 40 % of it. */
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-size, var(--size-avatar));
+  height: var(--avatar-size, var(--size-avatar));
+  border-radius: var(--radius-pill);
+  font-family: var(--font-sans);
+  font-size: calc(var(--avatar-size, var(--size-avatar)) * 0.4);
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* One class per person colour – the circle and its initials (UX-014). */
+.moss {
+  background: var(--tint-moss);
+  color: var(--tint-moss-ink);
+}
+
+.fjord {
+  background: var(--tint-fjord);
+  color: var(--tint-fjord-ink);
+}
+
+.birch {
+  background: var(--tint-birch);
+  color: var(--tint-birch-ink);
+}
+
+.heather {
+  background: var(--tint-heather);
+  color: var(--tint-heather-ink);
+}
+
+.lingonberry {
+  background: var(--tint-lingonberry);
+  color: var(--tint-lingonberry-ink);
+}
+
+.cloudberry {
+  background: var(--tint-cloudberry);
+  color: var(--tint-cloudberry-ink);
+}
+
+.sea {
+  background: var(--tint-sea);
+  color: var(--tint-sea-ink);
+}
+
+.granite {
+  background: var(--tint-granite);
+  color: var(--tint-granite-ink);
+}

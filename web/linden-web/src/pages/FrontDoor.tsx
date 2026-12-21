@@ -1,12 +1,21 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
-import { Button } from '../ui/Button/Button';
-import { InfoBox } from '../ui/InfoBox/InfoBox';
 import { useLock } from '../lock/lock-context';
-import { AppIcon } from '../ui/AppIcon/AppIcon';
-import { AppWordmark } from '../ui/AppWordmark/AppWordmark';
 import styles from './FrontDoor.module.css';
+import { AppLockup } from '../ui/AppLockup/AppLockup';
+import { AvatarCluster, type ClusterPerson } from '../ui/AvatarCluster/AvatarCluster';
+import { InfoBox } from '../ui/InfoBox/InfoBox';
+import { Button } from '../ui/Button/Button';
+
+/** Made-up people for the cluster (UX-016) – decoration, never real members. */
+const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
+  { initials: 'AJ', colour: 'cloudberry' },
+  { initials: 'EH', colour: 'fjord' },
+  { initials: 'L', colour: 'moss' },
+  { initials: 'M', colour: 'lingonberry' },
+  { initials: 'IK', colour: 'sea' },
+];
 
 /** The front door at `/` – for now only what the login flow needs. */
 export function FrontDoor() {
@@ -35,13 +44,16 @@ export function FrontDoor() {
   return (
     <main className={styles.page}>
       <div className={styles.door}>
-        <div className={styles.top}>
-          <div className={styles.logo}>
-            <AppIcon decorative />
-            <AppWordmark />
-          </div>
+        <header className={styles.welcome}>
+          <AppLockup />
           <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
-          <div className={styles.box}>
+          <div className={styles.people}>
+            <AvatarCluster people={FRONT_DOOR_PEOPLE} />
+          </div>
+        </header>
+        <div className={styles.space} />
+        <div className={styles.entry}>
+          <div className={styles.promise}>
             {lock.isReal ? (
               <InfoBox icon="lock">
                 Only the people in your kreds can see what you share. Not us, not anyone else.
@@ -50,33 +62,34 @@ export function FrontDoor() {
               <InfoBox icon="info">This is a test version. Please don&apos;t share anything private yet.</InfoBox>
             )}
           </div>
-        </div>
-        <div className={styles.bottom}>
-          <Button onClick={startLogin}>Log in</Button>
-          {unreachable && (
-            <p className={styles.line} role="alert">
-              We can&apos;t be reached right now. Try again in a moment.
-            </p>
-          )}
-          {state.note === 'expired' && (
-            <p className={styles.line} role="status">
-              You&apos;ve been logged out. Log in again – nothing you wrote is lost.
-            </p>
-          )}
-          {state.note === 'logout-unfinished' && (
-            <>
-              <p className={styles.line} role="status">
-                <strong>You&apos;re logged out.</strong> We couldn&apos;t reach the server just now. Try again in a
-                moment.
+          <div className={styles.login}>
+            <Button onClick={startLogin}>Log in</Button>
+            {unreachable && (
+              <p className={styles.line} role="alert">
+                We can&apos;t be reached right now. Try again in a moment.
               </p>
-              <Button variant="quiet" onClick={tryLogoutAgain}>
-                Try again
-              </Button>
-            </>
-          )}
-          <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
-          <p className={styles.made}>MADE IN THE NORDICS</p>
+            )}
+            {state.note === 'expired' && (
+              <p className={styles.line} role="status">
+                You&apos;ve been logged out. Log in again – nothing you wrote is lost.
+              </p>
+            )}
+            {state.note === 'logout-unfinished' && (
+              <>
+                <p className={styles.line} role="status">
+                  <strong>You&apos;re logged out.</strong> We couldn&apos;t reach the server just now. Try again in a
+                  moment.
+                </p>
+                <Button variant="quiet" onClick={tryLogoutAgain}>
+                  Try again
+                </Button>
+              </>
+            )}
+            <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
+          </div>
         </div>
+        <div className={styles.space} />
+        <p className={styles.made}>MADE IN THE NORDICS</p>
       </div>
     </main>
   );

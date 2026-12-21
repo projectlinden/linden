@@ -1,0 +1,26 @@
+/* The avatars side by side, each one slightly over the one before; bigger from 600px wide. */
+.cluster {
+  --avatar-size: var(--size-cluster-avatar);
+  --overlap: var(--size-cluster-overlap);
+
+  display: flex;
+  justify-content: center;
+}
+
+@media (width >= 600px) and (height >= 600px) {
+  .cluster {
+    --avatar-size: var(--size-cluster-avatar-tablet);
+    --overlap: var(--size-cluster-overlap-tablet);
+  }
+}
+
+/* The ring is a shadow, not a border: it takes no room, so the overlap stays exactly the token's value. */
+.person {
+  display: flex;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 var(--size-cluster-ring) var(--cluster-ring-colour, var(--bg));
+}
+
+.person + .person {
+  margin-inline-start: calc(var(--overlap) * -1);
+}

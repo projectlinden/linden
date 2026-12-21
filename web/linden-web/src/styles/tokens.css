@@ -103,7 +103,8 @@
   --size-lockup-gap-tablet: 14px;
   --size-cluster-avatar: 44px;
   --size-cluster-avatar-tablet: 52px;
-  --size-cluster-overlap: 12px;
+  --size-cluster-overlap: 8px;
+  --size-cluster-overlap-tablet: 12px;
   --size-cluster-ring: 3px;
 }
 
