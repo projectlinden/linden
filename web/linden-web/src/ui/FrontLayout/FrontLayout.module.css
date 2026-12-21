@@ -1,0 +1,51 @@
+/* The warm light (UX-016): a glow from the top over a soft gradient – full width, behind the column. */
+.page {
+  --cluster-ring-colour: var(--front-bg-top);
+  --info-box-bg: var(--info-bg-glass);
+
+  background:
+    radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
+    linear-gradient(var(--front-bg-top), var(--bg));
+}
+
+/* Built from the bottom up: the footer at the lower edge, the action just above it, the welcome in what is left. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--size-front-column);
+  min-height: calc(100dvh - var(--test-banner-height, 0px));
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+/* Takes all the free height and centres the welcome in it – at least space-front-min above the action. */
+.welcome {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: var(--space-front-min);
+}
+
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* One kicker line high even when empty (1lh), so the action sits at the same height with or without a footer. */
+.footer {
+  min-height: 1lh;
+  margin-top: var(--space-8);
+  font: var(--text-kicker);
+}
+
+/* Very little height: the top comes closer – the action never leaves the screen. */
+@media (height < 420px) {
+  .frame {
+    padding-top: var(--space-3);
+  }
+}

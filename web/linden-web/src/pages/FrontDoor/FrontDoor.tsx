@@ -8,6 +8,7 @@ import { InfoBox } from '../../ui/InfoBox/InfoBox';
 import { Button } from '../../ui/Button/Button';
 import { LoginButton } from '../../auth/components/LoginButton/LoginButton';
 import { Footer } from '../../ui/Footer/Footer';
+import { FrontLayout } from '../../ui/FrontLayout/FrontLayout';
 
 /** Made-up people for the cluster (UX-016) – decoration, never real members. */
 const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
@@ -34,17 +35,17 @@ export function FrontDoor() {
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.door}>
-        <div className={styles.top}>
-          <header className={styles.welcome}>
-            <AppLockup />
-            <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
-            <div className={styles.people}>
-              <AvatarCluster people={FRONT_DOOR_PEOPLE} />
-            </div>
-          </header>
-        </div>
+    <FrontLayout
+      welcome={
+        <header className={styles.welcome}>
+          <AppLockup />
+          <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
+          <div className={styles.people}>
+            <AvatarCluster people={FRONT_DOOR_PEOPLE} />
+          </div>
+        </header>
+      }
+      action={
         <div className={styles.entry}>
           <div className={styles.promise}>
             {lock.isReal ? (
@@ -76,10 +77,8 @@ export function FrontDoor() {
             <p className={styles.hint}>Got an invitation? Open the link you were sent.</p>
           </div>
         </div>
-        <div className={styles.footer}>
-          <Footer />
-        </div>
-      </div>
-    </main>
+      }
+      footer={<Footer />}
+    />
   );
 }

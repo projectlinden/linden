@@ -106,7 +106,8 @@ Run them in `web/`.
 | `linden-web/src/ui/AppWordmark/` | The name *Klön* as outlines (no font to load), in `brand-wordmark` – teal on light, light teal on dark; read as *"Klön"* |
 | `linden-web/src/ui/Button/` | The Button from design system v1 – `main` (one per screen), `quiet`, `outlined`; `ButtonLink` is the same look for a way somewhere (it stays a link) |
 | `linden-web/src/ui/InfoBox/` | The one grey box per screen – the lock icon only for a promise that is true, otherwise the "i" |
-| `linden-web/src/ui/CalmPage/` | The quiet screens' layout (the front door's look): the icon high, a few words, one way on at thumb height; a phone-wide column, centred on tall screens |
+| `linden-web/src/ui/FrontLayout/` | The frame of every screen before logging in (UX-011, UX-016): the warm light, one centred column, built from the bottom up – footer at the lower edge, the action just above it, the welcome centred in what is left. The front door and `CalmPage` share it |
+| `linden-web/src/ui/CalmPage/` | A quiet screen before logging in (*Logging in…*, *Let's try that again*, *There's nothing here*): `FrontLayout` with the lockup and a few words, one way on low – no people, no grey box, no footer |
 | `linden-web/src/ui/LoadingDots/` | Three softly pulsing dots – "still working" (*Logging in…*); hidden from screen readers, still for reduced motion |
 | `linden-web/src/lock/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
