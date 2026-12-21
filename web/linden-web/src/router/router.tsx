@@ -1,10 +1,10 @@
 import { createBrowserRouter, createRoutesFromElements, Route } from 'react-router';
 import { CALLBACK_PATH } from '../auth/session/user-manager';
-import { FrontDoor } from '../pages/FrontDoor';
-import { Home } from '../pages/Home';
-import { LoginCallback } from './LoginCallback';
+import { FrontDoor } from '../pages/FrontDoor/FrontDoor';
+import { Home } from '../pages/Home/Home';
+import { LoginCallback } from '../pages/LoginCallback/LoginCallback';
 import { RequireLogin } from './RequireLogin';
-import { RouteError } from './RouteError';
+import { RouteError } from '../pages/RouteError/RouteError';
 
 /**
  * Every screen and its address – read it like a table of contents.

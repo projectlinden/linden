@@ -1,12 +1,12 @@
 import { Navigate } from 'react-router';
-import { useAuth } from '../auth/auth-context';
-import { useLock } from '../lock/lock-context';
+import { useAuth } from '../../auth/auth-context';
+import { useLock } from '../../lock/lock-context';
 import styles from './FrontDoor.module.css';
-import { AppLockup } from '../ui/AppLockup/AppLockup';
-import { AvatarCluster, type ClusterPerson } from '../ui/AvatarCluster/AvatarCluster';
-import { InfoBox } from '../ui/InfoBox/InfoBox';
-import { Button } from '../ui/Button/Button';
-import { LoginButton } from '../auth/components/LoginButton/LoginButton';
+import { AppLockup } from '../../ui/AppLockup/AppLockup';
+import { AvatarCluster, type ClusterPerson } from '../../ui/AvatarCluster/AvatarCluster';
+import { InfoBox } from '../../ui/InfoBox/InfoBox';
+import { Button } from '../../ui/Button/Button';
+import { LoginButton } from '../../auth/components/LoginButton/LoginButton';
 
 /** Made-up people for the cluster (UX-016) – decoration, never real members. */
 const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
