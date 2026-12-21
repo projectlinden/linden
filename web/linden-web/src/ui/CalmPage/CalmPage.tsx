@@ -20,5 +20,3 @@ export function CalmPage({ children, action }: CalmPageProps) {
     </main>
   );
 }
-
-export const calmDots = styles.dots;

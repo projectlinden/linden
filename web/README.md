@@ -107,6 +107,7 @@ Run them in `web/`.
 | `linden-web/src/ui/Button/` | The Button from design system v1 – `main` (one per screen), `quiet`, `outlined`; `ButtonLink` is the same look for a way somewhere (it stays a link) |
 | `linden-web/src/ui/InfoBox/` | The one grey box per screen – the lock icon only for a promise that is true, otherwise the "i" |
 | `linden-web/src/ui/CalmPage/` | The quiet screens' layout (the front door's look): the icon high, a few words, one way on at thumb height; a phone-wide column, centred on tall screens |
+| `linden-web/src/ui/LoadingDots/` | Three softly pulsing dots – "still working" (*Logging in…*); hidden from screen readers, still for reduced motion |
 | `linden-web/src/lock/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
 ## Rules
