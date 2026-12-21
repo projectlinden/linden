@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Navigate } from 'react-router';
 import { useAuth } from '../auth/auth-context';
 import { useLock } from '../lock/lock-context';
@@ -7,7 +6,7 @@ import { AppLockup } from '../ui/AppLockup/AppLockup';
 import { AvatarCluster, type ClusterPerson } from '../ui/AvatarCluster/AvatarCluster';
 import { InfoBox } from '../ui/InfoBox/InfoBox';
 import { Button } from '../ui/Button/Button';
-import { Footer } from '../ui/Footer/Footer';
+import { LoginButton } from '../auth/LoginButton';
 
 /** Made-up people for the cluster (UX-016) – decoration, never real members. */
 const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
@@ -20,17 +19,8 @@ const FRONT_DOOR_PEOPLE: readonly ClusterPerson[] = [
 
 /** The front door at `/` – for now only what the login flow needs. */
 export function FrontDoor() {
-  const { state, login, retryLogout } = useAuth();
+  const { state, retryLogout } = useAuth();
   const lock = useLock();
-  const [unreachable, setUnreachable] = useState(false);
-
-  function startLogin(): void {
-    setUnreachable(false);
-    void login().catch(() => {
-      setUnreachable(true); // Keycloak can't be reached – the browser stays here
-    });
-  }
-
   function tryLogoutAgain(): void {
     void retryLogout().catch(() => undefined); // still unreachable – the line stays and already says so
   }
@@ -45,15 +35,14 @@ export function FrontDoor() {
   return (
     <main className={styles.page}>
       <div className={styles.door}>
-        <div className={styles.top}>
-          <header className={styles.welcome}>
-            <AppLockup />
-            <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
-            <div className={styles.people}>
-              <AvatarCluster people={FRONT_DOOR_PEOPLE} />
-            </div>
-          </header>
-        </div>
+        <header className={styles.welcome}>
+          <AppLockup />
+          <h1 className={styles.slogan}>A calm, private place for the people you actually know.</h1>
+          <div className={styles.people}>
+            <AvatarCluster people={FRONT_DOOR_PEOPLE} />
+          </div>
+        </header>
+        <div className={styles.space} />
         <div className={styles.entry}>
           <div className={styles.promise}>
             {lock.isReal ? (
@@ -65,12 +54,7 @@ export function FrontDoor() {
             )}
           </div>
           <div className={styles.login}>
-            <Button onClick={startLogin}>Log in</Button>
-            {unreachable && (
-              <p className={styles.line} role="alert">
-                We can&apos;t be reached right now. Try again in a moment.
-              </p>
-            )}
+            <LoginButton />
             {state.note === 'expired' && (
               <p className={styles.line} role="status">
                 You&apos;ve been logged out. Log in again – nothing you wrote is lost.
@@ -87,12 +71,11 @@ export function FrontDoor() {
                 </Button>
               </>
             )}
-            <p className={styles.hint}>Got an invitation? Open the link you were sent.</p>
+            <p className={styles.hint}>Got an invitation? Open the link from the message you were sent.</p>
           </div>
         </div>
-        <div className={styles.footer}>
-          <Footer />
-        </div>
+        <div className={styles.space} />
+        <p className={styles.made}>MADE IN THE NORDICS</p>
       </div>
     </main>
   );
