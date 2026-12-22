@@ -54,6 +54,9 @@ services:
       # The secret of the service account `accounts` (the API creates accounts with it) – read by the realm import
       # (keycloak/realm/app-realm.json). Never in Git; Compose stops if it is missing.
       LINDEN_ACCOUNTS_CLIENT_SECRET: ${LINDEN_ACCOUNTS_CLIENT_SECRET:?set LINDEN_ACCOUNTS_CLIENT_SECRET in .env}
+      # The email-code plugin's key (ADR-0012): it fingerprints the codes and the typed addresses. Never in Git;
+      # Compose stops if it is missing, and the plugin refuses a key shorter than 32 bytes.
+      KC_SPI_AUTHENTICATOR__EMAIL_CODE__CODE_KEY: ${LINDEN_EMAIL_CODE_KEY:?set LINDEN_EMAIL_CODE_KEY in .env}
       KC_HEALTH_ENABLED: "true"
       # Metrics on the management port (9000) – only reachable inside the Docker network (ADR-0003)
       KC_METRICS_ENABLED: "true"
