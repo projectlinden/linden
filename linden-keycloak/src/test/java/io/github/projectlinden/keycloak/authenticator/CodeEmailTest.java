@@ -28,7 +28,7 @@ import org.keycloak.models.UserProvider;
 class CodeEmailTest {
 
     private static final String REALM_ID = "fake-realm-000";
-    private static final String USER_ID = "fake-user-000";
+    private static final String TYPED_ADDRESS = "Fake-Person-000@example.org";
 
     private final KeycloakSession session = mock(KeycloakSession.class);
     private final RealmProvider realms = mock(RealmProvider.class);
@@ -45,7 +45,8 @@ class CodeEmailTest {
         when(session.getContext()).thenReturn(context);
         when(session.getProvider(EmailTemplateProvider.class)).thenReturn(emails);
         when(realms.getRealm(REALM_ID)).thenReturn(realm);
-        when(users.getUserById(realm, USER_ID)).thenReturn(user);
+        when(users.getUserByEmail(realm, TYPED_ADDRESS)).thenReturn(user);
+        when(user.isEnabled()).thenReturn(true);
         when(emails.setRealm(realm)).thenReturn(emails);
         when(emails.setUser(user)).thenReturn(emails);
     }
@@ -59,23 +60,32 @@ class CodeEmailTest {
 
     @Test
     void sendIn_sendsTheSpacedCode_inTheSubjectAndTheBody() throws EmailException {
-        CodeEmail.sendIn(session, REALM_ID, USER_ID, "482 913");
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
 
         verify(emails).send("emailCodeSubject", List.of("482 913"), "email-code.ftl", Map.of("code", "482 913"));
     }
 
     @Test
     void sendIn_setsTheRealm_soThemeAndTextsAreOurs() throws EmailException {
-        CodeEmail.sendIn(session, REALM_ID, USER_ID, "482 913");
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
 
         verify(context).setRealm(realm);
     }
 
     @Test
-    void sendIn_aUserDeletedMeanwhile_sendsNothing() throws EmailException {
-        when(users.getUserById(realm, USER_ID)).thenReturn(null);
+    void sendIn_anAddressWithoutAnAccount_sendsNothing() throws EmailException {
+        when(users.getUserByEmail(realm, TYPED_ADDRESS)).thenReturn(null);
 
-        CodeEmail.sendIn(session, REALM_ID, USER_ID, "482 913");
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
+
+        verify(emails, never()).send(anyString(), anyList(), anyString(), anyMap());
+    }
+
+    @Test
+    void sendIn_aDisabledAccount_sendsNothing() throws EmailException {
+        when(user.isEnabled()).thenReturn(false);
+
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
 
         verify(emails, never()).send(anyString(), anyList(), anyString(), anyMap());
     }
@@ -84,7 +94,7 @@ class CodeEmailTest {
     void sendIn_aRealmGoneMeanwhile_sendsNothing() throws EmailException {
         when(realms.getRealm(REALM_ID)).thenReturn(null);
 
-        CodeEmail.sendIn(session, REALM_ID, USER_ID, "482 913");
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
 
         verify(emails, never()).send(anyString(), anyList(), anyString(), anyMap());
     }
@@ -94,7 +104,7 @@ class CodeEmailTest {
         doThrow(new EmailException("550 no such user fake-person-000@example.org, code 482 913"))
                 .when(emails).send(anyString(), any(), anyString(), any());
 
-        assertThatThrownBy(() -> CodeEmail.sendIn(session, REALM_ID, USER_ID, "482 913"))
+        assertThatThrownBy(() -> CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913"))
                 .isInstanceOf(IllegalStateException.class)
                 .hasNoCause()
                 .message()

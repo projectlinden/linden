@@ -1,11 +1,8 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -62,15 +59,12 @@ class SendHistoryStoreTest {
 
     @Test
     void save_thenHistoryFor_giveTheSameHistoryBack() {
-        // A tiny in-memory stand-in for Keycloak's store: what save puts, get returns.
-        Map<String, Map<String, String>> memory = new HashMap<>();
-        doAnswer(call -> memory.put(call.getArgument(0), call.getArgument(2)))
-                .when(keycloakStore).put(anyString(), anyLong(), anyMap());
-        when(keycloakStore.get(anyString())).thenAnswer(call -> memory.get(call.<String>getArgument(0)));
+        SendHistoryStore storeWithMemory =
+                new SendHistoryStore(KeycloakFakes.singleUseObjectsKeepingEntriesIn(new HashMap<>()));
 
-        store.save(FINGERPRINT, SendHistory.parse(null).withSend(NOW).withSend(NOW).withSend(NOW));
+        storeWithMemory.save(FINGERPRINT, SendHistory.parse(null).withSend(NOW).withSend(NOW).withSend(NOW));
 
-        assertThat(store.historyFor(FINGERPRINT).allowsAnotherSend(NOW)).isFalse();
-        assertThat(store.historyFor("fake-fingerprint-111").allowsAnotherSend(NOW)).isTrue();
+        assertThat(storeWithMemory.historyFor(FINGERPRINT).allowsAnotherSend(NOW)).isFalse();
+        assertThat(storeWithMemory.historyFor("fake-fingerprint-111").allowsAnotherSend(NOW)).isTrue();
     }
 }

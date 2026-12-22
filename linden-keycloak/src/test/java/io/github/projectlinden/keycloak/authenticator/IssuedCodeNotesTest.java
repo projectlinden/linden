@@ -1,10 +1,6 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import io.github.projectlinden.keycloak.code.CodeCheck;
 import io.github.projectlinden.keycloak.code.IssuedCode;
@@ -14,7 +10,6 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.keycloak.sessions.AuthenticationSessionModel;
 
 class IssuedCodeNotesTest {
 
@@ -24,7 +19,7 @@ class IssuedCodeNotesTest {
     private static final String CODE = "482913";
 
     private final Map<String, String> savedNotes = new HashMap<>();
-    private final IssuedCodeNotes notes = new IssuedCodeNotes(authSessionKeepingNotesIn(savedNotes));
+    private final IssuedCodeNotes notes = new IssuedCodeNotes(KeycloakFakes.authSessionKeepingNotesIn(savedNotes));
 
     @Test
     void save_thenLoad_givesTheSameCodeBack() {
@@ -104,16 +99,5 @@ class IssuedCodeNotesTest {
         assertThat(notes.load()).isEmpty();
         assertThat(notes.typedAddress()).isEmpty();
         assertThat(savedNotes).isEmpty();
-    }
-
-    /** A stand-in for Keycloak's login-window session that keeps its notes in a plain map. */
-    private static AuthenticationSessionModel authSessionKeepingNotesIn(Map<String, String> notes) {
-        AuthenticationSessionModel authSession = mock(AuthenticationSessionModel.class);
-        doAnswer(call -> notes.put(call.getArgument(0), call.getArgument(1)))
-                .when(authSession).setAuthNote(anyString(), anyString());
-        doAnswer(call -> notes.remove(call.<String>getArgument(0)))
-                .when(authSession).removeAuthNote(anyString());
-        when(authSession.getAuthNote(anyString())).thenAnswer(call -> notes.get(call.<String>getArgument(0)));
-        return authSession;
     }
 }

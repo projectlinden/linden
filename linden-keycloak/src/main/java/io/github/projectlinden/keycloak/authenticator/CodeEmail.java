@@ -28,24 +28,24 @@ public final class CodeEmail {
     /**
      * The sending as work for SameAnswerTime – ids only: the request's own models must not cross threads.
      */
-    public Runnable sending(String code, String realmId, String userId) {
+    public Runnable sending(String code, String realmId, String typedAddress) {
         String spacedCode = spaced(code);
         return () -> KeycloakModelUtils.runJobInTransaction(
-                sessionFactory, session -> sendIn(session, realmId, userId, spacedCode));
+                sessionFactory, session -> sendIn(session, realmId, typedAddress, spacedCode));
     }
 
     static String spaced(String code) {
         return code.substring(0, 3) + " " + code.substring(3);
     }
 
-    static void sendIn(KeycloakSession session, String realmId, String userId, String spacedCode) {
+    static void sendIn(KeycloakSession session, String realmId, String typedAddress, String spacedCode) {
         RealmModel realm = session.realms().getRealm(realmId);
         if (realm == null) {
             return;
         }
-        UserModel user = session.users().getUserById(realm, userId);
-        if (user == null) {
-            return; // deleted between asking and sending – nobody to send to
+        UserModel user = session.users().getUserByEmail(realm, typedAddress);
+        if (user == null || !user.isEnabled()) {
+            return; // no account (or a disabled one): nothing is sent – and nobody can tell, the page already answered
         }
         session.getContext().setRealm(realm);
         try {
