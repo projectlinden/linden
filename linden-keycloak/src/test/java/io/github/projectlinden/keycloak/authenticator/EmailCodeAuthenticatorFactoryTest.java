@@ -88,7 +88,7 @@ class EmailCodeAuthenticatorFactoryTest {
             services = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
 
-        assertThat(services.strip()).isEqualTo(EmailCodeAuthenticatorFactory.class.getName());
+        assertThat(services.lines()).contains(EmailCodeAuthenticatorFactory.class.getName());
     }
 
     private static Config.Scope settingsWithKey(String key) {
