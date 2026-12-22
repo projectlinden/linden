@@ -35,6 +35,8 @@ import org.keycloak.http.HttpRequest;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
+import org.keycloak.models.SingleUseObjectProvider;
+import org.keycloak.sessions.AuthenticationSessionModel;
 
 class EmailCodeAuthenticatorTest {
 
@@ -45,6 +47,11 @@ class EmailCodeAuthenticatorTest {
     private final Map<String, String> windowNotes = new HashMap<>();
     private final Map<String, Map<String, String>> sharedStore = new HashMap<>();
     private final MultivaluedMap<String, String> postedForm = new MultivaluedHashMap<>();
+
+    // Built before any stubbing starts: Mockito refuses a mock being made inside another mock's when(…).
+    private final AuthenticationSessionModel authSession = KeycloakFakes.authSessionKeepingNotesIn(windowNotes);
+    private final SingleUseObjectProvider sharedStoreFake = KeycloakFakes.singleUseObjectsKeepingEntriesIn(sharedStore);
+    private final KeycloakSessionFactory sessionFactory = mock(KeycloakSessionFactory.class);
 
     private final AuthenticationFlowContext context = mock(AuthenticationFlowContext.class);
     private final KeycloakSession session = mock(KeycloakSession.class);
@@ -60,13 +67,13 @@ class EmailCodeAuthenticatorTest {
         RealmModel realm = mock(RealmModel.class);
         when(context.getHttpRequest()).thenReturn(request);
         when(request.getDecodedFormParameters()).thenReturn(postedForm);
-        when(context.getAuthenticationSession()).thenReturn(KeycloakFakes.authSessionKeepingNotesIn(windowNotes));
+        when(context.getAuthenticationSession()).thenReturn(authSession);
         when(context.getSession()).thenReturn(session);
         when(context.getRealm()).thenReturn(realm);
         when(context.form()).thenReturn(page);
         when(realm.getId()).thenReturn("fake-realm-000");
-        when(session.singleUseObjects()).thenReturn(KeycloakFakes.singleUseObjectsKeepingEntriesIn(sharedStore));
-        when(session.getKeycloakSessionFactory()).thenReturn(mock(KeycloakSessionFactory.class));
+        when(session.singleUseObjects()).thenReturn(sharedStoreFake);
+        when(session.getKeycloakSessionFactory()).thenReturn(sessionFactory);
         when(sameAnswerTime.run(any())).thenReturn(SameAnswerTime.Outcome.DONE);
     }
 
@@ -84,7 +91,7 @@ class EmailCodeAuthenticatorTest {
 
         verify(page).setAttribute("step", "code");
         verify(page).setAttribute("typedAddress", "Erik@Example.com");
-        assertThat(new IssuedCodeNotes(context.getAuthenticationSession()).load()).isPresent();
+        assertThat(new IssuedCodeNotes(authSession).load()).isPresent();
     }
 
     @Test
@@ -160,7 +167,7 @@ class EmailCodeAuthenticatorTest {
 
         post("send", "not an address");
 
-        assertThat(new IssuedCodeNotes(context.getAuthenticationSession()).load()).isEmpty();
+        assertThat(new IssuedCodeNotes(authSession).load()).isEmpty();
     }
 
     @Test
