@@ -29,6 +29,10 @@ cp .env.example .env # then replace every change-me in .env
 ```
 
 ```bash
+./mvnw -pl linden-keycloak package # our Keycloak plugin – Keycloak loads it on start (ADR-0012)
+```
+
+```bash
 # Everything: Postgres, Keycloak, Garage + monitoring (Prometheus, Grafana, Loki, Fluent Bit)
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 ```

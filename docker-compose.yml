@@ -70,6 +70,10 @@ services:
       - "127.0.0.1:8180:8080"   # 8080 on the host is kept free for Spring Boot
     volumes:
       - ./keycloak/realm:/opt/keycloak/data/import:ro
+      # Our own plugin (ADR-0012) – build it BEFORE the first start: ./mvnw -pl linden-keycloak package
+      # start-dev picks it up on every start. Started without it, Docker creates an empty (root-owned) folder and
+      # Keycloak runs without the plugin – then: docker compose down, sudo rm -r linden-keycloak/target, build, up.
+      - ./linden-keycloak/target/keycloak-providers:/opt/keycloak/providers:ro
     depends_on:
       postgres:
         condition: service_healthy
