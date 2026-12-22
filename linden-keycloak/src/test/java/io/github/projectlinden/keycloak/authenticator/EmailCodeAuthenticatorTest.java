@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -21,8 +22,8 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -36,13 +37,18 @@ import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.SingleUseObjectProvider;
+import org.keycloak.models.UserModel;
+import org.keycloak.models.UserProvider;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
 class EmailCodeAuthenticatorTest {
 
     private static final KeyedHash KEYED_HASH =
             new KeyedHash("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
-    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-22T10:00:00Z"), ZoneOffset.UTC);
+    private static final Instant NOW = Instant.parse("2026-12-22T10:00:00Z");
+    private static final String FIRST_CODE = "482913";
+    private static final String SECOND_CODE = "135790";
+    private static final String ADDRESS = "erik@example.com";
 
     private final Map<String, String> windowNotes = new HashMap<>();
     private final Map<String, Map<String, String>> sharedStore = new HashMap<>();
@@ -57,14 +63,18 @@ class EmailCodeAuthenticatorTest {
     private final KeycloakSession session = mock(KeycloakSession.class);
     private final LoginFormsProvider page = mock(LoginFormsProvider.class, RETURNS_SELF);
     private final SameAnswerTime sameAnswerTime = mock(SameAnswerTime.class);
+    private final CodeGenerator codeGenerator = mock(CodeGenerator.class);
+    private final Clock clock = mock(Clock.class);
+    private final RealmModel realm = mock(RealmModel.class);
+    private final UserProvider users = mock(UserProvider.class);
+    private final UserModel erik = mock(UserModel.class);
 
     private final EmailCodeAuthenticator authenticator =
-            new EmailCodeAuthenticator(KEYED_HASH, new CodeGenerator(), sameAnswerTime, CLOCK);
+            new EmailCodeAuthenticator(KEYED_HASH, codeGenerator, sameAnswerTime, clock);
 
     @BeforeEach
     void aLoginWindow() {
         HttpRequest request = mock(HttpRequest.class);
-        RealmModel realm = mock(RealmModel.class);
         when(context.getHttpRequest()).thenReturn(request);
         when(request.getDecodedFormParameters()).thenReturn(postedForm);
         when(context.getAuthenticationSession()).thenReturn(authSession);
@@ -75,6 +85,11 @@ class EmailCodeAuthenticatorTest {
         when(session.singleUseObjects()).thenReturn(sharedStoreFake);
         when(session.getKeycloakSessionFactory()).thenReturn(sessionFactory);
         when(sameAnswerTime.run(any())).thenReturn(SameAnswerTime.Outcome.DONE);
+        when(codeGenerator.newCode()).thenReturn(FIRST_CODE, SECOND_CODE);
+        when(clock.instant()).thenReturn(NOW);
+        when(session.users()).thenReturn(users);
+        when(users.getUserByEmail(realm, ADDRESS)).thenReturn(erik);
+        when(erik.isEnabled()).thenReturn(true);
     }
 
     @Test
@@ -171,6 +186,155 @@ class EmailCodeAuthenticatorTest {
     }
 
     @Test
+    void check_theRightCode_logsIn_marksTheEmailVerified_andForgetsTheCode() {
+        post("send", ADDRESS);
+
+        postCode(FIRST_CODE);
+
+        verify(context).setUser(erik);
+        verify(erik).setEmailVerified(true);
+        verify(context).success();
+        assertThat(windowNotes).isEmpty();
+    }
+
+    @Test
+    void check_theRightCodeWithASpace_logsIn() {
+        post("send", ADDRESS);
+
+        postCode("482 913");
+
+        verify(context).success();
+    }
+
+    @Test
+    void check_aWrongCode_showsTheCodeStepAgain_andCountsOneTry() {
+        post("send", ADDRESS);
+        clearInvocations(page);
+
+        postCode("111111");
+
+        verify(page).setError("emailCodeWrong");
+        verify(page).setAttribute("step", "code");
+        verify(page).setAttribute("typedAddress", ADDRESS);
+        assertThat(new IssuedCodeNotes(authSession).load().orElseThrow().wrongTries()).isEqualTo(1);
+        verify(context, never()).success();
+    }
+
+    @Test
+    void check_theFifthWrongCode_usesTheCodeUp_andEvenTheRightOneIsRefusedAfterwards() {
+        post("send", ADDRESS);
+        for (int i = 0; i < 5; i++) {
+            postCode("111111");
+        }
+
+        postCode(FIRST_CODE);
+
+        verify(page, times(2)).setError("emailCodeUsedUp");
+        verify(context, never()).success();
+    }
+
+    @Test
+    void check_afterTenMinutes_isExpired() {
+        post("send", ADDRESS);
+        when(clock.instant()).thenReturn(NOW.plus(Duration.ofMinutes(10)));
+
+        postCode(FIRST_CODE);
+
+        verify(page).setError("emailCodeExpired");
+        verify(context, never()).success();
+    }
+
+    @Test
+    void check_theRightCode_forAnAddressWithoutAnAccount_looksLikeAWrongCode_andCounts() {
+        // Only possible by guessing – the code was never sent. It must look and count like any wrong code.
+        when(users.getUserByEmail(realm, ADDRESS)).thenReturn(null);
+        post("send", ADDRESS);
+
+        postCode(FIRST_CODE);
+
+        verify(page).setError("emailCodeWrong");
+        verify(context, never()).setUser(any());
+        verify(context, never()).success();
+        assertThat(new IssuedCodeNotes(authSession).load().orElseThrow().wrongTries()).isEqualTo(1);
+    }
+
+    @Test
+    void check_theRightCode_forADisabledAccount_looksLikeAWrongCode() {
+        when(erik.isEnabled()).thenReturn(false);
+        post("send", ADDRESS);
+
+        postCode(FIRST_CODE);
+
+        verify(page).setError("emailCodeWrong");
+        verify(context, never()).success();
+    }
+
+    @Test
+    void check_withoutASentCode_showsTheAddressStep() {
+        postCode(FIRST_CODE);
+
+        verify(page).setAttribute("step", "address");
+        verify(context, never()).success();
+    }
+
+    @Test
+    void check_neverReportsToKeycloaksBruteForceDetection() {
+        // Its lockout exists only for real accounts – its message would reveal them (rule E).
+        post("send", ADDRESS);
+        for (int i = 0; i < 6; i++) {
+            postCode("111111");
+        }
+
+        verify(context, never()).failureChallenge(any(), any());
+        verify(context, never()).failure(any());
+        verify(context, never()).failure(any(), any());
+    }
+
+    @Test
+    void resend_sendsANewCode_andTheOldOneStopsWorking() {
+        post("send", ADDRESS);
+
+        post("resend", null);
+        postCode(FIRST_CODE);
+        verify(page).setError("emailCodeWrong");
+
+        postCode(SECOND_CODE);
+        verify(context).success();
+    }
+
+    @Test
+    void resend_countsLikeAnySend() {
+        post("send", ADDRESS);
+        post("resend", null);
+        post("resend", null);
+
+        post("resend", null);
+
+        verify(page).setError("emailCodeLimit");
+        verify(sameAnswerTime, times(4)).run(any());
+    }
+
+    @Test
+    void resend_withoutAnAddress_showsTheAddressStep() {
+        post("resend", null);
+
+        verify(page).setAttribute("step", "address");
+        verify(sameAnswerTime, never()).run(any());
+    }
+
+    @Test
+    void change_forgetsTheCodeAndTheAddress_andShowsAnEmptyAddressStep() {
+        post("send", ADDRESS);
+        clearInvocations(page);
+
+        post("change", null);
+
+        assertThat(windowNotes).isEmpty();
+        verify(page).setAttribute("step", "address");
+        verify(page, never()).setAttribute(eq("typedAddress"), any());
+    }
+
+    @Test
     void action_withoutAKnownAction_showsTheAddressStep() {
         authenticator.action(context);
 
@@ -193,13 +357,27 @@ class EmailCodeAuthenticatorTest {
         }
 
         assertThat(messages.stringPropertyNames())
-                .containsAll(Arrays.asList(EmailCodeAuthenticator.ADDRESS_INVALID, EmailCodeAuthenticator.LIMIT_REACHED));
+                .containsAll(Arrays.asList(
+                        EmailCodeAuthenticator.ADDRESS_INVALID,
+                        EmailCodeAuthenticator.LIMIT_REACHED,
+                        EmailCodeAuthenticator.CODE_WRONG,
+                        EmailCodeAuthenticator.CODE_USED_UP,
+                        EmailCodeAuthenticator.CODE_EXPIRED));
     }
 
     private void post(String action, String address) {
         postedForm.clear();
         postedForm.add("action", action);
-        postedForm.add("address", address);
+        if (address != null) {
+            postedForm.add("address", address);
+        }
+        authenticator.action(context);
+    }
+
+    private void postCode(String code) {
+        postedForm.clear();
+        postedForm.add("action", "check");
+        postedForm.add("code", code);
         authenticator.action(context);
     }
 }

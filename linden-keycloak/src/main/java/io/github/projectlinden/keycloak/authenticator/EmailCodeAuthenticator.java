@@ -1,6 +1,7 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import io.github.projectlinden.keycloak.code.AddressFingerprint;
+import io.github.projectlinden.keycloak.code.CodeCheck;
 import io.github.projectlinden.keycloak.code.CodeGenerator;
 import io.github.projectlinden.keycloak.code.IssuedCode;
 import io.github.projectlinden.keycloak.code.KeyedHash;
@@ -18,6 +19,7 @@ import org.keycloak.models.UserModel;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
@@ -28,6 +30,9 @@ public final class EmailCodeAuthenticator implements Authenticator {
     static final String PAGE = "email-code.ftl";
     static final String ADDRESS_INVALID = "emailCodeAddressInvalid";
     static final String LIMIT_REACHED = "emailCodeLimit";
+    static final String CODE_WRONG = "emailCodeWrong";
+    static final String CODE_USED_UP = "emailCodeUsedUp";
+    static final String CODE_EXPIRED = "emailCodeExpired";
 
     private static final int MAX_ADDRESS_LENGTH = 254;
     /**
@@ -57,11 +62,52 @@ public final class EmailCodeAuthenticator implements Authenticator {
     @Override
     public void action(AuthenticationFlowContext context) {
         MultivaluedMap<String, String> form = context.getHttpRequest().getDecodedFormParameters();
-        if ("send".equals(form.getFirst("action"))) {
-            sendCode(context, form.getFirst("address"));
-        } else {
-            context.challenge(addressPage(context, null, null)); // check, resend, change: 4d
+        IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
+        String action = form.getFirst("action");
+        switch (action == null ? "" : action) {
+            case "send" -> sendCode(context, form.getFirst("address"));
+            case "check" -> checkCode(context, notes, form.getFirst("code"));
+            case "resend" -> notes.typedAddress().ifPresentOrElse(
+                    typedAddress -> sendCode(context, typedAddress),
+                    () -> context.challenge(addressPage(context, null, null)));
+            case "change" -> {
+                notes.clear();
+                context.challenge(addressPage(context, null, null));
+            }
+            default -> context.challenge(addressPage(context, null, null));
         }
+    }
+
+    private void checkCode(AuthenticationFlowContext context, IssuedCodeNotes notes, String typedCode) {
+        Optional<IssuedCode> issued = notes.load();
+        Optional<String> typedAddress = notes.typedAddress();
+        if (issued.isEmpty() || typedAddress.isEmpty()) {
+            notes.clear();
+            context.challenge(addressPage(context, null, null)); // no code in this window: start again
+            return;
+        }
+        CodeCheck check = issued.get().check(typedCode == null ? "" : typedCode, keyedHash, clock.instant());
+        notes.save(check.code());
+        switch (check.result()) {
+            case CORRECT -> logIn(context, notes, typedAddress.get(), check.code());
+            case WRONG -> context.challenge(codePage(context, typedAddress.get(), CODE_WRONG));
+            case USED_UP -> context.challenge(codePage(context, typedAddress.get(), CODE_USED_UP));
+            case EXPIRED -> context.challenge(codePage(context, typedAddress.get(), CODE_EXPIRED));
+        }
+    }
+
+    private void logIn(AuthenticationFlowContext context, IssuedCodeNotes notes, String typedAddress, IssuedCode code) {
+        UserModel user = context.getSession().users().getUserByEmail(context.getRealm(), typedAddress);
+        if (user == null || !user.isEnabled()) {
+            // Only reachable by guessing a code that was never sent – it must look and count like a wrong one.
+            notes.save(IssuedCode.restore(code.hash(), code.expiresAt(), code.wrongTries() + 1));
+            context.challenge(codePage(context, typedAddress, CODE_WRONG));
+            return;
+        }
+        notes.clear();
+        user.setEmailVerified(true); // the right code proves the address
+        context.setUser(user);
+        context.success();
     }
 
     private void sendCode(AuthenticationFlowContext context, String typed) {
@@ -97,7 +143,7 @@ public final class EmailCodeAuthenticator implements Authenticator {
                 == SameAnswerTime.Outcome.FAILED) {
             LOG.warn("A code email could not be sent"); // never the address, never the cause
         }
-        context.challenge(codePage(context, typedAddress));
+        context.challenge(codePage(context, typedAddress, null));
     }
 
     private static Response addressPage(AuthenticationFlowContext context, String typedAddress, String errorKey) {
@@ -111,11 +157,14 @@ public final class EmailCodeAuthenticator implements Authenticator {
         return page.createForm(PAGE);
     }
 
-    private static Response codePage(AuthenticationFlowContext context, String typedAddress) {
-        return context.form()
+    private static Response codePage(AuthenticationFlowContext context, String typedAddress, String errorKey) {
+        LoginFormsProvider page = context.form()
                 .setAttribute("step", "code")
-                .setAttribute("typedAddress", typedAddress)
-                .createForm(PAGE);
+                .setAttribute("typedAddress", typedAddress);
+        if (errorKey != null) {
+            page.setError(errorKey);
+        }
+        return page.createForm(PAGE);
     }
 
     @Override
