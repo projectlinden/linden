@@ -20,6 +20,10 @@
         <!-- MUST match the image tag in docker-compose.yml – a plugin built against another version may break at
              runtime (Keycloak's plugin interfaces are not stable). Bump both together. -->
         <keycloak.version>26.8.2</keycloak.version>
+        <!-- Keycloak's libraries bring JBoss's log manager onto the test classpath. Java must be told at start-up,
+             or it prints "The LogManager accessed before …" on every test run. The parent's surefire argLine
+             starts with @{argLine}, so this is added in front of its Mockito agent – not instead of it. -->
+        <argLine>-Djava.util.logging.manager=org.jboss.logmanager.LogManager</argLine>
     </properties>
 
     <dependencies>
