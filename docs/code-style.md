@@ -39,7 +39,9 @@ troubleshoot – not otherwise.
 14. **Comments say *why*, not *what*.** No dates or decision history in code – that lives in the decision records and
     backlogs.
 15. **The same in the backend:** packages by feature, the core knows no HTTP, English only. *[checked: ArchUnit –
-    `ArchitectureTest`]*
+    `ArchitectureTest`]* **Records for values** (an answer, a result, an id); **classes for things that do work** –
+    even when IntelliJ suggests a record. A record publishes every field, compares by value and prints its fields:
+    right for a value, wrong for a service that holds keys, clocks or other services.
 16. **The same folder layout everywhere:** web `src/` in `pages/`, `features/`, `ui/`, `router/`, `api/`, `auth/`,
     `lock/`, `app/`, `styles/` – tests mirrored in `test/` (`web/README.md`); backend packages by feature.
 17. **Tests where they protect something.** Backend: rules, security, error paths, integrations, every bug fix. Web:
