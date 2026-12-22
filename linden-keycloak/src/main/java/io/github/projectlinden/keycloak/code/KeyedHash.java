@@ -10,14 +10,14 @@ import java.security.MessageDigest;
  * Turns a code into its keyed fingerprint (HMAC-SHA256) – only the fingerprint is ever kept, never the code. Without
  * the key, the fingerprint is worthless: trying all million codes doesn't help.
  */
-public final class CodeHasher {
+public final class KeyedHash {
 
     static final int MIN_KEY_BYTES = 32;
     private static final String ALGORITHM = "HmacSHA256";
 
     private final SecretKeySpec key;
 
-    public CodeHasher(byte[] key) {
+    public KeyedHash(byte[] key) {
         if (key.length < MIN_KEY_BYTES) {
             throw new IllegalArgumentException("The code key must be at least " + MIN_KEY_BYTES + " bytes");
         }
@@ -43,6 +43,6 @@ public final class CodeHasher {
 
     @Override
     public String toString() {
-        return "CodeHasher[key=hidden]";
+        return "KeyedHash[key=hidden]";
     }
 }

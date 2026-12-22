@@ -32,7 +32,7 @@ public final class IssuedCode {
         return new IssuedCode(hash, now.plus(LIFETIME), 0);
     }
 
-    public CodeCheck check(String typed, CodeHasher hasher, Instant now) {
+    public CodeCheck check(String typed, KeyedHash hasher, Instant now) {
         if (wrongTries >= MAX_WRONG_TRIES) {
             return new CodeCheck(CodeCheck.Result.USED_UP, this);
         }

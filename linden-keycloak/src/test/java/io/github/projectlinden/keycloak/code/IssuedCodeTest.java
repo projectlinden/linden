@@ -1,17 +1,18 @@
 package io.github.projectlinden.keycloak.code;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
-import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class IssuedCodeTest {
 
-    private static final CodeHasher HASHER =
-            new CodeHasher("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
+    private static final KeyedHash HASHER =
+            new KeyedHash("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
     private static final Instant SENT_AT = Instant.parse("2026-12-22T10:00:00Z");
     private static final String CODE = "482913";
 
@@ -52,7 +53,7 @@ class IssuedCodeTest {
 
     @Test
     void check_somethingThatIsNotSixDigits_isWrongAndCounts() {
-        for (String typed : new String[] {"", "48291", "4829134", "48291a", "４８２９１３", "482-913"}) {
+        for (String typed : new String[]{"", "48291", "4829134", "48291a", "４８２９１３", "482-913"}) {
             CodeCheck check = freshCode().check(typed, HASHER, SENT_AT);
 
             assertThat(check.result()).as(typed).isEqualTo(CodeCheck.Result.WRONG);
