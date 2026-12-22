@@ -24,10 +24,11 @@ runtime:
           expect(config).to.match(/reporting_enabled:\s*false/);
         });
 
-        test("loki deletes old logs after 14 days", function () {
+        test("loki deletes old logs after 30 days", function () {
           const config = String(res.getBody());
           expect(config).to.match(/retention_enabled:\s*true/);
-          expect(config).to.match(/retention_period:\s*(336h|2w)/);
+          // Loki prints its own duration format – 720h comes back as 4w2d
+          expect(config).to.match(/retention_period:\s*(720h|30d|4w2d)\b/);
         });
 
 settings:

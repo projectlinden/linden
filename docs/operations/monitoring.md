@@ -108,7 +108,8 @@ container → Docker log file → Fluent Bit (allow list, redact.lua) → Loki �
     - Keeps only the log text; labels are `service` and `env` (`LINDEN_ENV`, `local` here). Fluent Bit's own logs are
       never shipped (no label – no loop).
     - Runs as **root**, because Docker's log folder is readable only by root. Mitigation: read-only mount, no ports.
-- **Loki** stores the lines for **14 days** (compactor retention), has **no port and no login** (ADR-0004), and its
+- **Loki** stores the lines for **30 days** (compactor retention – the same as Keycloak's admin events, so the
+  Privacy page can say one number; only while the reverse proxy logs no IP addresses), has **no port and no login** (ADR-0004), and its
   usage reporting to Grafana Labs is **off** (`analytics.reporting_enabled: false`). A one-shot `loki-init` container
   (BusyBox) hands the data volume to Loki's unprivileged user `10001`.
 - **Labels and levels:**
@@ -235,7 +236,7 @@ in a request file. A failing targets check names the job, its URL and Prometheus
 | `GET :3000/api/dashboards/uid/linden-overview` (Basic auth)            | The overview dashboard is provisioned from the repo; metrics only (no log panels); links to the logs dashboard       |
 | `GET :3000/api/dashboards/uid/linden-logs` (Basic auth)                | Logs dashboard provisioned; every panel reads from Loki; dropdowns `service` and `level`                             |
 | `GET :3000/api/datasources/proxy/uid/loki/ready`                      | Loki runs and Grafana reaches it                                                                                     |
-| `GET :3000/api/datasources/proxy/uid/loki/config`                     | Loki sends no usage reports; retention 14 days                                                                       |
+| `GET :3000/api/datasources/proxy/uid/loki/config`                     | Loki sends no usage reports; retention 30 days                                                                       |
 | `GET …/loki/api/v1/label/service/values`                              | Filtered services (Keycloak, Postgres) arrive                                                                        |
 | `GET …/loki/api/v1/query_range?query={env="local"}`                   | No email address in any stored line; only labels `env`, `service`, `detected_level`                                  |
 | `GET …/loki/api/v1/query_range?query={service=~"keycloak\|postgres"}` | No `username=`, `ipAddress=`, `code_id=`, `STATEMENT:`, `DETAIL:`; `LOGIN_ERROR` and Postgres `ERROR:` still visible |
