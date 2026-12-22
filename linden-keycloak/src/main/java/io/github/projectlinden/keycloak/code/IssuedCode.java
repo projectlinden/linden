@@ -49,6 +49,13 @@ public final class IssuedCode {
         return new CodeCheck(result, afterWrongTry);
     }
 
+    /**
+     * Rebuilds a code from what was kept – for the store, never for making a new code (use issue).
+     */
+    public static IssuedCode restore(byte[] hash, Instant expiresAt, int wrongTries) {
+        return new IssuedCode(hash, expiresAt, wrongTries);
+    }
+
     public byte[] hash() {
         return hash.clone();
     }
