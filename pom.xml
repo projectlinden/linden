@@ -41,6 +41,7 @@
         <module>linden-core</module>
         <module>linden-api</module>
         <module>linden-app</module>
+        <module>linden-keycloak</module>
     </modules>
 
     <!-- Project Dependencies -->

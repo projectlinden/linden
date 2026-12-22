@@ -54,6 +54,9 @@ services:
       # The secret of the service account `accounts` (the API creates accounts with it) – read by the realm import
       # (keycloak/realm/app-realm.json). Never in Git; Compose stops if it is missing.
       LINDEN_ACCOUNTS_CLIENT_SECRET: ${LINDEN_ACCOUNTS_CLIENT_SECRET:?set LINDEN_ACCOUNTS_CLIENT_SECRET in .env}
+      # The email-code plugin's key (ADR-0012): it fingerprints the codes and the typed addresses. Never in Git;
+      # Compose stops if it is missing, and the plugin refuses a key shorter than 32 bytes.
+      KC_SPI_AUTHENTICATOR__EMAIL_CODE__CODE_KEY: ${LINDEN_EMAIL_CODE_KEY:?set LINDEN_EMAIL_CODE_KEY in .env}
       KC_HEALTH_ENABLED: "true"
       # Metrics on the management port (9000) – only reachable inside the Docker network (ADR-0003)
       KC_METRICS_ENABLED: "true"
@@ -70,6 +73,10 @@ services:
       - "127.0.0.1:8180:8080"   # 8080 on the host is kept free for Spring Boot
     volumes:
       - ./keycloak/realm:/opt/keycloak/data/import:ro
+      # Our own plugin (ADR-0012) – build it BEFORE the first start: ./mvnw -pl linden-keycloak package
+      # start-dev picks it up on every start. Started without it, Docker creates an empty (root-owned) folder and
+      # Keycloak runs without the plugin – then: docker compose down, sudo rm -r linden-keycloak/target, build, up.
+      - ./linden-keycloak/target/keycloak-providers:/opt/keycloak/providers:ro
     depends_on:
       postgres:
         condition: service_healthy
