@@ -39,6 +39,15 @@ public final class EmailCodeAuthenticator implements Authenticator {
      * Something@something, no spaces – the real check is whether an email arrives.
      */
     private static final Pattern PLAUSIBLE_ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+");
+
+    /**
+     * The one place that decides whether something looks like an address – for typed addresses and for hints.
+     */
+    private static boolean isPlausible(String strippedAddress) {
+        return strippedAddress.length() <= MAX_ADDRESS_LENGTH
+                && PLAUSIBLE_ADDRESS.matcher(strippedAddress).matches();
+    }
+
     private static final Logger LOG = Logger.getLogger(EmailCodeAuthenticator.class);
 
     private final KeyedHash keyedHash;
@@ -56,7 +65,10 @@ public final class EmailCodeAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-        context.challenge(addressPage(context, null, null));
+        String hint = context.getAuthenticationSession().getClientNote(AddressHintCondition.LOGIN_HINT_NOTE);
+        String strippedHint = hint == null ? "" : hint.strip();
+        String prefill = isPlausible(strippedHint) ? strippedHint : null;
+        context.challenge(addressPage(context, prefill, null)); // only fills in – never sends a code by itself
     }
 
     @Override
@@ -114,14 +126,13 @@ public final class EmailCodeAuthenticator implements Authenticator {
         IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
         notes.clear(); // a new address forgets any earlier code
         String typedAddress = typed == null ? "" : typed.strip();
-        if (typedAddress.length() > MAX_ADDRESS_LENGTH) {
-            context.challenge(addressPage(context, null, ADDRESS_INVALID)); // too long to show back
+
+        if (!isPlausible(typedAddress)) {
+            String shownBack = typedAddress.length() > MAX_ADDRESS_LENGTH ? null : typedAddress; // too long to show back
+            context.challenge(addressPage(context, shownBack, ADDRESS_INVALID));
             return;
         }
-        if (!PLAUSIBLE_ADDRESS.matcher(typedAddress).matches()) {
-            context.challenge(addressPage(context, typedAddress, ADDRESS_INVALID));
-            return;
-        }
+        
         notes.saveTypedAddress(typedAddress);
 
         Instant now = clock.instant();

@@ -101,6 +101,51 @@ class EmailCodeAuthenticatorTest {
     }
 
     @Test
+    void authenticate_withAnAddressHint_fillsItIn() {
+        // The join flow: the person typed this address on the app's screen seconds ago.
+        when(authSession.getClientNote("login_hint")).thenReturn(" Anna@Example.com ");
+
+        authenticator.authenticate(context);
+
+        verify(page).setAttribute("step", "address");
+        verify(page).setAttribute("typedAddress", "Anna@Example.com");
+    }
+
+    @Test
+    void authenticate_withAnAddressHint_neverSendsACodeByItself() {
+        // A crafted link with login_hint must not make the server email anyone.
+        when(authSession.getClientNote("login_hint")).thenReturn("anna@example.com");
+
+        authenticator.authenticate(context);
+
+        verify(sameAnswerTime, never()).run(any());
+        verify(codeGenerator, never()).newCode();
+        assertThat(sharedStore).isEmpty();
+        assertThat(windowNotes).isEmpty();
+    }
+
+    @Test
+    void authenticate_withAHintThatIsNoAddress_leavesTheFieldEmpty() {
+        for (String hint : new String[] {"not-an-address", "a@b@c.dk", "   ", "a".repeat(300) + "@example.com"}) {
+            when(authSession.getClientNote("login_hint")).thenReturn(hint);
+
+            authenticator.authenticate(context);
+        }
+
+        verify(page, never()).setAttribute(eq("typedAddress"), any());
+    }
+
+    @Test
+    void send_aTooLongAddress_isRefused_andNotShownBack_butAShortWrongOneIs() {
+        post("send", "a".repeat(300) + "@example.com");
+        verify(page, never()).setAttribute(eq("typedAddress"), any());
+
+        post("send", "no-at-sign");
+        verify(page).setAttribute("typedAddress", "no-at-sign");
+        verify(page, times(2)).setError("emailCodeAddressInvalid");
+    }
+
+    @Test
     void send_showsTheCodeStep_withTheAddressAsTyped() {
         post("send", "  Erik@Example.com ");
 
