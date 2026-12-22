@@ -2,7 +2,7 @@
   "themes": [
     {
       "name": "linden",
-      "types": ["login"]
+      "types": ["login", "email"]
     }
   ]
 }
