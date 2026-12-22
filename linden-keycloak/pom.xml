@@ -53,6 +53,13 @@
             <artifactId>assertj-core</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Needed anyway for the authenticator's tests (a mocked Keycloak) – and the parent pom starts every test JVM
+             with Mockito's agent, which fails to start when the module has no Mockito. -->
+        <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
