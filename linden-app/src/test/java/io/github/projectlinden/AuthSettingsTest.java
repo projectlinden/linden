@@ -366,6 +366,13 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("Keycloak never sends its own verify-your-email link – the right code verifies the address (ADR-0012, SEC-021)")
+    void verifyEmail_isOff_writtenExplicitly() {
+        assertThat(realm.has("verifyEmail")).as("written down, not left to Keycloak's default").isTrue();
+        assertThat(realm.path("verifyEmail").asBoolean(true)).isFalse();
+    }
+
+    @Test
     @DisplayName("there is no password to reset – Keycloak's reset pages stay closed (ADR-0012)")
     void passwordReset_isOff() {
         assertThat(realm.path("resetPasswordAllowed").asBoolean()).isFalse();

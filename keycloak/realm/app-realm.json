@@ -18,6 +18,7 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "verifyEmail": false,
   "loginTheme": "linden",
   "emailTheme": "linden",
   "smtpServer": {
