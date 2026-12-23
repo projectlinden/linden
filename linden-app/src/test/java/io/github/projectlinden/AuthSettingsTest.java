@@ -357,6 +357,15 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("realm app's admin-cli is switched off – no admins of its own, no password door (ADR-0012)")
+    void adminCli_isSwitchedOff() {
+        JsonNode adminCli = client("admin-cli");
+
+        assertThat(adminCli.path("enabled").asBoolean(true)).as("enabled").isFalse();
+        assertThat(adminCli.path("directAccessGrantsEnabled").asBoolean(true)).as("directAccessGrantsEnabled").isFalse();
+    }
+
+    @Test
     @DisplayName("there is no password to reset – Keycloak's reset pages stay closed (ADR-0012)")
     void passwordReset_isOff() {
         assertThat(realm.path("resetPasswordAllowed").asBoolean()).isFalse();

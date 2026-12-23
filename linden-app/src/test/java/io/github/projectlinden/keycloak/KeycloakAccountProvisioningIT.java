@@ -184,6 +184,32 @@ class KeycloakAccountProvisioningIT {
         assertThat(names(defaultRoles)).doesNotContain("manage-account", "manage-account-links", "view-profile");
     }
 
+    @Test
+    @DisplayName("no client of realm app takes a password at the token endpoint – Keycloak refuses the client, not the password")
+    void directGrant_isRefusedForTheClient() {
+        // A refused *password* (invalid_grant) would mean the door is open and only the password was wrong.
+        // We want the *client* refused, whatever the password: invalid_client or unauthorized_client.
+        for (String clientId : List.of("admin-cli", "web")) {
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("grant_type", "password");
+            form.add("client_id", clientId);
+            form.add("username", "fake-person-000@example.org");
+            form.add("password", "fake-password-000");
+
+            String answer = http.post()
+                    .uri(baseUrl + "/realms/app/protocol/openid-connect/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .onStatus(code -> true, (req, res) -> { })   // every status is an answer here, not an error
+                    .body(String.class);
+
+            assertThat(JSON.readTree(answer).path("error").asString())
+                    .as("the token endpoint's answer for " + clientId)
+                    .isIn("invalid_client", "unauthorized_client");
+        }
+    }
+
     // --- What the service account can't do (SEC-002 safeguard 7) ----------------------------------------------------
 
     @Test
