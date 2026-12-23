@@ -1,6 +1,7 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -25,6 +26,7 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.RealmProvider;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.UserProvider;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 class CodeEmailTest {
@@ -72,6 +74,19 @@ class CodeEmailTest {
         CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
 
         verify(context).setRealm(realm);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void sendIn_handsKeycloakTemplateValuesItCanAddTo() throws EmailException {
+        // Keycloak adds its own values (realm name, locale …) to the map we pass – an immutable Map.of made every
+        // send fail with UnsupportedOperationException. Found in the first real login, 2026-12-23.
+        ArgumentCaptor<Map<String, Object>> values = ArgumentCaptor.forClass(Map.class);
+
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
+
+        verify(emails).send(anyString(), anyList(), anyString(), values.capture());
+        assertThatCode(() -> values.getValue().put("realmName", "fake-realm")).doesNotThrowAnyException();
     }
 
     @Test

@@ -11,6 +11,7 @@ import org.keycloak.models.utils.KeycloakModelUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -104,7 +105,7 @@ public final class CodeEmail {
             session.getProvider(EmailTemplateProvider.class)
                     .setRealm(realm)
                     .setUser(user)
-                    .send(SUBJECT_KEY, List.of(spacedCode), TEMPLATE, Map.of("code", spacedCode));
+                    .send(SUBJECT_KEY, List.of(spacedCode), TEMPLATE, new HashMap<>(Map.of("code", spacedCode)));
         } catch (EmailException failed) {
             // The mail server's message can hold the address – only types and code lines go on.
             throw new CodeEmailFailure(causeTypes(failed) + " – at " + whereItFailed(failed));
