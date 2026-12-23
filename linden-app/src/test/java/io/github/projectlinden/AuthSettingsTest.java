@@ -349,6 +349,14 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("Keycloak's account pages are switched off – people never see Keycloak (SEC-003)")
+    void accountConsole_isSwitchedOff() {
+        for (String clientId : List.of("account", "account-console")) {
+            assertThat(client(clientId).path("enabled").asBoolean(true)).as(clientId + " enabled").isFalse();
+        }
+    }
+
+    @Test
     @DisplayName("there is no password to reset – Keycloak's reset pages stay closed (ADR-0012)")
     void passwordReset_isOff() {
         assertThat(realm.path("resetPasswordAllowed").asBoolean()).isFalse();

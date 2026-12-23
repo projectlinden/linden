@@ -244,6 +244,28 @@
         "kc-admin-api"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "account",
+      "name": "Account",
+      "description": "Switched off (SEC-003): people never see Keycloak's account pages – what they need comes in the app.",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "account-console",
+      "name": "Account console",
+      "description": "Switched off (SEC-003): people never see Keycloak's account pages – what they need comes in the app.",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
     }
   ],
   "clientScopeMappings": {

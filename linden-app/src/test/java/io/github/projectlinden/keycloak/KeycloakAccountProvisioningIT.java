@@ -161,6 +161,29 @@ class KeycloakAccountProvisioningIT {
         }
     }
 
+    // --- Keycloak's account pages are switched off (SEC-003) ----------------------------------------------------------
+
+    @Test
+    @DisplayName("the account pages can't be opened – people never see Keycloak (SEC-003)")
+    void accountConsole_cannotBeOpened() {
+        int status = http.get()
+                .uri(baseUrl + "/realms/app/account")
+                .retrieve()
+                .onStatus(code -> true, (req, res) -> { })   // every status is an answer here, not an error
+                .toBodilessEntity()
+                .getStatusCode().value();
+
+        assertThat(status).as("GET /realms/app/account").isBetween(400, 499);
+    }
+
+    @Test
+    @DisplayName("new accounts get no right to the account pages – manage-account and view-profile are no default roles")
+    void defaultRoles_holdNoAccountPageRights() {
+        JsonNode defaultRoles = adminGet("/admin/realms/app/roles/default-roles-app/composites");
+
+        assertThat(names(defaultRoles)).doesNotContain("manage-account", "manage-account-links", "view-profile");
+    }
+
     // --- What the service account can't do (SEC-002 safeguard 7) ----------------------------------------------------
 
     @Test
