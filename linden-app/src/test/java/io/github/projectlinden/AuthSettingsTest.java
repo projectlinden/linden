@@ -312,6 +312,13 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("the realm uses our login and email theme – Keycloak's own has no email-code page or email")
+    void themes_areOurs() {
+        assertThat(realm.path("loginTheme").asString()).as("loginTheme").isEqualTo("linden");
+        assertThat(realm.path("emailTheme").asString()).as("emailTheme").isEqualTo("linden");
+    }
+
+    @Test
     @DisplayName("there is no password to reset – Keycloak's reset pages stay closed (ADR-0012)")
     void passwordReset_isOff() {
         assertThat(realm.path("resetPasswordAllowed").asBoolean()).isFalse();

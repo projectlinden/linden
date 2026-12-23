@@ -18,6 +18,8 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "loginTheme": "linden",
+  "emailTheme": "linden",
   "smtpServer": {
     "host": "${LINDEN_SMTP_HOST}",
     "port": "${LINDEN_SMTP_PORT}",
