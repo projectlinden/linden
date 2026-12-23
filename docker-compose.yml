@@ -57,6 +57,11 @@ services:
       # The email-code plugin's key (ADR-0012): it fingerprints the codes and the typed addresses. Never in Git;
       # Compose stops if it is missing, and the plugin refuses a key shorter than 32 bytes.
       KC_SPI_AUTHENTICATOR__EMAIL_CODE__CODE_KEY: ${LINDEN_EMAIL_CODE_KEY:?set LINDEN_EMAIL_CODE_KEY in .env}
+      # Where Keycloak sends its emails – read by the realm import (smtpServer in app-realm.json).
+      # Locally: Mailpit, which catches every email and sends none. A server sets its Nordic provider here.
+      LINDEN_SMTP_HOST: ${LINDEN_SMTP_HOST:-mailpit}
+      LINDEN_SMTP_PORT: ${LINDEN_SMTP_PORT:-1025}
+      LINDEN_SMTP_FROM: ${LINDEN_SMTP_FROM:-login@example.org}
       KC_HEALTH_ENABLED: "true"
       # Metrics on the management port (9000) – only reachable inside the Docker network (ADR-0003)
       KC_METRICS_ENABLED: "true"
@@ -87,6 +92,22 @@ services:
       timeout: 5s
       retries: 12
       start_period: 30s
+
+  # Local development only: catches every email Keycloak sends (the codes) and shows them at
+  # http://localhost:8025 – nothing ever leaves the laptop. Never on a server.
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: linden-mailpit
+    labels:
+      linden.service: mailpit
+    logging: *default-logging
+    environment:
+      # No phoning home: Mailpit would otherwise ask GitHub for new versions
+      MP_DISABLE_VERSION_CHECK: "true"
+      # Keep only the latest 200 emails; no database file – the emails are gone after a restart
+      MP_MAX_MESSAGES: "200"
+    ports:
+      - "127.0.0.1:8025:8025"   # the web page; SMTP (1025) stays inside the Docker network
 
   garage:
     image: dxflrs/garage:v2.5.0
