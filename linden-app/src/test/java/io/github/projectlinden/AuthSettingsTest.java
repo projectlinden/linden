@@ -319,6 +319,60 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("passkeys: no extra origins for either policy – only Keycloak's own address may use them (ADR-0012 decision 8)")
+    void passkeys_noExtraOrigins_forEitherPolicy() {
+        for (String field : List.of("webAuthnPolicyPasswordlessExtraOrigins", "webAuthnPolicyExtraOrigins")) {
+            JsonNode origins = realm.path(field);
+            assertThat(origins.isArray()).as(field + " written explicitly, as a list").isTrue();
+            assertThat(origins.size()).as(field).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("passkeys: the relying-party ID comes from the environment – localhost locally, kloen.nu on the server")
+    void passkeys_relyingPartyId_fromTheEnvironment() {
+        assertThat(realm.path("webAuthnPolicyPasswordlessRpId").asString()).isEqualTo("${LINDEN_PASSKEY_RP_ID}");
+        assertThat(realm.path("webAuthnPolicyRpId").asString()).isEqualTo("${LINDEN_PASSKEY_RP_ID}");
+    }
+
+    @Test
+    @DisplayName("passkeys: the phone's screen lock is always asked, and the passkey lives on the device (no username needed)")
+    void passkeys_userVerificationRequired_andDiscoverable() {
+        assertThat(realm.path("webAuthnPolicyPasswordlessUserVerificationRequirement").asString()).isEqualTo("required");
+        assertThat(realm.path("webAuthnPolicyPasswordlessRequireResidentKey").asString()).isEqualTo("Yes");
+    }
+
+    @Test
+    @DisplayName("passkeys: no attestation – Keycloak never asks which make and model of device made the passkey")
+    void passkeys_noAttestation() {
+        assertThat(realm.path("webAuthnPolicyPasswordlessAttestationConveyancePreference").asString()).isEqualTo("none");
+    }
+
+    @Test
+    @DisplayName("Keycloak's account pages are switched off – people never see Keycloak (SEC-003)")
+    void accountConsole_isSwitchedOff() {
+        for (String clientId : List.of("account", "account-console")) {
+            assertThat(client(clientId).path("enabled").asBoolean(true)).as(clientId + " enabled").isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("realm app's admin-cli is switched off – no admins of its own, no password door (ADR-0012)")
+    void adminCli_isSwitchedOff() {
+        JsonNode adminCli = client("admin-cli");
+
+        assertThat(adminCli.path("enabled").asBoolean(true)).as("enabled").isFalse();
+        assertThat(adminCli.path("directAccessGrantsEnabled").asBoolean(true)).as("directAccessGrantsEnabled").isFalse();
+    }
+
+    @Test
+    @DisplayName("Keycloak never sends its own verify-your-email link – the right code verifies the address (ADR-0012, SEC-021)")
+    void verifyEmail_isOff_writtenExplicitly() {
+        assertThat(realm.has("verifyEmail")).as("written down, not left to Keycloak's default").isTrue();
+        assertThat(realm.path("verifyEmail").asBoolean(true)).isFalse();
+    }
+
+    @Test
     @DisplayName("there is no password to reset – Keycloak's reset pages stay closed (ADR-0012)")
     void passwordReset_isOff() {
         assertThat(realm.path("resetPasswordAllowed").asBoolean()).isFalse();

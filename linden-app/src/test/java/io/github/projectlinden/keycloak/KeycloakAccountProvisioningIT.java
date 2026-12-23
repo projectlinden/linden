@@ -74,6 +74,7 @@ class KeycloakAccountProvisioningIT {
                 .withEnv("LINDEN_SMTP_HOST", "localhost")
                 .withEnv("LINDEN_SMTP_PORT", "1025")
                 .withEnv("LINDEN_SMTP_FROM", "login@example.org")
+                .withEnv("LINDEN_PASSKEY_RP_ID", "localhost")
                 .withCopyFileToContainer(MountableFile.forHostPath(PLUGIN_JAR), "/opt/keycloak/providers/linden-keycloak.jar")
                 .withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE), "/opt/keycloak/data/import/app-realm.json")
                 .withExposedPorts(8080)
@@ -157,6 +158,55 @@ class KeycloakAccountProvisioningIT {
             assertThat(events.get(i).has("representation"))
                     .as("the event must not carry the request – it holds the email")
                     .isFalse();
+        }
+    }
+
+    // --- Keycloak's account pages are switched off (SEC-003) ----------------------------------------------------------
+
+    @Test
+    @DisplayName("the account pages can't be opened – people never see Keycloak (SEC-003)")
+    void accountConsole_cannotBeOpened() {
+        int status = http.get()
+                .uri(baseUrl + "/realms/app/account")
+                .retrieve()
+                .onStatus(code -> true, (req, res) -> { })   // every status is an answer here, not an error
+                .toBodilessEntity()
+                .getStatusCode().value();
+
+        assertThat(status).as("GET /realms/app/account").isBetween(400, 499);
+    }
+
+    @Test
+    @DisplayName("new accounts get no right to the account pages – manage-account and view-profile are no default roles")
+    void defaultRoles_holdNoAccountPageRights() {
+        JsonNode defaultRoles = adminGet("/admin/realms/app/roles/default-roles-app/composites");
+
+        assertThat(names(defaultRoles)).doesNotContain("manage-account", "manage-account-links", "view-profile");
+    }
+
+    @Test
+    @DisplayName("no client of realm app takes a password at the token endpoint – Keycloak refuses the client, not the password")
+    void directGrant_isRefusedForTheClient() {
+        // A refused *password* (invalid_grant) would mean the door is open and only the password was wrong.
+        // We want the *client* refused, whatever the password: invalid_client or unauthorized_client.
+        for (String clientId : List.of("admin-cli", "web")) {
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("grant_type", "password");
+            form.add("client_id", clientId);
+            form.add("username", "fake-person-000@example.org");
+            form.add("password", "fake-password-000");
+
+            String answer = http.post()
+                    .uri(baseUrl + "/realms/app/protocol/openid-connect/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
+                    .retrieve()
+                    .onStatus(code -> true, (req, res) -> { })   // every status is an answer here, not an error
+                    .body(String.class);
+
+            assertThat(JSON.readTree(answer).path("error").asString())
+                    .as("the token endpoint's answer for " + clientId)
+                    .isIn("invalid_client", "unauthorized_client");
         }
     }
 

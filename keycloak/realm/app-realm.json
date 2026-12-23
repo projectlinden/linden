@@ -18,6 +18,7 @@
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 36000,
+  "verifyEmail": false,
   "loginTheme": "linden",
   "emailTheme": "linden",
   "smtpServer": {
@@ -32,6 +33,21 @@
     "timeout": "10000",
     "writeTimeout": "10000"
   },
+  "webAuthnPolicyPasswordlessRpEntityName": "Klön",
+  "webAuthnPolicyPasswordlessRpId": "${LINDEN_PASSKEY_RP_ID}",
+  "webAuthnPolicyPasswordlessSignatureAlgorithms": [
+    "ES256",
+    "RS256"
+  ],
+  "webAuthnPolicyPasswordlessAttestationConveyancePreference": "none",
+  "webAuthnPolicyPasswordlessAuthenticatorAttachment": "not specified",
+  "webAuthnPolicyPasswordlessRequireResidentKey": "Yes",
+  "webAuthnPolicyPasswordlessUserVerificationRequirement": "required",
+  "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": false,
+  "webAuthnPolicyPasswordlessAcceptableAaguids": [],
+  "webAuthnPolicyPasswordlessExtraOrigins": [],
+  "webAuthnPolicyRpId": "${LINDEN_PASSKEY_RP_ID}",
+  "webAuthnPolicyExtraOrigins": [],
   "browserFlow": "passkey or code",
   "authenticationFlows": [
     {
@@ -229,6 +245,39 @@
         "kc-admin-api"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "account",
+      "name": "Account",
+      "description": "Switched off (SEC-003): people never see Keycloak's account pages – what they need comes in the app.",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "account-console",
+      "name": "Account console",
+      "description": "Switched off (SEC-003): people never see Keycloak's account pages – what they need comes in the app.",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "admin-cli",
+      "name": "Admin CLI",
+      "description": "Switched off: realm app has no admins of its own (they live in master), and this client would let a password be sent straight to the token endpoint (ADR-0012).",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
     }
   ],
   "clientScopeMappings": {
