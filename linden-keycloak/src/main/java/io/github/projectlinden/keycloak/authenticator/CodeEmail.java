@@ -44,7 +44,8 @@ public final class CodeEmail {
     }
 
     /**
-     * The sending as work for SameAnswerTime – ids only: the request's own models must not cross threads.
+     * The sending as work for SameAnswerTime – plain values only (ids, the typed address, the code): the request's own
+     * models must not cross threads. The account is looked up here, never in the request (same time for every address).
      */
     public Runnable sending(String code, String realmId, String typedAddress) {
         String spacedCode = spaced(code);
@@ -96,7 +97,7 @@ public final class CodeEmail {
         if (realm == null) {
             return;
         }
-        session.getContext().setRealm(realm); // (1) first: Keycloak's own lookups ask the session for its realm
+        session.getContext().setRealm(realm); // first: Keycloak's own lookups ask the session for its realm
         UserModel user = session.users().getUserByEmail(realm, typedAddress);
         if (user == null || !user.isEnabled()) {
             return; // no account (or a disabled one): nothing is sent – and nobody can tell, the page already answered
