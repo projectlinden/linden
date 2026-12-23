@@ -42,7 +42,7 @@ public final class AddressHintConditionFactory implements ConditionalAuthenticat
 
     @Override
     public String getHelpText() {
-        return "True when the login came with login_hint (the join flow).";
+        return "True when the login came with login_hint (the join flow) – or without it, when negated.";
     }
 
     @Override
@@ -52,7 +52,7 @@ public final class AddressHintConditionFactory implements ConditionalAuthenticat
 
     @Override
     public boolean isConfigurable() {
-        return false;
+        return true; // one switch: negate – the flow uses this condition twice, once each way
     }
 
     @Override
@@ -70,7 +70,12 @@ public final class AddressHintConditionFactory implements ConditionalAuthenticat
 
     @Override
     public List<ProviderConfigProperty> getConfigProperties() {
-        return List.of();
+        return List.of(new ProviderConfigProperty(
+                AddressHintCondition.NEGATE_SETTING,
+                "Negate",
+                "True when the login came WITHOUT an address.",
+                ProviderConfigProperty.BOOLEAN_TYPE,
+                false));
     }
 
     @Override

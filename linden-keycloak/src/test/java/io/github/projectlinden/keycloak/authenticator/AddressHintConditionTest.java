@@ -7,8 +7,11 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.keycloak.authentication.AuthenticationFlowContext;
+import org.keycloak.models.AuthenticatorConfigModel;
+import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
 class AddressHintConditionTest {
@@ -40,17 +43,54 @@ class AddressHintConditionTest {
     }
 
     @Test
+    void matchCondition_negated_aLoginWithoutAnAddress_isTrue() {
+        // The flow's other branch: passkey first – for every login that did NOT come with an address.
+        givenHint(null);
+        givenNegated("true");
+
+        assertThat(condition.matchCondition(context)).isTrue();
+    }
+
+    @Test
+    void matchCondition_negated_aLoginWithAnAddress_isFalse() {
+        givenHint("erik@example.com");
+        givenNegated("true");
+
+        assertThat(condition.matchCondition(context)).isFalse();
+    }
+
+    @Test
+    void matchCondition_negateSetToAnythingButTrue_isNotNegated() {
+        givenHint("erik@example.com");
+        givenNegated("yes");
+
+        assertThat(condition.matchCondition(context)).isTrue();
+    }
+
+    @Test
+    void matchCondition_aConfigWithoutSettings_isNotNegated() {
+        givenHint("erik@example.com");
+        AuthenticatorConfigModel config = new AuthenticatorConfigModel();
+        when(context.getAuthenticatorConfig()).thenReturn(config);
+
+        assertThat(condition.matchCondition(context)).isTrue();
+    }
+
+    @Test
     void requiresUser_isFalse_nobodyIsKnownYet() {
         assertThat(condition.requiresUser()).isFalse();
     }
 
     @Test
-    void factory_handsOutOneCondition_andShowsNoSettings() {
+    void factory_handsOutOneCondition_withOneSetting_negate() {
         AddressHintConditionFactory factory = new AddressHintConditionFactory();
 
         assertThat(factory.getSingleton()).isSameAs(factory.getSingleton());
         assertThat(factory.create(null)).isSameAs(factory.getSingleton());
-        assertThat(factory.isConfigurable()).isFalse();
+        assertThat(factory.isConfigurable()).isTrue();
+        assertThat(factory.getConfigProperties())
+                .extracting(ProviderConfigProperty::getName)
+                .containsExactly("negate");
         assertThat(factory.getId()).isEqualTo("conditional-address-hint");
     }
 
@@ -64,6 +104,12 @@ class AddressHintConditionTest {
         }
 
         assertThat(services.lines()).contains(AddressHintConditionFactory.class.getName());
+    }
+
+    private void givenNegated(String negate) {
+        AuthenticatorConfigModel config = new AuthenticatorConfigModel();
+        config.setConfig(Map.of("negate", negate));
+        when(context.getAuthenticatorConfig()).thenReturn(config);
     }
 
     private void givenHint(String hint) {
