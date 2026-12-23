@@ -13,6 +13,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,6 +35,10 @@ class AuthSettingsTest {
     private static final Path REALM_FILE = Path.of("../keycloak/realm/app-realm.json");
     private static final String WEB_CLIENT = "web";
     private static final String ACCOUNTS_CLIENT = "accounts";
+    private static final String LOGIN_FLOW = "passkey or code";
+    /** Every step a login flow may use – no password step, no reset, nothing else (ADR-0012). */
+    private static final Set<String> ALLOWED_LOGIN_STEPS = Set.of(
+            "auth-cookie", "webauthn-authenticator-passwordless", "email-code", "conditional-address-hint");
 
     private static Properties settings;
     private static JsonNode realm;
@@ -213,6 +219,151 @@ class AuthSettingsTest {
         assertThat(realm.path("adminEventsDetailsEnabled").asBoolean())
                 .as("details would put the email into the event log")
                 .isFalse();
+    }
+
+    @Test
+    @DisplayName("the realm logs people in with our flow – passkey or email code (ADR-0012)")
+    void browserFlow_isPasskeyOrCode() {
+        assertThat(realm.path("browserFlow").asString()).isEqualTo(LOGIN_FLOW);
+        assertThat(flow(LOGIN_FLOW).path("topLevel").asBoolean()).as("a top-level flow").isTrue();
+    }
+
+    @Test
+    @DisplayName("no flow in the realm file has a password step – only the allowed steps (ADR-0012)")
+    void everyFlow_usesOnlyAllowedSteps() {
+        // given
+        Set<String> used = new TreeSet<>();
+        JsonNode flows = realm.path("authenticationFlows");
+        for (int i = 0; i < flows.size(); i++) {
+            JsonNode executions = flows.get(i).path("authenticationExecutions");
+            for (int j = 0; j < executions.size(); j++) {
+                if (!executions.get(j).path("authenticatorFlow").asBoolean()) {
+                    used.add(executions.get(j).path("authenticator").asString());
+                }
+            }
+        }
+
+        // then
+        assertThat(used).as("steps used by the realm's flows").isNotEmpty().isSubsetOf(ALLOWED_LOGIN_STEPS);
+    }
+
+    @Test
+    @DisplayName("every sub-flow the login flow points to exists – a typo would stop the realm import")
+    void loginFlow_everySubFlowExists() {
+        // given
+        List<String> reached = new ArrayList<>();
+        collectSubFlows(LOGIN_FLOW, reached);
+
+        // then – the four sub-flows below the top flow, each found by its alias
+        assertThat(reached).containsExactlyInAnyOrder(
+                "passkey or code - forms",
+                "came with an address",
+                "came without an address",
+                "passkey or code - choice");
+    }
+
+    @Test
+    @DisplayName("without an address: the passkey comes first, the email code is the other way (ADR-0012 decision 5)")
+    void choice_passkeyFirst_thenTheCode() {
+        // given
+        JsonNode passkey = execution("passkey or code - choice", "webauthn-authenticator-passwordless");
+        JsonNode code = execution("passkey or code - choice", "email-code");
+
+        // then
+        assertThat(passkey.path("requirement").asString()).isEqualTo("ALTERNATIVE");
+        assertThat(code.path("requirement").asString()).isEqualTo("ALTERNATIVE");
+        assertThat(passkey.path("priority").asInt()).isLessThan(code.path("priority").asInt());
+    }
+
+    @Test
+    @DisplayName("with an address (the join flow): straight to the email code – no passkey page")
+    void cameWithAnAddress_goesStraightToTheCode() {
+        // given
+        JsonNode condition = execution("came with an address", "conditional-address-hint");
+        JsonNode code = execution("came with an address", "email-code");
+
+        // then
+        assertThat(condition.path("requirement").asString()).isEqualTo("REQUIRED");
+        assertThat(condition.has("authenticatorConfig")).as("this branch's condition is not negated").isFalse();
+        assertThat(code.path("requirement").asString()).isEqualTo("REQUIRED");
+    }
+
+    @Test
+    @DisplayName("without an address: the condition is negated with exactly \"true\" – a typo would lock everyone out")
+    void cameWithoutAnAddress_conditionIsNegated() {
+        // given
+        String configAlias = execution("came without an address", "conditional-address-hint")
+                .path("authenticatorConfig").asString();
+
+        // then
+        assertThat(authenticatorConfig(configAlias).path("config").path("negate").asString()).isEqualTo("true");
+    }
+
+    @Test
+    @DisplayName("no client may send a password straight to Keycloak (direct grants off everywhere – ADR-0012)")
+    void directGrants_offForEveryClient() {
+        JsonNode clients = realm.get("clients");
+        for (int i = 0; i < clients.size(); i++) {
+            JsonNode client = clients.get(i);
+            assertThat(client.path("directAccessGrantsEnabled").asBoolean())
+                    .as("directAccessGrantsEnabled of " + client.path("clientId").asString())
+                    .isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("the realm uses our login and email theme – Keycloak's own has no email-code page or email")
+    void themes_areOurs() {
+        assertThat(realm.path("loginTheme").asString()).as("loginTheme").isEqualTo("linden");
+        assertThat(realm.path("emailTheme").asString()).as("emailTheme").isEqualTo("linden");
+    }
+
+    @Test
+    @DisplayName("there is no password to reset – Keycloak's reset pages stay closed (ADR-0012)")
+    void passwordReset_isOff() {
+        assertThat(realm.path("resetPasswordAllowed").asBoolean()).isFalse();
+    }
+
+    private static JsonNode flow(String alias) {
+        JsonNode flows = realm.path("authenticationFlows");
+        for (int i = 0; i < flows.size(); i++) {
+            if (alias.equals(flows.get(i).path("alias").asString())) {
+                return flows.get(i);
+            }
+        }
+        throw new AssertionError("The realm file has no flow \"" + alias + "\"");
+    }
+
+    private static JsonNode execution(String flowAlias, String authenticator) {
+        JsonNode executions = flow(flowAlias).path("authenticationExecutions");
+        for (int i = 0; i < executions.size(); i++) {
+            if (authenticator.equals(executions.get(i).path("authenticator").asString())) {
+                return executions.get(i);
+            }
+        }
+        throw new AssertionError("The flow \"" + flowAlias + "\" has no step \"" + authenticator + "\"");
+    }
+
+    private static JsonNode authenticatorConfig(String alias) {
+        JsonNode configs = realm.path("authenticatorConfig");
+        for (int i = 0; i < configs.size(); i++) {
+            if (alias.equals(configs.get(i).path("alias").asString())) {
+                return configs.get(i);
+            }
+        }
+        throw new AssertionError("The realm file has no authenticator config \"" + alias + "\"");
+    }
+
+    /** Walks the flow tree; flow(...) fails on an alias that doesn't exist. */
+    private static void collectSubFlows(String alias, List<String> reached) {
+        JsonNode executions = flow(alias).path("authenticationExecutions");
+        for (int i = 0; i < executions.size(); i++) {
+            if (executions.get(i).path("authenticatorFlow").asBoolean()) {
+                String subFlow = executions.get(i).path("flowAlias").asString();
+                reached.add(subFlow);
+                collectSubFlows(subFlow, reached);
+            }
+        }
     }
 
     private static JsonNode client(String clientId) {

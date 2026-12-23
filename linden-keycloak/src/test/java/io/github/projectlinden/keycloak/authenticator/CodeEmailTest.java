@@ -1,12 +1,14 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +26,8 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.RealmProvider;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.UserProvider;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 class CodeEmailTest {
 
@@ -73,6 +77,30 @@ class CodeEmailTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void sendIn_handsKeycloakTemplateValuesItCanAddTo() throws EmailException {
+        // Keycloak adds its own values (realm name, locale …) to the map we pass – an immutable Map.of made every
+        // send fail with UnsupportedOperationException. Found in the first real login, 2026-12-23.
+        ArgumentCaptor<Map<String, Object>> values = ArgumentCaptor.forClass(Map.class);
+
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
+
+        verify(emails).send(anyString(), anyList(), anyString(), values.capture());
+        assertThatCode(() -> values.getValue().put("realmName", "fake-realm")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void sendIn_bindsTheRealm_beforeLookingUpTheAccount() {
+        // Keycloak's user lookup asks the session for its realm (organizations) – unbound, it throws
+        // IllegalArgumentException. Found in the first real login, 2026-12-23.
+        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
+
+        InOrder order = inOrder(context, users);
+        order.verify(context).setRealm(realm);
+        order.verify(users).getUserByEmail(realm, TYPED_ADDRESS);
+    }
+
+    @Test
     void sendIn_anAddressWithoutAnAccount_sendsNothing() throws EmailException {
         when(users.getUserByEmail(realm, TYPED_ADDRESS)).thenReturn(null);
 
@@ -104,11 +132,56 @@ class CodeEmailTest {
         doThrow(new EmailException("550 no such user fake-person-000@example.org, code 482 913"))
                 .when(emails).send(anyString(), any(), anyString(), any());
 
+        // The message is built from types and code lines only – so it is safe to log as it is.
         assertThatThrownBy(() -> CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913"))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(CodeEmail.CodeEmailFailure.class)
                 .hasNoCause()
                 .message()
+                .contains("EmailException")
+                .contains(" – at ")
                 .doesNotContain("@")
                 .doesNotContain("482");
+    }
+
+    @Test
+    void causeTypes_namesEveryKindOfFailure_neverItsText() {
+        Exception failure = new IllegalStateException(
+                "fake outer for fake-person-000@example.org",
+                new EmailException("550 no such user fake-person-000@example.org", new RuntimeException("482 913")));
+
+        String types = CodeEmail.causeTypes(failure);
+
+        assertThat(types).isEqualTo("IllegalStateException <- EmailException <- RuntimeException");
+    }
+
+    @Test
+    void whereItFailed_namesTheCodeLines_neverTheText() {
+        Exception failure = new IllegalStateException(
+                "fake outer", new IllegalArgumentException("fake-person-000@example.org 482 913"));
+
+        String where = CodeEmail.whereItFailed(failure);
+
+        assertThat(where)
+                .contains("CodeEmailTest.whereItFailed_namesTheCodeLines_neverTheText")
+                .doesNotContain("@")
+                .doesNotContain("482");
+    }
+
+    @Test
+    void whereItFailed_showsAtMostTwelveLines() {
+        String where = CodeEmail.whereItFailed(new IllegalArgumentException("fake"));
+
+        assertThat(where.split(" \\| ")).hasSizeLessThanOrEqualTo(12);
+    }
+
+    @Test
+    void causeTypes_stopsAfterTenCauses_evenForAnEndlessChain() {
+        Exception endless = new IllegalStateException("fake");
+        Exception middle = new IllegalArgumentException("fake", endless);
+        endless.initCause(middle); // a loop: each is the other's cause
+
+        String types = CodeEmail.causeTypes(endless);
+
+        assertThat(types.split(" <- ")).hasSize(10);
     }
 }

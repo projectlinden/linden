@@ -22,10 +22,12 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -41,6 +43,11 @@ class KeycloakAccountProvisioningIT {
 
     private static final Path COMPOSE_FILE = Path.of("../docker-compose.yml");
     private static final Path REALM_FILE = Path.of("../keycloak/realm/app-realm.json");
+    // Our Keycloak plugin – the realm's login flow and themes need it, just as in docker-compose.yml
+    private static final Path PLUGIN_JAR = Path.of("../linden-keycloak/target/keycloak-providers/linden-keycloak.jar");
+    // 32 bytes, obviously fake on purpose – encoded here, so no random-looking text sits in Git (gitleaks)
+    private static final String CODE_KEY = Base64.getEncoder()
+            .encodeToString("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
     // Obviously fake on purpose – gitleaks
     private static final String SECRET = "fake-client-secret-000";
     private static final String ADMIN = "test-admin";
@@ -54,11 +61,20 @@ class KeycloakAccountProvisioningIT {
 
     @BeforeAll
     static void startKeycloak() throws IOException {
+        assertThat(Files.exists(PLUGIN_JAR))
+                .as("the plugin jar is missing – build linden-keycloak first (./mvnw -pl linden-keycloak package)")
+                .isTrue();
         keycloak = new GenericContainer<>(DockerImageName.parse(keycloakImageFromCompose()))
                 .withCommand("start-dev", "--import-realm")
                 .withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", ADMIN)
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD)
                 .withEnv("LINDEN_ACCOUNTS_CLIENT_SECRET", SECRET)
+                // The same settings Compose gives Keycloak; no mail server here – this test sends no email
+                .withEnv("KC_SPI_AUTHENTICATOR__EMAIL_CODE__CODE_KEY", CODE_KEY)
+                .withEnv("LINDEN_SMTP_HOST", "localhost")
+                .withEnv("LINDEN_SMTP_PORT", "1025")
+                .withEnv("LINDEN_SMTP_FROM", "login@example.org")
+                .withCopyFileToContainer(MountableFile.forHostPath(PLUGIN_JAR), "/opt/keycloak/providers/linden-keycloak.jar")
                 .withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE), "/opt/keycloak/data/import/app-realm.json")
                 .withExposedPorts(8080)
                 .waitingFor(Wait.forHttp("/realms/app").forPort(8080).withStartupTimeout(Duration.ofMinutes(3)));
