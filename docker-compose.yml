@@ -62,6 +62,9 @@ services:
       LINDEN_SMTP_HOST: ${LINDEN_SMTP_HOST:-mailpit}
       LINDEN_SMTP_PORT: ${LINDEN_SMTP_PORT:-1025}
       LINDEN_SMTP_FROM: ${LINDEN_SMTP_FROM:-login@example.org}
+      # The passkeys' relying-party ID (ADR-0012 decision 8): localhost for plain localhost, kloen.nu for the dev.
+      # names and the server – chosen once, before the first passkey exists; it can never change afterwards.
+      LINDEN_PASSKEY_RP_ID: ${LINDEN_PASSKEY_RP_ID:-localhost}
       KC_HEALTH_ENABLED: "true"
       # Metrics on the management port (9000) – only reachable inside the Docker network (ADR-0003)
       KC_METRICS_ENABLED: "true"

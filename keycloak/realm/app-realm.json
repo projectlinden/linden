@@ -32,6 +32,21 @@
     "timeout": "10000",
     "writeTimeout": "10000"
   },
+  "webAuthnPolicyPasswordlessRpEntityName": "Klön",
+  "webAuthnPolicyPasswordlessRpId": "${LINDEN_PASSKEY_RP_ID}",
+  "webAuthnPolicyPasswordlessSignatureAlgorithms": [
+    "ES256",
+    "RS256"
+  ],
+  "webAuthnPolicyPasswordlessAttestationConveyancePreference": "none",
+  "webAuthnPolicyPasswordlessAuthenticatorAttachment": "not specified",
+  "webAuthnPolicyPasswordlessRequireResidentKey": "Yes",
+  "webAuthnPolicyPasswordlessUserVerificationRequirement": "required",
+  "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister": false,
+  "webAuthnPolicyPasswordlessAcceptableAaguids": [],
+  "webAuthnPolicyPasswordlessExtraOrigins": [],
+  "webAuthnPolicyRpId": "${LINDEN_PASSKEY_RP_ID}",
+  "webAuthnPolicyExtraOrigins": [],
   "browserFlow": "passkey or code",
   "authenticationFlows": [
     {

@@ -74,6 +74,7 @@ class KeycloakAccountProvisioningIT {
                 .withEnv("LINDEN_SMTP_HOST", "localhost")
                 .withEnv("LINDEN_SMTP_PORT", "1025")
                 .withEnv("LINDEN_SMTP_FROM", "login@example.org")
+                .withEnv("LINDEN_PASSKEY_RP_ID", "localhost")
                 .withCopyFileToContainer(MountableFile.forHostPath(PLUGIN_JAR), "/opt/keycloak/providers/linden-keycloak.jar")
                 .withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE), "/opt/keycloak/data/import/app-realm.json")
                 .withExposedPorts(8080)
