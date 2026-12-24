@@ -71,6 +71,33 @@
         <finalName>linden-keycloak</finalName>
         <plugins>
             <plugin>
+                <!-- The theme's colours, sizes and font come from the app's own tokens.css – copied into the jar while
+                     building, so there is one source and never a second copy in Git (decided 2026-12-24).
+                     TokensCopyTest checks the jar's copy is identical. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-app-tokens</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/theme/linden/login/resources/css</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}/../web/linden-web/src/styles</directory>
+                                    <includes>
+                                        <include>tokens.css</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <configuration>
