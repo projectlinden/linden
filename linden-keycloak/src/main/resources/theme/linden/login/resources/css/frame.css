@@ -218,8 +218,11 @@ body {
    * The field reaches one box past the last box, and this clips it: the spacing after the 6th digit then always
    * fits, so the browser never scrolls the digits sideways out of their boxes. The focus ring goes on this wrapper,
    * which its own clipping doesn't touch.
+   * clip, not hidden: "hidden" still lets the browser scroll the wrapper to show the caret – boxes and all slide
+   * left. "clip" can't be scrolled at all. Older browsers without clip fall back to hidden.
    */
   overflow: hidden;
+  overflow: clip;
   border-radius: var(--radius-md);
 }
 
