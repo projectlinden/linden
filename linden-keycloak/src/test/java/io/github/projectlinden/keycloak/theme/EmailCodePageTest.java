@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
 import java.util.Properties;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ class EmailCodePageTest {
 
     private static final String LOGIN_THEME = "theme/linden/login/";
     private static final Pattern MSG_KEY = Pattern.compile("msg\\(\"([A-Za-z0-9.]+)\"");
+    private static final Pattern SCRIPT_TAG = Pattern.compile("<script[^>]*>.*?</script>", Pattern.DOTALL);
     private static final Pattern FREEMARKER_COMMENT = Pattern.compile("<#--.*?-->", Pattern.DOTALL);
 
     @Test
@@ -63,12 +65,30 @@ class EmailCodePageTest {
     }
 
     @Test
-    void theCodeStep_alwaysHasALogInButton_andThePageHasNoScript() throws IOException {
-        // Works with scripts off: nothing submits for the person (UX-003 item 4).
-        String page = pageWithoutComments();
+    void theCodeStep_alwaysHasALogInButton_andLoadsOnlyOurOwnScriptFile() throws IOException {
+        // Works with scripts off: the Log in button is always there, nothing submits for the person (UX-003 item 4).
+        // The one script is our own file – no inline script and no on…= handlers, so a strict
+        // Content-Security-Policy (script-src 'self') never has to allow inline code.
+        String page = pageWithoutComments().toLowerCase(java.util.Locale.ROOT);
 
         assertThat(page).contains("value=\"check\"");
-        assertThat(page.toLowerCase(java.util.Locale.ROOT)).doesNotContain("<script");
+        assertThat(SCRIPT_TAG.matcher(page).results().map(MatchResult::group))
+                .containsExactly("<script src=\"${url.resourcespath}/js/code-field.js\" defer></script>");
+        assertThat(page).doesNotContainPattern("\\son[a-z]+=");
+    }
+
+    @Test
+    void theCodeFieldScript_onlyTidiesTheField_neverSubmitsOrSendsAnything() throws IOException {
+        String script = resource(LOGIN_THEME + "resources/js/code-field.js");
+
+        assertThat(script).contains("getElementById(\"code\")").contains("replace(/\\D/g, \"\")");
+        assertThat(script)
+                .doesNotContain(".submit(")
+                .doesNotContain("requestSubmit")
+                .doesNotContain("fetch(")
+                .doesNotContain("XMLHttpRequest")
+                .doesNotContain("sendBeacon")
+                .doesNotContain("localStorage");
     }
 
     @Test

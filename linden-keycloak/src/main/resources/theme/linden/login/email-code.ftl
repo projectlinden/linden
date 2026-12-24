@@ -2,7 +2,8 @@
   The email-code page (UX-003, finished 2026-12-23), in two steps:
     step "address" – type your email, get a code
     step "code"    – type the code from the email
-  Every address gets exactly the same page – known or not (rule E). No script: it works with scripts off.
+  Every address gets exactly the same page – known or not (rule E). It works with scripts off: the only script,
+  js/code-field.js, just keeps the code field to digits so a pasted "827 163" fits the boxes.
   Never add ?no_esc to typedAddress: it is what a stranger typed.
 -->
 <#import "template.ftl" as layout>
@@ -41,6 +42,8 @@
                 <#-- Always a Log in button: no script ever submits for the person (UX-003 item 4). -->
                 <button type="submit" name="action" value="check" class="klon-button klon-button-main">${msg("emailCodeLogIn")}</button>
             </form>
+            <#-- Our own file, never inline script: a strict Content-Security-Policy can allow it by origin alone. -->
+            <script src="${url.resourcesPath}/js/code-field.js" defer></script>
             <#-- "Send a new code" shows after a minute (CSS only) – at once when the code doesn't work any more. -->
             <form class="klon-resend<#if codeNoLongerWorks?? && codeNoLongerWorks> klon-resend-now</#if>" action="${url.loginAction}" method="post">
                 <p class="klon-text">${msg("emailCodeSpam")}</p>

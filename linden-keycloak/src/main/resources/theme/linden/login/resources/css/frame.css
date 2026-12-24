@@ -214,6 +214,13 @@ body {
   position: relative;
   align-self: center;
   width: calc(6 * var(--code-box) + 5 * var(--code-gap));
+  /*
+   * The field reaches one box past the last box, and this clips it: the spacing after the 6th digit then always
+   * fits, so the browser never scrolls the digits sideways out of their boxes. The focus ring goes on this wrapper,
+   * which its own clipping doesn't touch.
+   */
+  overflow: hidden;
+  border-radius: var(--radius-md);
 }
 
 .klon-code-boxes {
@@ -229,10 +236,14 @@ body {
   background: var(--surface);
 }
 
+.klon-code:focus-within {
+  outline: 3px solid var(--action);
+  outline-offset: 4px;
+}
+
 .klon-code-input {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  inset: 0 calc(-1 * (var(--code-box) + var(--code-gap))) 0 0;
   padding: 0 0 0 calc((var(--code-box) - 1ch) / 2);
   border: 0;
   background: transparent;
@@ -244,8 +255,7 @@ body {
 }
 
 .klon-code-input:focus-visible {
-  outline-offset: 4px;
-  border-radius: var(--radius-md);
+  outline: none;
 }
 
 /* "Send a new code" appears after a minute – no script, a CSS delay; at once when the code doesn't work any more. */
