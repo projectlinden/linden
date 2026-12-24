@@ -222,6 +222,17 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("Keycloak's brute-force lockout is off – our plugin's counters are the one limit (ADR-0012, rule E)")
+    void bruteForceLockout_isOff() {
+        // A few failed passkeys must not lock an account: a stranger could lock someone out, and a locked account
+        // could answer differently from an unknown address (rule E). The email code has its own counters per typed
+        // address; a passkey can't be guessed. Written out explicitly – a missing value would only rely on the default.
+        assertThat(realm.has("bruteForceProtected")).as("written out in the realm file").isTrue();
+        assertThat(realm.path("bruteForceProtected").asBoolean(true)).isFalse();
+        assertThat(realm.has("failureFactor")).as("no lockout settings left behind").isFalse();
+    }
+
+    @Test
     @DisplayName("the realm logs people in with our flow – passkey or email code (ADR-0012)")
     void browserFlow_isPasskeyOrCode() {
         assertThat(realm.path("browserFlow").asString()).isEqualTo(LOGIN_FLOW);
