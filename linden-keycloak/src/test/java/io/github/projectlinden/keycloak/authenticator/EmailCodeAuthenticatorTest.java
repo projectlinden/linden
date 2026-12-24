@@ -93,14 +93,6 @@ class EmailCodeAuthenticatorTest {
     }
 
     @Test
-    void authenticate_showsTheAddressStep() {
-        authenticator.authenticate(context);
-
-        verify(page).setAttribute("step", "address");
-        verify(page).createForm("email-code.ftl");
-    }
-
-    @Test
     void authenticate_withAnAddressHint_fillsItIn() {
         // The join flow: the person typed this address on the app's screen seconds ago.
         when(authSession.getClientNote("login_hint")).thenReturn(" Anna@Example.com ");
@@ -122,17 +114,6 @@ class EmailCodeAuthenticatorTest {
         verify(codeGenerator, never()).newCode();
         assertThat(sharedStore).isEmpty();
         assertThat(windowNotes).isEmpty();
-    }
-
-    @Test
-    void authenticate_withAHintThatIsNoAddress_leavesTheFieldEmpty() {
-        for (String hint : new String[] {"not-an-address", "a@b@c.dk", "   ", "a".repeat(300) + "@example.com"}) {
-            when(authSession.getClientNote("login_hint")).thenReturn(hint);
-
-            authenticator.authenticate(context);
-        }
-
-        verify(page, never()).setAttribute(eq("typedAddress"), any());
     }
 
     @Test
@@ -430,7 +411,8 @@ class EmailCodeAuthenticatorTest {
                         EmailCodeAuthenticator.LIMIT_REACHED,
                         EmailCodeAuthenticator.CODE_WRONG,
                         EmailCodeAuthenticator.CODE_USED_UP,
-                        EmailCodeAuthenticator.CODE_EXPIRED));
+                        EmailCodeAuthenticator.CODE_EXPIRED,
+                        EmailCodeAuthenticator.PASSKEY_FAILED));
     }
 
     private void post(String action, String address) {

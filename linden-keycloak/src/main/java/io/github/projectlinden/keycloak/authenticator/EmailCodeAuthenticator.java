@@ -23,7 +23,8 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Logs in with a code sent by email. Every typed address gets the same pages in the same time (rule E).
+ * Logs in with a passkey first, or with a code sent by email (ADR-0012). Every typed address gets the same pages in the
+ * same time (rule E).
  */
 public final class EmailCodeAuthenticator implements Authenticator {
 
@@ -33,6 +34,7 @@ public final class EmailCodeAuthenticator implements Authenticator {
     static final String CODE_WRONG = "emailCodeWrong";
     static final String CODE_USED_UP = "emailCodeUsedUp";
     static final String CODE_EXPIRED = "emailCodeExpired";
+    static final String PASSKEY_FAILED = "passkeyFailed";
 
     private static final int MAX_ADDRESS_LENGTH = 254;
     /**
@@ -67,8 +69,12 @@ public final class EmailCodeAuthenticator implements Authenticator {
     public void authenticate(AuthenticationFlowContext context) {
         String hint = context.getAuthenticationSession().getClientNote(AddressHintCondition.LOGIN_HINT_NOTE);
         String strippedHint = hint == null ? "" : hint.strip();
-        String prefill = isPlausible(strippedHint) ? strippedHint : null;
-        context.challenge(addressPage(context, prefill, null)); // only fills in – never sends a code by itself
+        if (isPlausible(strippedHint)) {
+            // Joining: a new person has no passkey yet. Only fills in – never sends a code by itself.
+            context.challenge(addressPage(context, strippedHint, null));
+            return;
+        }
+        context.challenge(new PasskeyStep(context.getSession()).page(context, null)); // the passkey comes first
     }
 
     @Override
@@ -77,6 +83,16 @@ public final class EmailCodeAuthenticator implements Authenticator {
         IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
         String action = form.getFirst("action");
         switch (action == null ? "" : action) {
+            case "passkey" -> new PasskeyStep(context.getSession()).check(context);
+            case "code" -> { // "Use a code instead"
+                PasskeyStep.forgetChallenge(context);
+                notes.clear();
+                context.challenge(addressPage(context, null, null));
+            }
+            case "back" -> { // "‹ Back" from the address step
+                notes.clear();
+                context.challenge(new PasskeyStep(context.getSession()).page(context, null));
+            }
             case "send" -> sendCode(context, form.getFirst("address"));
             case "check" -> checkCode(context, notes, form.getFirst("code"));
             case "resend" -> notes.typedAddress().ifPresentOrElse(
