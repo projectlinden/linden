@@ -1,0 +1,389 @@
+/*
+ * The frame and the few bricks of Keycloak's pages (UX-003) – the same look as the app's FrontLayout, CalmPage,
+ * Button and InfoBox, written once more in plain CSS. Every value comes from tokens.css (the app's own, copied in at
+ * build time) – no raw colours, sizes or fonts here. When the app's brick changes, change it here too; the screenshot
+ * review compares them side by side.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* --- The frame (FrontLayout) ------------------------------------------------------------------------------------ */
+
+/* The warm light: a glow from the top over a soft gradient – full width, behind the column. */
+.klon-page {
+  --info-box-bg: var(--info-bg-glass);
+
+  background:
+    radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
+    linear-gradient(var(--front-bg-top), var(--bg));
+}
+
+/* Built from the bottom up: the footer room at the lower edge, the action just above it, the welcome in what is left. */
+.klon-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--size-front-column);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.klon-welcome {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: var(--space-front-min);
+}
+
+.klon-action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* One line high even when empty, so the action sits where the front door's Log in sits. */
+.klon-footer {
+  min-height: 1lh;
+  margin-top: var(--space-8);
+  font: var(--text-kicker);
+}
+
+@media (height < 420px) {
+  .klon-frame {
+    padding-top: var(--space-3);
+  }
+}
+
+/*
+ * Pages where you type (bodyClass "klon-typing" – the address and code pages; DESIGN.md § 4, 2026-12-24): built top
+ * down. The phone's keyboard covers the lower half, so the field and its button sit right under the heading, and the
+ * lockup is a little smaller. The free height is left at the bottom, where the keyboard goes.
+ */
+.klon-typing .klon-frame {
+  padding-top: var(--space-8);
+}
+
+.klon-typing .klon-welcome {
+  flex: none;
+  padding-bottom: var(--space-8);
+}
+
+.klon-typing .klon-lockup {
+  height: var(--size-lockup-icon-typing);
+}
+
+/* --- The words (CalmPage) and the lockup ------------------------------------------------------------------------ */
+
+.klon-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.klon-lockup {
+  display: block;
+  width: auto;
+  height: var(--size-lockup-icon);
+}
+
+@media (width >= 600px) and (height >= 600px) {
+  .klon-lockup {
+    height: var(--size-lockup-icon-tablet);
+  }
+}
+
+.klon-title {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--ink);
+}
+
+.klon-title:empty {
+  display: none;
+}
+
+.klon-text {
+  max-width: 300px;
+  margin: 0 auto;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+.klon-subtitle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.klon-subtitle:empty {
+  display: none;
+}
+
+.klon-text strong {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A button that reads like a link inside a sentence ("Not right? Change it") – still a real button: no script. */
+.klon-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.klon-link {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--action);
+  font: var(--text-body);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.klon-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Fields ------------------------------------------------------------------------------------------------------ */
+
+.klon-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.klon-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.klon-field-label {
+  font: var(--text-label);
+  color: var(--ink);
+}
+
+.klon-field-input {
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px solid var(--edge-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.klon-field-error {
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--attention-ink);
+}
+
+/*
+ * Six boxes over one real field (UX-003 item 2): the boxes are drawn behind it, the digits are typed into it – so
+ * the phone's "fill in the code from the email" and screen readers see one ordinary field. Tabular digits make every
+ * digit exactly 1ch wide, so letter-spacing can put each one in the middle of its box.
+ *
+ * The boxes are 46 × 58 px – 316 px for six. On the smallest phones (320 px, 272 px inside the page's margins) they
+ * get narrower, never shorter, so the six always fit (decided 2026-12-24). The form is the yardstick: 100cqi is its
+ * width.
+ */
+.klon-code-form {
+  container-type: inline-size;
+}
+
+.klon-code {
+  --code-box: 38px; /* browsers without container units: narrow enough for any phone */
+  --code-gap: var(--size-code-gap);
+
+  position: relative;
+  align-self: center;
+  width: calc(6 * var(--code-box) + 5 * var(--code-gap));
+  /*
+   * The field reaches one box past the last box, and this clips it: the spacing after the 6th digit then always
+   * fits, so the browser never scrolls the digits sideways out of their boxes. The focus ring goes on this wrapper,
+   * which its own clipping doesn't touch.
+   * clip, not hidden: "hidden" still lets the browser scroll the wrapper to show the caret – boxes and all slide
+   * left. "clip" can't be scrolled at all. Older browsers without clip fall back to hidden.
+   */
+  overflow: hidden;
+  overflow: clip;
+  border-radius: var(--radius-md);
+}
+
+@supports (width: 1cqi) {
+  .klon-code {
+    --code-box: min(var(--size-code-box), (100cqi - 5 * var(--code-gap)) / 6);
+  }
+}
+
+.klon-code-boxes {
+  display: flex;
+  gap: var(--code-gap);
+}
+
+.klon-code-boxes span {
+  width: var(--code-box);
+  height: var(--size-code-box-height);
+  border: 1.5px solid var(--edge-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.klon-code:focus-within {
+  outline: 3px solid var(--action);
+  outline-offset: 4px;
+}
+
+.klon-code-input {
+  position: absolute;
+  inset: 0 calc(-1 * (var(--code-box) + var(--code-gap))) 0 0;
+  padding: 0 0 0 calc((var(--code-box) - 1ch) / 2);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-screen-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: calc(var(--code-box) + var(--code-gap) - 1ch);
+  caret-color: var(--action);
+}
+
+.klon-code-input:focus-visible {
+  outline: none;
+}
+
+/* "Send a new code" appears after a minute – no script, a CSS delay; at once when the code doesn't work any more. */
+.klon-resend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.klon-resend .klon-button {
+  visibility: hidden;
+  animation: klon-appear 0s 60s forwards;
+}
+
+.klon-resend-now .klon-button {
+  visibility: visible;
+  animation: none;
+}
+
+@keyframes klon-appear {
+  to {
+    visibility: visible;
+  }
+}
+
+/* --- Buttons (Button) -------------------------------------------------------------------------------------------- */
+
+.klon-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.klon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-6);
+  border: 0;
+  font: var(--text-button);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.klon-button-main {
+  min-height: var(--size-button);
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.klon-button-quiet {
+  min-height: 48px;
+  background: none;
+  color: var(--ink-muted);
+}
+
+/* --- The grey box (InfoBox) and the amber note (AttentionNote) -------------------------------------------------- */
+
+.klon-info {
+  margin: 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--info-box-bg, var(--info-bg));
+  color: var(--info-ink);
+  font: var(--text-label);
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Errors are never red: the amber note, calm words. */
+.klon-note {
+  margin: 0;
+  padding: 14px var(--space-4);
+  border: 1px solid var(--attention-edge);
+  border-radius: var(--radius-md);
+  background: var(--attention-bg);
+  color: var(--attention-ink);
+  font: var(--text-label);
+  font-weight: 400;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

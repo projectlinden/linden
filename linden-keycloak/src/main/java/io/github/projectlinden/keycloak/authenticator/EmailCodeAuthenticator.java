@@ -83,8 +83,9 @@ public final class EmailCodeAuthenticator implements Authenticator {
                     typedAddress -> sendCode(context, typedAddress),
                     () -> context.challenge(addressPage(context, null, null)));
             case "change" -> {
+                String previousAddress = notes.typedAddress().orElse(null);
                 notes.clear();
-                context.challenge(addressPage(context, null, null));
+                context.challenge(addressPage(context, previousAddress, null)); // the typo is fixed in place, not typed again
             }
             default -> context.challenge(addressPage(context, null, null));
         }
@@ -132,7 +133,7 @@ public final class EmailCodeAuthenticator implements Authenticator {
             context.challenge(addressPage(context, shownBack, ADDRESS_INVALID));
             return;
         }
-        
+
         notes.saveTypedAddress(typedAddress);
 
         Instant now = clock.instant();
@@ -171,7 +172,8 @@ public final class EmailCodeAuthenticator implements Authenticator {
     private static Response codePage(AuthenticationFlowContext context, String typedAddress, String errorKey) {
         LoginFormsProvider page = context.form()
                 .setAttribute("step", "code")
-                .setAttribute("typedAddress", typedAddress);
+                .setAttribute("typedAddress", typedAddress)
+                .setAttribute("codeNoLongerWorks", CODE_USED_UP.equals(errorKey) || CODE_EXPIRED.equals(errorKey));
         if (errorKey != null) {
             page.setError(errorKey);
         }

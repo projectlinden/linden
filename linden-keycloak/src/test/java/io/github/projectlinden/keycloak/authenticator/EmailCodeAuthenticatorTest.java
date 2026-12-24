@@ -368,15 +368,38 @@ class EmailCodeAuthenticatorTest {
     }
 
     @Test
-    void change_forgetsTheCodeAndTheAddress_andShowsAnEmptyAddressStep() {
+    void change_forgetsTheCode_andShowsTheAddressStepWithTheAddressFilledIn() {
+        // "Not right? Change it" – the typo is fixed in place, not typed again (UX-001 item 3, UX-003).
         post("send", ADDRESS);
         clearInvocations(page);
 
         post("change", null);
 
-        assertThat(windowNotes).isEmpty();
+        assertThat(new IssuedCodeNotes(authSession).load()).isEmpty();
         verify(page).setAttribute("step", "address");
-        verify(page, never()).setAttribute(eq("typedAddress"), any());
+        verify(page).setAttribute("typedAddress", ADDRESS);
+    }
+
+    @Test
+    void codePage_saysWhenTheCodeNoLongerWorks_soSendANewCodeShowsAtOnce() {
+        post("send", ADDRESS);
+        verify(page).setAttribute("codeNoLongerWorks", false);
+
+        when(clock.instant()).thenReturn(NOW.plus(Duration.ofMinutes(10)));
+        postCode(FIRST_CODE);
+
+        verify(page).setAttribute("codeNoLongerWorks", true);
+    }
+
+    @Test
+    void codePage_aWrongCode_stillWorks_soSendANewCodeWaits() {
+        post("send", ADDRESS);
+        clearInvocations(page);
+
+        postCode("111111");
+
+        verify(page).setAttribute("codeNoLongerWorks", false);
+        verify(page, never()).setAttribute("codeNoLongerWorks", true);
     }
 
     @Test

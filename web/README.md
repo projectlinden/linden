@@ -124,6 +124,9 @@ Run them in `web/`.
   `npm run build` the second.
 - **Fonts are self-hosted** – Figtree comes from the npm package `@fontsource-variable/figtree` (SIL Open Font
   License), bundled into our build: no font CDN at runtime (CSP `font-src 'self'`, VISION § 6).
+  **Keycloak's login theme keeps its own copy** (`linden-keycloak/…/theme/linden/login/resources/fonts/`, with
+  `css/fonts.css`) – the backend build runs no npm. **When this package's version moves, copy the two `…-wght-normal.woff2`
+  files there too.** (`tokens.css` needs nothing: the Maven build copies it into the theme by itself.)
 - **Building blocks come from design system v1** – one folder per block in `src/ui/`, its look in a CSS module; a new screen reuses them instead of styling its own buttons or boxes.
 - **The `brand-*` colours belong to the logo only** – never buttons, links or decoration (UX-017). **Klön** appears only as visible text (the tab title, a label) – never in a file, folder, component or class name.
 - **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in

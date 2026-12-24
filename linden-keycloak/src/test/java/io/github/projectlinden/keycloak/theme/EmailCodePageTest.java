@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
 import java.util.Properties;
 import java.util.Set;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ class EmailCodePageTest {
 
     private static final String LOGIN_THEME = "theme/linden/login/";
     private static final Pattern MSG_KEY = Pattern.compile("msg\\(\"([A-Za-z0-9.]+)\"");
+    private static final Pattern SCRIPT_TAG = Pattern.compile("<script[^>]*>.*?</script>", Pattern.DOTALL);
     private static final Pattern FREEMARKER_COMMENT = Pattern.compile("<#--.*?-->", Pattern.DOTALL);
 
     @Test
@@ -55,9 +57,79 @@ class EmailCodePageTest {
     }
 
     @Test
+    void theCodeStep_isOneFieldThePhoneCanFillFromTheEmail() throws IOException {
+        String page = pageWithoutComments();
+
+        assertThat(page).containsOnlyOnce("name=\"code\"");
+        assertThat(page).contains("autocomplete=\"one-time-code\"").contains("inputmode=\"numeric\"");
+    }
+
+    @Test
+    void theCodeStep_alwaysHasALogInButton_andLoadsOnlyOurOwnScriptFile() throws IOException {
+        // Works with scripts off: the Log in button is always there, nothing submits for the person (UX-003 item 4).
+        // The one script is our own file – no inline script and no on…= handlers, so a strict
+        // Content-Security-Policy (script-src 'self') never has to allow inline code.
+        String page = pageWithoutComments().toLowerCase(java.util.Locale.ROOT);
+
+        assertThat(page).contains("value=\"check\"");
+        assertThat(SCRIPT_TAG.matcher(page).results().map(MatchResult::group))
+                .containsExactly("<script src=\"${url.resourcespath}/js/code-field.js\" defer></script>");
+        assertThat(page).doesNotContainPattern("\\son[a-z]+=");
+    }
+
+    @Test
+    void theCodeFieldScript_onlyTidiesTheField_neverSubmitsOrSendsAnything() throws IOException {
+        String script = resource(LOGIN_THEME + "resources/js/code-field.js");
+
+        assertThat(script).contains("getElementById(\"code\")").contains("replace(/\\D/g, \"\")");
+        assertThat(script)
+                .doesNotContain(".submit(")
+                .doesNotContain("requestSubmit")
+                .doesNotContain("fetch(")
+                .doesNotContain("XMLHttpRequest")
+                .doesNotContain("sendBeacon")
+                .doesNotContain("localStorage");
+    }
+
+    @Test
+    void bothSteps_areBuiltTopDown_withTheErrorBetweenTheFieldAndItsButton() throws IOException {
+        // Pages where you type are built top down, so the phone's keyboard never covers the field or its button
+        // (DESIGN.md § 4, 2026-12-24). The error is shown by the page itself, between the field and the button.
+        String page = pageWithoutComments();
+
+        assertThat(page).contains("bodyClass=\"klon-typing\"").contains("displayMessage=false");
+        assertThat(page).containsSubsequence(
+                "class=\"klon-code\"", "<@note/>", "value=\"check\"", "msg(\"emailCodeInfo\")", "value=\"resend\"");
+        assertThat(page).containsSubsequence(
+                "id=\"address\"", "<@note/>", "value=\"send\"", "name=\"authenticationExecution\"");
+    }
+
+    @Test
+    void theError_isPlainlyEscaped() throws IOException {
+        // The page shows the error itself now – escaped like every other text, never through ?no_esc.
+        assertThat(pageWithoutComments()).contains("${message.summary}");
+    }
+
+    @Test
+    void thePage_showsNotKeycloaksTryAnotherWay_butItsOwnBack() throws IOException {
+        // The code step has no other way in; the address step has a plain Back to the passkey (UX-003 item 3).
+        String page = pageWithoutComments();
+
+        assertThat(page).contains("showAnotherWayIfPresent=false");
+        assertThat(page).contains("name=\"authenticationExecution\"");
+    }
+
+    @Test
+    void expiredAndTooManyTries_shareOneText() throws IOException {
+        Properties messages = englishMessages();
+
+        assertThat(messages.getProperty("emailCodeExpired")).isEqualTo(messages.getProperty("emailCodeUsedUp"));
+    }
+
+    @Test
     void theTheme_isRegisteredForKeycloak() throws IOException {
         assertThat(resource("META-INF/keycloak-themes.json")).contains("\"linden\"").contains("\"login\"");
-        assertThat(resource(LOGIN_THEME + "theme.properties")).contains("parent=keycloak.v2");
+        assertThat(resource(LOGIN_THEME + "theme.properties")).contains("parent=base");
     }
 
     private static String pageWithoutComments() throws IOException {
