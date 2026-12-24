@@ -357,6 +357,12 @@ class AuthSettingsTest {
     }
 
     @Test
+    @DisplayName("realm app's admin console is switched off – the admin works through master's console (SEC-003)")
+    void securityAdminConsole_isSwitchedOff() {
+        assertThat(client("security-admin-console").path("enabled").asBoolean(true)).as("enabled").isFalse();
+    }
+
+    @Test
     @DisplayName("realm app's admin-cli is switched off – no admins of its own, no password door (ADR-0012)")
     void adminCli_isSwitchedOff() {
         JsonNode adminCli = client("admin-cli");

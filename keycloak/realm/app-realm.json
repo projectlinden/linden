@@ -278,6 +278,17 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "security-admin-console",
+      "name": "Security Admin Console",
+      "description": "Switched off (SEC-003): realm app has no admins of its own – the admin lives in master and manages app through master's console.",
+      "enabled": false,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
     }
   ],
   "clientScopeMappings": {
