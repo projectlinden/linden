@@ -79,6 +79,24 @@ body {
   }
 }
 
+/*
+ * Pages where you type (bodyClass "klon-typing" – the address and code pages; DESIGN.md § 4, 2026-12-24): built top
+ * down. The phone's keyboard covers the lower half, so the field and its button sit right under the heading, and the
+ * lockup is a little smaller. The free height is left at the bottom, where the keyboard goes.
+ */
+.klon-typing .klon-frame {
+  padding-top: var(--space-8);
+}
+
+.klon-typing .klon-welcome {
+  flex: none;
+  padding-bottom: var(--space-8);
+}
+
+.klon-typing .klon-lockup {
+  height: var(--size-lockup-icon-typing);
+}
+
 /* --- The words (CalmPage) and the lockup ------------------------------------------------------------------------ */
 
 .klon-message {
@@ -206,10 +224,18 @@ body {
  * Six boxes over one real field (UX-003 item 2): the boxes are drawn behind it, the digits are typed into it – so
  * the phone's "fill in the code from the email" and screen readers see one ordinary field. Tabular digits make every
  * digit exactly 1ch wide, so letter-spacing can put each one in the middle of its box.
+ *
+ * The boxes are 46 × 58 px – 316 px for six. On the smallest phones (320 px, 272 px inside the page's margins) they
+ * get narrower, never shorter, so the six always fit (decided 2026-12-24). The form is the yardstick: 100cqi is its
+ * width.
  */
+.klon-code-form {
+  container-type: inline-size;
+}
+
 .klon-code {
-  --code-box: 40px;
-  --code-gap: 6px;
+  --code-box: 38px; /* browsers without container units: narrow enough for any phone */
+  --code-gap: var(--size-code-gap);
 
   position: relative;
   align-self: center;
@@ -226,6 +252,12 @@ body {
   border-radius: var(--radius-md);
 }
 
+@supports (width: 1cqi) {
+  .klon-code {
+    --code-box: min(var(--size-code-box), (100cqi - 5 * var(--code-gap)) / 6);
+  }
+}
+
 .klon-code-boxes {
   display: flex;
   gap: var(--code-gap);
@@ -233,7 +265,7 @@ body {
 
 .klon-code-boxes span {
   width: var(--code-box);
-  height: var(--size-button);
+  height: var(--size-code-box-height);
   border: 1.5px solid var(--edge-control);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -251,7 +283,7 @@ body {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font: var(--text-title);
+  font: var(--text-screen-title);
   font-variant-numeric: tabular-nums;
   letter-spacing: calc(var(--code-box) + var(--code-gap) - 1ch);
   caret-color: var(--action);

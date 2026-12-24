@@ -106,6 +106,12 @@
   --size-cluster-overlap: 8px;
   --size-cluster-overlap-tablet: 12px;
   --size-cluster-ring: 3px;
+
+  /* Pages where you type (UX-003, 2026-12-24) – the login theme's address and code pages, built top down */
+  --size-lockup-icon-typing: 34px;
+  --size-code-box: 46px;
+  --size-code-box-height: 58px;
+  --size-code-gap: 8px;
 }
 
 /* Dark – because the phone is set to dark, and the person didn't choose light in the app. */

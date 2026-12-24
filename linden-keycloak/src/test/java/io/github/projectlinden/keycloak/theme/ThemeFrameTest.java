@@ -5,7 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +18,8 @@ class ThemeFrameTest {
     private static final String LOGIN_THEME = "theme/linden/login/";
     private static final Pattern FREEMARKER_COMMENT = Pattern.compile("<#--.*?-->", Pattern.DOTALL);
     private static final Pattern CSS_COMMENT = Pattern.compile("/\\*.*?\\*/", Pattern.DOTALL);
+    private static final Pattern TOKEN_DEFINITION = Pattern.compile("(--[a-z0-9-]+)\\s*:");
+    private static final Pattern TOKEN_USE = Pattern.compile("var\\(\\s*(--[a-z0-9-]+)");
     private static final Pattern PROPERTIES_COMMENT = Pattern.compile("(?m)^\\s*#.*$");
 
     @Test
@@ -22,6 +28,19 @@ class ThemeFrameTest {
         String css = CSS_COMMENT.matcher(resource(LOGIN_THEME + "resources/css/frame.css")).replaceAll("");
 
         assertThat(css).doesNotContainPattern("#[0-9a-fA-F]{3,8}\\b").doesNotContainPattern("\\b(rgb|rgba|hsl|hsla)\\(");
+    }
+
+    @Test
+    void theFrameCss_usesOnlyTokensThatExist() throws IOException {
+        // A misspelt token makes its rule silently do nothing – a box without its size, a page without its colour.
+        // Every var(--…) must be either one of the app's tokens or one frame.css sets itself.
+        String css = CSS_COMMENT.matcher(resource(LOGIN_THEME + "resources/css/frame.css")).replaceAll("");
+        String tokens = resource(LOGIN_THEME + "resources/css/tokens.css");
+
+        Set<String> defined = new HashSet<>(names(TOKEN_DEFINITION, tokens));
+        defined.addAll(names(TOKEN_DEFINITION, css));
+
+        assertThat(names(TOKEN_USE, css)).isNotEmpty().allSatisfy(name -> assertThat(defined).contains(name));
     }
 
     @Test
@@ -57,6 +76,15 @@ class ThemeFrameTest {
     void theTabIcon_isOursAndLocal() throws IOException {
         assertThat(withoutComments(resource(LOGIN_THEME + "template.ftl"))).contains("${url.resourcesPath}/img/favicon.svg");
         assertThat(resource(LOGIN_THEME + "resources/img/favicon.svg")).contains("<svg");
+    }
+
+    private static Set<String> names(Pattern pattern, String text) {
+        Set<String> names = new TreeSet<>();
+        Matcher matcher = pattern.matcher(text);
+        while (matcher.find()) {
+            names.add(matcher.group(1));
+        }
+        return names;
     }
 
     private static String withoutComments(String template) {

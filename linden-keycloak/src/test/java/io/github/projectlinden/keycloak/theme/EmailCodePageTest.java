@@ -92,6 +92,25 @@ class EmailCodePageTest {
     }
 
     @Test
+    void bothSteps_areBuiltTopDown_withTheErrorBetweenTheFieldAndItsButton() throws IOException {
+        // Pages where you type are built top down, so the phone's keyboard never covers the field or its button
+        // (DESIGN.md § 4, 2026-12-24). The error is shown by the page itself, between the field and the button.
+        String page = pageWithoutComments();
+
+        assertThat(page).contains("bodyClass=\"klon-typing\"").contains("displayMessage=false");
+        assertThat(page).containsSubsequence(
+                "class=\"klon-code\"", "<@note/>", "value=\"check\"", "msg(\"emailCodeInfo\")", "value=\"resend\"");
+        assertThat(page).containsSubsequence(
+                "id=\"address\"", "<@note/>", "value=\"send\"", "name=\"authenticationExecution\"");
+    }
+
+    @Test
+    void theError_isPlainlyEscaped() throws IOException {
+        // The page shows the error itself now – escaped like every other text, never through ?no_esc.
+        assertThat(pageWithoutComments()).contains("${message.summary}");
+    }
+
+    @Test
     void thePage_showsNotKeycloaksTryAnotherWay_butItsOwnBack() throws IOException {
         // The code step has no other way in; the address step has a plain Back to the passkey (UX-003 item 3).
         String page = pageWithoutComments();

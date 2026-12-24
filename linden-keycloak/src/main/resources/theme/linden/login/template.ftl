@@ -1,7 +1,10 @@
 <#--
   The frame of every Keycloak page (UX-003): the front door's family – its warm light in both themes, one centred
-  column built from the bottom up (the action low, where the thumb is), the lockup and the words centred in what is
-  left. The same structure as the app's FrontLayout + CalmPage, in plain HTML: no framework, works without scripts.
+  column. The same structure as the app's FrontLayout + CalmPage, in plain HTML: no framework, works without scripts.
+  Two ways to stand (DESIGN.md § 4, 2026-12-24):
+    pages with only buttons – bottom up: the action low, where the thumb is, the lockup and words centred above;
+    pages where you type    – top down: pass bodyClass="klon-typing", and the field and its button sit right under
+                              the heading, so the phone's keyboard never covers them.
 
   Keycloak's own pages call registrationLayout with sections: "header" (the heading), "form" (fields and buttons),
   "info" and "socialProviders" (unused – kept so Keycloak's pages still render). Our own pages may add "subtitle" (a
