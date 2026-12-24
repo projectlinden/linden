@@ -20,7 +20,7 @@
 <#assign otherWay = "">
 <#if auth?? && auth.authenticationSelections??>
     <#list auth.authenticationSelections as way>
-        <#if way.displayName != "email-code-display-name">
+        <#if way.displayName != "passkey-or-code-display-name">
             <#assign otherWay = way.authExecId>
         </#if>
     </#list>

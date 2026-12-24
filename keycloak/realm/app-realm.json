@@ -110,7 +110,7 @@
           "userSetupAllowed": false
         },
         {
-          "authenticator": "email-code",
+          "authenticator": "passkey-or-code",
           "authenticatorFlow": false,
           "requirement": "REQUIRED",
           "priority": 20,
@@ -157,7 +157,7 @@
           "userSetupAllowed": false
         },
         {
-          "authenticator": "email-code",
+          "authenticator": "passkey-or-code",
           "authenticatorFlow": false,
           "requirement": "ALTERNATIVE",
           "priority": 20,

@@ -41,7 +41,7 @@ import org.keycloak.models.UserModel;
 import org.keycloak.models.UserProvider;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
-class EmailCodeAuthenticatorTest {
+class PasskeyOrCodeAuthenticatorCodeTest {
 
     private static final KeyedHash KEYED_HASH =
             new KeyedHash("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
@@ -69,8 +69,8 @@ class EmailCodeAuthenticatorTest {
     private final UserProvider users = mock(UserProvider.class);
     private final UserModel erik = mock(UserModel.class);
 
-    private final EmailCodeAuthenticator authenticator =
-            new EmailCodeAuthenticator(KEYED_HASH, codeGenerator, sameAnswerTime, clock);
+    private final PasskeyOrCodeAuthenticator authenticator =
+            new PasskeyOrCodeAuthenticator(KEYED_HASH, codeGenerator, sameAnswerTime, clock);
 
     @BeforeEach
     void aLoginWindow() {
@@ -407,12 +407,12 @@ class EmailCodeAuthenticatorTest {
 
         assertThat(messages.stringPropertyNames())
                 .containsAll(Arrays.asList(
-                        EmailCodeAuthenticator.ADDRESS_INVALID,
-                        EmailCodeAuthenticator.LIMIT_REACHED,
-                        EmailCodeAuthenticator.CODE_WRONG,
-                        EmailCodeAuthenticator.CODE_USED_UP,
-                        EmailCodeAuthenticator.CODE_EXPIRED,
-                        EmailCodeAuthenticator.PASSKEY_FAILED));
+                        CodeSteps.ADDRESS_INVALID,
+                        CodeSteps.LIMIT_REACHED,
+                        CodeSteps.CODE_WRONG,
+                        CodeSteps.CODE_USED_UP,
+                        CodeSteps.CODE_EXPIRED,
+                        PasskeyStep.FAILED));
     }
 
     private void post(String action, String address) {

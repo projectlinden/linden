@@ -19,22 +19,23 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Tells Keycloak about the email-code authenticator and gives it its key – read once, at start-up.
+ * Tells Keycloak about the login step – the passkey first, or a code by email – and gives it the code key, read once,
+ * at start-up.
  */
-public final class EmailCodeAuthenticatorFactory implements AuthenticatorFactory {
+public final class PasskeyOrCodeAuthenticatorFactory implements AuthenticatorFactory {
 
-    public static final String PROVIDER_ID = "email-code";
+    public static final String PROVIDER_ID = "passkey-or-code";
     static final String CODE_KEY_SETTING = "code-key";
     static final Duration ANSWER_TIME = Duration.ofSeconds(2);
 
     private ExecutorService emailSending;
-    private EmailCodeAuthenticator authenticator;
+    private PasskeyOrCodeAuthenticator authenticator;
 
     @Override
     public void init(Config.Scope settings) {
         KeyedHash keyedHash = new KeyedHash(codeKeyFrom(settings.get(CODE_KEY_SETTING)));
         emailSending = Executors.newVirtualThreadPerTaskExecutor();
-        authenticator = new EmailCodeAuthenticator(
+        authenticator = new PasskeyOrCodeAuthenticator(
                 keyedHash, new CodeGenerator(), new SameAnswerTime(ANSWER_TIME, emailSending), Clock.systemUTC());
     }
 
@@ -44,7 +45,7 @@ public final class EmailCodeAuthenticatorFactory implements AuthenticatorFactory
     private static byte[] codeKeyFrom(String configured) {
         if (configured == null || configured.isBlank()) {
             throw new IllegalStateException(
-                    "The email code key is missing – set KC_SPI_AUTHENTICATOR__EMAIL_CODE__CODE_KEY");
+                    "The email code key is missing – set KC_SPI_AUTHENTICATOR__PASSKEY_OR_CODE__CODE_KEY");
         }
         try {
             return Base64.getDecoder().decode(configured.strip());
@@ -76,12 +77,12 @@ public final class EmailCodeAuthenticatorFactory implements AuthenticatorFactory
 
     @Override
     public String getDisplayType() {
-        return "Email code";
+        return "Passkey or email code";
     }
 
     @Override
     public String getHelpText() {
-        return "Logs in with a six-digit code sent by email.";
+        return "Logs in with a passkey, or a six-digit code sent by email.";
     }
 
     @Override

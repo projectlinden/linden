@@ -17,6 +17,9 @@ import org.keycloak.utils.StringUtil;
  */
 final class PasskeyStep extends WebAuthnPasswordlessAuthenticator {
 
+    /** The one text for every failure – never Keycloak's "not registered", "disabled" or "locked" (rule E). */
+    static final String FAILED = "passkeyFailed";
+
     PasskeyStep(KeycloakSession session) {
         super(session);
     }
@@ -73,6 +76,6 @@ final class PasskeyStep extends WebAuthnPasswordlessAuthenticator {
     }
 
     private void showFailed(AuthenticationFlowContext context) {
-        context.challenge(page(context, EmailCodeAuthenticator.PASSKEY_FAILED));
+        context.challenge(page(context, FAILED));
     }
 }

@@ -38,7 +38,7 @@ class AuthSettingsTest {
     private static final String LOGIN_FLOW = "passkey or code";
     /** Every step a login flow may use – no password step, no reset, nothing else (ADR-0012). */
     private static final Set<String> ALLOWED_LOGIN_STEPS = Set.of(
-            "auth-cookie", "webauthn-authenticator-passwordless", "email-code", "conditional-address-hint");
+            "auth-cookie", "webauthn-authenticator-passwordless", "passkey-or-code", "conditional-address-hint");
 
     private static Properties settings;
     private static JsonNode realm;
@@ -278,7 +278,7 @@ class AuthSettingsTest {
     void choice_passkeyFirst_thenTheCode() {
         // given
         JsonNode passkey = execution("passkey or code - choice", "webauthn-authenticator-passwordless");
-        JsonNode code = execution("passkey or code - choice", "email-code");
+        JsonNode code = execution("passkey or code - choice", "passkey-or-code");
 
         // then
         assertThat(passkey.path("requirement").asString()).isEqualTo("ALTERNATIVE");
@@ -291,7 +291,7 @@ class AuthSettingsTest {
     void cameWithAnAddress_goesStraightToTheCode() {
         // given
         JsonNode condition = execution("came with an address", "conditional-address-hint");
-        JsonNode code = execution("came with an address", "email-code");
+        JsonNode code = execution("came with an address", "passkey-or-code");
 
         // then
         assertThat(condition.path("requirement").asString()).isEqualTo("REQUIRED");

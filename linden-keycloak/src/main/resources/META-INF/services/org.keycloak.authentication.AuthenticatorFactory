@@ -1,2 +1,2 @@
-io.github.projectlinden.keycloak.authenticator.EmailCodeAuthenticatorFactory
+io.github.projectlinden.keycloak.authenticator.PasskeyOrCodeAuthenticatorFactory
 io.github.projectlinden.keycloak.authenticator.AddressHintConditionFactory

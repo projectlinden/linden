@@ -50,7 +50,7 @@ import org.keycloak.sessions.AuthenticationSessionModel;
  * what our step adds around it: the page never names an account (rule E), every failure looks the same, and nothing
  * the browser sends besides the phone's answer is ever used to look someone up.
  */
-class EmailCodeAuthenticatorPasskeyTest {
+class PasskeyOrCodeAuthenticatorPasskeyTest {
 
     private static final String ERIKS_ID = "fake-user-000";
     private static final String ADDRESS = "erik@example.com";
@@ -73,7 +73,7 @@ class EmailCodeAuthenticatorPasskeyTest {
     private final UserProvider users = mock(UserProvider.class);
     private final UserModel erik = mock(UserModel.class);
 
-    private final EmailCodeAuthenticator authenticator = new EmailCodeAuthenticator(
+    private final PasskeyOrCodeAuthenticator authenticator = new PasskeyOrCodeAuthenticator(
             new KeyedHash("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8)),
             codeGenerator, sameAnswerTime, Clock.systemUTC());
 
@@ -107,7 +107,7 @@ class EmailCodeAuthenticatorPasskeyTest {
     @Test
     void authenticate_withoutAnAddress_showsThePasskeyPage_namingNoAccount() {
         // Rule E: nobody has typed anything yet, so the page lists no passkeys – the phone offers whichever it holds.
-        // Break check: set a user in EmailCodeAuthenticator before the passkey page is made → red.
+        // Break check: set a user in PasskeyOrCodeAuthenticator before the passkey page is made → red.
         authenticator.authenticate(context);
 
         verify(page).setAttribute(WebAuthnConstants.IS_USER_IDENTIFIED, "false");
@@ -200,7 +200,7 @@ class EmailCodeAuthenticatorPasskeyTest {
         authenticator.action(context);
 
         assertNobodyLoggedIn();
-        verify(page).setError(EmailCodeAuthenticator.PASSKEY_FAILED);
+        verify(page).setError(PasskeyStep.FAILED);
     }
 
     @Test
@@ -215,7 +215,7 @@ class EmailCodeAuthenticatorPasskeyTest {
 
         verifyNoInteractions(users);
         assertNobodyLoggedIn();
-        verify(page).setError(EmailCodeAuthenticator.PASSKEY_FAILED);
+        verify(page).setError(PasskeyStep.FAILED);
     }
 
     @Test
@@ -299,7 +299,7 @@ class EmailCodeAuthenticatorPasskeyTest {
 
     /** One text for every failure, on the passkey page with a fresh challenge – never Keycloak's own error page. */
     private void assertTheOneFailureText() {
-        verify(page).setError(EmailCodeAuthenticator.PASSKEY_FAILED);
+        verify(page).setError(PasskeyStep.FAILED);
         verify(page, never()).createWebAuthnErrorPage();
         verify(page, times(2)).createLoginWebAuthn();
     }
