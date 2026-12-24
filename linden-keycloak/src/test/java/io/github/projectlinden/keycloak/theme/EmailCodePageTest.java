@@ -55,6 +55,39 @@ class EmailCodePageTest {
     }
 
     @Test
+    void theCodeStep_isOneFieldThePhoneCanFillFromTheEmail() throws IOException {
+        String page = pageWithoutComments();
+
+        assertThat(page).containsOnlyOnce("name=\"code\"");
+        assertThat(page).contains("autocomplete=\"one-time-code\"").contains("inputmode=\"numeric\"");
+    }
+
+    @Test
+    void theCodeStep_alwaysHasALogInButton_andThePageHasNoScript() throws IOException {
+        // Works with scripts off: nothing submits for the person (UX-003 item 4).
+        String page = pageWithoutComments();
+
+        assertThat(page).contains("value=\"check\"");
+        assertThat(page.toLowerCase(java.util.Locale.ROOT)).doesNotContain("<script");
+    }
+
+    @Test
+    void thePage_showsNotKeycloaksTryAnotherWay_butItsOwnBack() throws IOException {
+        // The code step has no other way in; the address step has a plain Back to the passkey (UX-003 item 3).
+        String page = pageWithoutComments();
+
+        assertThat(page).contains("showAnotherWayIfPresent=false");
+        assertThat(page).contains("name=\"authenticationExecution\"");
+    }
+
+    @Test
+    void expiredAndTooManyTries_shareOneText() throws IOException {
+        Properties messages = englishMessages();
+
+        assertThat(messages.getProperty("emailCodeExpired")).isEqualTo(messages.getProperty("emailCodeUsedUp"));
+    }
+
+    @Test
     void theTheme_isRegisteredForKeycloak() throws IOException {
         assertThat(resource("META-INF/keycloak-themes.json")).contains("\"linden\"").contains("\"login\"");
         assertThat(resource(LOGIN_THEME + "theme.properties")).contains("parent=base");

@@ -4,9 +4,10 @@
   left. The same structure as the app's FrontLayout + CalmPage, in plain HTML: no framework, works without scripts.
 
   Keycloak's own pages call registrationLayout with sections: "header" (the heading), "form" (fields and buttons),
-  "info" and "socialProviders" (unused – kept so Keycloak's pages still render).
+  "info" and "socialProviders" (unused – kept so Keycloak's pages still render). Our own pages may add "subtitle" (a
+  few words under the heading) and pageTitleKey (the tab's title, "… – Klön").
 -->
-<#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false showAnotherWayIfPresent=true>
+<#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false showAnotherWayIfPresent=true pageTitleKey="pageTitle">
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +15,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
-    <title>${msg("pageTitle")}</title>
+    <title>${msg(pageTitleKey)}</title>
     <link rel="icon" type="image/svg+xml" href="${url.resourcesPath}/img/favicon.svg">
     <#list properties.styles?split(" ") as style>
     <link rel="stylesheet" href="${url.resourcesPath}/${style}">
@@ -32,6 +33,7 @@
             <div class="klon-message">
                 <@lockup/>
                 <h1 class="klon-title"><#nested "header"></h1>
+                <div class="klon-subtitle"><#nested "subtitle"></div>
             </div>
         </div>
         <div class="klon-action">

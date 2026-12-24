@@ -40,7 +40,8 @@ class ThemeFrameTest {
         String template = withoutComments(resource(LOGIN_THEME + "template.ftl")).toLowerCase(Locale.ROOT);
 
         assertThat(template).doesNotContain("keycloak").doesNotContain("powered by");
-        assertThat(template).contains("${msg(\"pagetitle\")}");
+        // The tab's title is always one of our texts: pageTitle by default ("Klön"), or the page's own ("Log in – Klön").
+        assertThat(template).contains("<title>${msg(pagetitlekey)}</title>").contains("pagetitlekey=\"pagetitle\"");
     }
 
     @Test

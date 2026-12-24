@@ -117,6 +117,54 @@ body {
   color: var(--ink-muted);
 }
 
+.klon-subtitle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.klon-subtitle:empty {
+  display: none;
+}
+
+.klon-text strong {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* A button that reads like a link inside a sentence ("Not right? Change it") – still a real button: no script. */
+.klon-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.klon-link {
+  min-height: var(--size-touch);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--action);
+  font: var(--text-body);
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.klon-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* --- Fields ------------------------------------------------------------------------------------------------------ */
 
 .klon-form {
@@ -152,6 +200,76 @@ body {
   font: var(--text-label);
   font-weight: 400;
   color: var(--attention-ink);
+}
+
+/*
+ * Six boxes over one real field (UX-003 item 2): the boxes are drawn behind it, the digits are typed into it – so
+ * the phone's "fill in the code from the email" and screen readers see one ordinary field. Tabular digits make every
+ * digit exactly 1ch wide, so letter-spacing can put each one in the middle of its box.
+ */
+.klon-code {
+  --code-box: 40px;
+  --code-gap: 6px;
+
+  position: relative;
+  align-self: center;
+  width: calc(6 * var(--code-box) + 5 * var(--code-gap));
+}
+
+.klon-code-boxes {
+  display: flex;
+  gap: var(--code-gap);
+}
+
+.klon-code-boxes span {
+  width: var(--code-box);
+  height: var(--size-button);
+  border: 1.5px solid var(--edge-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.klon-code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0 0 0 calc((var(--code-box) - 1ch) / 2);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: calc(var(--code-box) + var(--code-gap) - 1ch);
+  caret-color: var(--action);
+}
+
+.klon-code-input:focus-visible {
+  outline-offset: 4px;
+  border-radius: var(--radius-md);
+}
+
+/* "Send a new code" appears after a minute – no script, a CSS delay; at once when the code doesn't work any more. */
+.klon-resend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.klon-resend .klon-button {
+  visibility: hidden;
+  animation: klon-appear 0s 60s forwards;
+}
+
+.klon-resend-now .klon-button {
+  visibility: visible;
+  animation: none;
+}
+
+@keyframes klon-appear {
+  to {
+    visibility: visible;
+  }
 }
 
 /* --- Buttons (Button) -------------------------------------------------------------------------------------------- */
