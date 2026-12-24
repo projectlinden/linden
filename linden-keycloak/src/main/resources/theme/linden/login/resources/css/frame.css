@@ -1,0 +1,226 @@
+/*
+ * The frame and the few bricks of Keycloak's pages (UX-003) – the same look as the app's FrontLayout, CalmPage,
+ * Button and InfoBox, written once more in plain CSS. Every value comes from tokens.css (the app's own, copied in at
+ * build time) – no raw colours, sizes or fonts here. When the app's brick changes, change it here too; the screenshot
+ * review compares them side by side.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* --- The frame (FrontLayout) ------------------------------------------------------------------------------------ */
+
+/* The warm light: a glow from the top over a soft gradient – full width, behind the column. */
+.klon-page {
+  --info-box-bg: var(--info-bg-glass);
+
+  background:
+    radial-gradient(var(--size-front-glow-reach) at 50% 0%, var(--front-glow), transparent 70%),
+    linear-gradient(var(--front-bg-top), var(--bg));
+}
+
+/* Built from the bottom up: the footer room at the lower edge, the action just above it, the welcome in what is left. */
+.klon-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: var(--size-front-column);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-6) calc(var(--space-6) + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.klon-welcome {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: var(--space-front-min);
+}
+
+.klon-action {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* One line high even when empty, so the action sits where the front door's Log in sits. */
+.klon-footer {
+  min-height: 1lh;
+  margin-top: var(--space-8);
+  font: var(--text-kicker);
+}
+
+@media (height < 420px) {
+  .klon-frame {
+    padding-top: var(--space-3);
+  }
+}
+
+/* --- The words (CalmPage) and the lockup ------------------------------------------------------------------------ */
+
+.klon-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.klon-lockup {
+  display: block;
+  width: auto;
+  height: var(--size-lockup-icon);
+}
+
+@media (width >= 600px) and (height >= 600px) {
+  .klon-lockup {
+    height: var(--size-lockup-icon-tablet);
+  }
+}
+
+.klon-title {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--ink);
+}
+
+.klon-title:empty {
+  display: none;
+}
+
+.klon-text {
+  max-width: 300px;
+  margin: 0 auto;
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+/* --- Fields ------------------------------------------------------------------------------------------------------ */
+
+.klon-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.klon-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.klon-field-label {
+  font: var(--text-label);
+  color: var(--ink);
+}
+
+.klon-field-input {
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-4);
+  border: 1.5px solid var(--edge-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.klon-field-error {
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--attention-ink);
+}
+
+/* --- Buttons (Button) -------------------------------------------------------------------------------------------- */
+
+.klon-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.klon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-6);
+  border: 0;
+  font: var(--text-button);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.klon-button-main {
+  min-height: var(--size-button);
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.klon-button-quiet {
+  min-height: 48px;
+  background: none;
+  color: var(--ink-muted);
+}
+
+/* --- The grey box (InfoBox) and the amber note (AttentionNote) -------------------------------------------------- */
+
+.klon-info {
+  margin: 0;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--info-box-bg, var(--info-bg));
+  color: var(--info-ink);
+  font: var(--text-label);
+  font-weight: 400;
+  text-align: left;
+}
+
+/* Errors are never red: the amber note, calm words. */
+.klon-note {
+  margin: 0;
+  padding: 14px var(--space-4);
+  border: 1px solid var(--attention-edge);
+  border-radius: var(--radius-md);
+  background: var(--attention-bg);
+  color: var(--attention-ink);
+  font: var(--text-label);
+  font-weight: 400;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

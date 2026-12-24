@@ -57,7 +57,7 @@ class EmailCodePageTest {
     @Test
     void theTheme_isRegisteredForKeycloak() throws IOException {
         assertThat(resource("META-INF/keycloak-themes.json")).contains("\"linden\"").contains("\"login\"");
-        assertThat(resource(LOGIN_THEME + "theme.properties")).contains("parent=keycloak.v2");
+        assertThat(resource(LOGIN_THEME + "theme.properties")).contains("parent=base");
     }
 
     private static String pageWithoutComments() throws IOException {
