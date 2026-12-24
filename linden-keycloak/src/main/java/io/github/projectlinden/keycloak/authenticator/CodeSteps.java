@@ -37,7 +37,9 @@ final class CodeSteps {
      */
     private static final Pattern PLAUSIBLE_ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+");
 
-    /** Where Keycloak keeps the login request's {@code login_hint} – the app sends the address when someone joins. */
+    /**
+     * Where Keycloak keeps the login request's {@code login_hint} – the app sends the address when someone joins.
+     */
     private static final String LOGIN_HINT_NOTE = "login_hint";
 
     private static final Logger LOG = Logger.getLogger(CodeSteps.class);
@@ -62,30 +64,40 @@ final class CodeSteps {
                 && PLAUSIBLE_ADDRESS.matcher(strippedAddress).matches();
     }
 
-    /** The address the app sent with the login (joining), if it looks like one. */
+    /**
+     * The address the app sent with the login (joining), if it looks like one.
+     */
     static Optional<String> addressFromHint(AuthenticationFlowContext context) {
         String hint = context.getAuthenticationSession().getClientNote(LOGIN_HINT_NOTE);
         String strippedHint = hint == null ? "" : hint.strip();
         return isPlausible(strippedHint) ? Optional.of(strippedHint) : Optional.empty();
     }
 
-    /** The address step, the field filled in if an address is given. Only fills in – never sends a code by itself. */
+    /**
+     * The address step, the field filled in if an address is given. Only fills in – never sends a code by itself.
+     */
     void showAddressStep(AuthenticationFlowContext context, String address) {
         context.challenge(addressPage(context, address, null));
     }
 
-    /** Forgets any code in this login window. */
+    /**
+     * Forgets any code in this login window.
+     */
     void forget(AuthenticationFlowContext context) {
         new IssuedCodeNotes(context.getAuthenticationSession()).clear();
     }
 
-    /** "Use a code instead": an empty address step, nothing from before. */
+    /**
+     * "Use a code instead": an empty address step, nothing from before.
+     */
     void startAgain(AuthenticationFlowContext context) {
         forget(context);
         showAddressStep(context, null);
     }
 
-    /** "Not right? Change it": the typo is fixed in place, not typed again. */
+    /**
+     * "Not right? Change it": the typo is fixed in place, not typed again.
+     */
     void change(AuthenticationFlowContext context) {
         IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
         String previousAddress = notes.typedAddress().orElse(null);
@@ -93,7 +105,9 @@ final class CodeSteps {
         showAddressStep(context, previousAddress);
     }
 
-    /** "Send a new code" – counts like any send. */
+    /**
+     * "Send a new code" – counts like any send.
+     */
     void resend(AuthenticationFlowContext context) {
         new IssuedCodeNotes(context.getAuthenticationSession()).typedAddress().ifPresentOrElse(
                 typedAddress -> send(context, typedAddress),
@@ -169,7 +183,9 @@ final class CodeSteps {
     }
 
     private static Response addressPage(AuthenticationFlowContext context, String typedAddress, String errorKey) {
-        LoginFormsProvider page = context.form().setAttribute("step", "address");
+        LoginFormsProvider page = context.form()
+                .setAttribute("step", "address")
+                .setAttribute("canGoBack", addressFromHint(context).isEmpty()); // joining: no passkey to go back to
         if (typedAddress != null) {
             page.setAttribute("typedAddress", typedAddress);
         }

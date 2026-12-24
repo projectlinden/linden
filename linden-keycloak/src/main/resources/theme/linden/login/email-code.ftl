@@ -16,15 +16,6 @@
         <p class="klon-note" role="alert">${message.summary}</p>
     </#if>
 </#macro>
-<#-- The other way in (the passkey), if this login offers one – absent on the invitation path, so no Back there. -->
-<#assign otherWay = "">
-<#if auth?? && auth.authenticationSelections??>
-    <#list auth.authenticationSelections as way>
-        <#if way.displayName != "passkey-or-code-display-name">
-            <#assign otherWay = way.authExecId>
-        </#if>
-    </#list>
-</#if>
 <#-- A page where you type: built top down (klon-typing), so the keyboard never covers the field or its button. -->
 <@layout.registrationLayout bodyClass="klon-typing" displayMessage=false showAnotherWayIfPresent=false pageTitleKey="emailCodePageTitle"; section>
     <#if section = "header">
@@ -70,10 +61,10 @@
                 <@note/>
                 <button type="submit" name="action" value="send" class="klon-button klon-button-main">${msg("emailCodeSend")}</button>
             </form>
-            <#if otherWay?has_content>
+            <#-- Back to the passkey page (UX-003 item 3) – not when joining: a new person has no passkey yet. -->
+            <#if canGoBack!false>
                 <form class="klon-buttons" action="${url.loginAction}" method="post">
-                    <input type="hidden" name="authenticationExecution" value="${otherWay}"/>
-                    <button type="submit" class="klon-button klon-button-quiet">‹ ${msg("emailCodeBack")}</button>
+                    <button type="submit" name="action" value="back" formnovalidate class="klon-button klon-button-quiet">‹ ${msg("emailCodeBack")}</button>
                 </form>
             </#if>
         </#if>

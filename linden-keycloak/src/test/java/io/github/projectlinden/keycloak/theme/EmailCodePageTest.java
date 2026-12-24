@@ -101,7 +101,7 @@ class EmailCodePageTest {
         assertThat(page).containsSubsequence(
                 "class=\"klon-code\"", "<@note/>", "value=\"check\"", "msg(\"emailCodeInfo\")", "value=\"resend\"");
         assertThat(page).containsSubsequence(
-                "id=\"address\"", "<@note/>", "value=\"send\"", "name=\"authenticationExecution\"");
+                "id=\"address\"", "<@note/>", "value=\"send\"", "value=\"back\"");
     }
 
     @Test
@@ -112,11 +112,13 @@ class EmailCodePageTest {
 
     @Test
     void thePage_showsNotKeycloaksTryAnotherWay_butItsOwnBack() throws IOException {
-        // The code step has no other way in; the address step has a plain Back to the passkey (UX-003 item 3).
+        // The code step has no other way in; the address step has a plain Back to the passkey (UX-003 item 3) – our
+        // own action, never Keycloak's choice of steps, and only when the login isn't someone joining.
         String page = pageWithoutComments();
 
         assertThat(page).contains("showAnotherWayIfPresent=false");
-        assertThat(page).contains("name=\"authenticationExecution\"");
+        assertThat(page).contains("name=\"action\" value=\"back\"").contains("<#if canGoBack!false>");
+        assertThat(page).doesNotContain("authenticationExecution").doesNotContain("authenticationSelections");
     }
 
     @Test

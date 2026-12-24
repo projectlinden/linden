@@ -384,6 +384,17 @@ class PasskeyOrCodeAuthenticatorCodeTest {
     }
 
     @Test
+    void addressStep_offersBackToThePasskey_unlessSomeoneIsJoining() {
+        // UX-003 item 3: ‹ Back leads to the passkey page – a new person joining has no passkey, so no Back there.
+        post("send", "not-an-address");
+        verify(page).setAttribute("canGoBack", true);
+
+        when(authSession.getClientNote("login_hint")).thenReturn(ADDRESS);
+        authenticator.authenticate(context);
+        verify(page).setAttribute("canGoBack", false);
+    }
+
+    @Test
     void action_withoutAKnownAction_showsTheAddressStep() {
         authenticator.action(context);
 
