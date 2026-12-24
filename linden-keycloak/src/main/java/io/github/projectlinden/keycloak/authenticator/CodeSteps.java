@@ -37,6 +37,9 @@ final class CodeSteps {
      */
     private static final Pattern PLAUSIBLE_ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+");
 
+    /** Where Keycloak keeps the login request's {@code login_hint} – the app sends the address when someone joins. */
+    private static final String LOGIN_HINT_NOTE = "login_hint";
+
     private static final Logger LOG = Logger.getLogger(CodeSteps.class);
 
     private final KeyedHash keyedHash;
@@ -61,7 +64,7 @@ final class CodeSteps {
 
     /** The address the app sent with the login (joining), if it looks like one. */
     static Optional<String> addressFromHint(AuthenticationFlowContext context) {
-        String hint = context.getAuthenticationSession().getClientNote(AddressHintCondition.LOGIN_HINT_NOTE);
+        String hint = context.getAuthenticationSession().getClientNote(LOGIN_HINT_NOTE);
         String strippedHint = hint == null ? "" : hint.strip();
         return isPlausible(strippedHint) ? Optional.of(strippedHint) : Optional.empty();
     }

@@ -36,9 +36,12 @@ class AuthSettingsTest {
     private static final String WEB_CLIENT = "web";
     private static final String ACCOUNTS_CLIENT = "accounts";
     private static final String LOGIN_FLOW = "passkey or code";
-    /** Every step a login flow may use – no password step, no reset, nothing else (ADR-0012). */
-    private static final Set<String> ALLOWED_LOGIN_STEPS = Set.of(
-            "auth-cookie", "webauthn-authenticator-passwordless", "passkey-or-code", "conditional-address-hint");
+    /**
+     * Every step a login flow may use – no password step, no reset, nothing else (ADR-0012). Keycloak's own passkey
+     * step is not on it: it would look up a typed username and say whether it exists (rule E) – ours hands only the
+     * phone's answer to Keycloak's passkey check.
+     */
+    private static final Set<String> ALLOWED_LOGIN_STEPS = Set.of("auth-cookie", "passkey-or-code");
 
     private static Properties settings;
     private static JsonNode realm;
@@ -265,49 +268,35 @@ class AuthSettingsTest {
         List<String> reached = new ArrayList<>();
         collectSubFlows(LOGIN_FLOW, reached);
 
-        // then – the four sub-flows below the top flow, each found by its alias
-        assertThat(reached).containsExactlyInAnyOrder(
-                "passkey or code - forms",
-                "came with an address",
-                "came without an address",
-                "passkey or code - choice");
+        // then – the one sub-flow below the top flow, found by its alias
+        assertThat(reached).containsExactly("passkey or code - forms");
     }
 
     @Test
-    @DisplayName("without an address: the passkey comes first, the email code is the other way (ADR-0012 decision 5)")
-    void choice_passkeyFirst_thenTheCode() {
+    @DisplayName("the login: the session cookie first, else our one step – which puts the passkey first (ADR-0012)")
+    void loginFlow_isTheCookieThenOurOneStep() {
         // given
-        JsonNode passkey = execution("passkey or code - choice", "webauthn-authenticator-passwordless");
-        JsonNode code = execution("passkey or code - choice", "passkey-or-code");
+        JsonNode cookie = execution(LOGIN_FLOW, "auth-cookie");
+        JsonNode forms = flow(LOGIN_FLOW).path("authenticationExecutions").get(1);
+        JsonNode formSteps = flow("passkey or code - forms").path("authenticationExecutions");
 
-        // then
-        assertThat(passkey.path("requirement").asString()).isEqualTo("ALTERNATIVE");
-        assertThat(code.path("requirement").asString()).isEqualTo("ALTERNATIVE");
-        assertThat(passkey.path("priority").asInt()).isLessThan(code.path("priority").asInt());
+        // then – Keycloak's usual shape: a valid session skips the pages, otherwise the forms
+        assertThat(cookie.path("requirement").asString()).isEqualTo("ALTERNATIVE");
+        assertThat(forms.path("flowAlias").asString()).isEqualTo("passkey or code - forms");
+        assertThat(forms.path("requirement").asString()).isEqualTo("ALTERNATIVE");
+        assertThat(cookie.path("priority").asInt()).isLessThan(forms.path("priority").asInt());
+        // one step, required – no alternatives, so Keycloak never shows its choice page or picks the order itself
+        assertThat(formSteps.size()).as("steps in the forms").isEqualTo(1);
+        assertThat(formSteps.get(0).path("authenticator").asString()).isEqualTo("passkey-or-code");
+        assertThat(formSteps.get(0).path("requirement").asString()).isEqualTo("REQUIRED");
     }
 
     @Test
-    @DisplayName("with an address (the join flow): straight to the email code – no passkey page")
-    void cameWithAnAddress_goesStraightToTheCode() {
-        // given
-        JsonNode condition = execution("came with an address", "conditional-address-hint");
-        JsonNode code = execution("came with an address", "passkey-or-code");
-
-        // then
-        assertThat(condition.path("requirement").asString()).isEqualTo("REQUIRED");
-        assertThat(condition.has("authenticatorConfig")).as("this branch's condition is not negated").isFalse();
-        assertThat(code.path("requirement").asString()).isEqualTo("REQUIRED");
-    }
-
-    @Test
-    @DisplayName("without an address: the condition is negated with exactly \"true\" – a typo would lock everyone out")
-    void cameWithoutAnAddress_conditionIsNegated() {
-        // given
-        String configAlias = execution("came without an address", "conditional-address-hint")
-                .path("authenticatorConfig").asString();
-
-        // then
-        assertThat(authenticatorConfig(configAlias).path("config").path("negate").asString()).isEqualTo("true");
+    @DisplayName("no step settings left in the realm – the old address condition is gone")
+    void realm_hasNoStepSettings() {
+        assertThat(realm.path("authenticatorConfig").isMissingNode() || realm.path("authenticatorConfig").isEmpty())
+                .as("authenticatorConfig")
+                .isTrue();
     }
 
     @Test
@@ -415,17 +404,6 @@ class AuthSettingsTest {
         throw new AssertionError("The flow \"" + flowAlias + "\" has no step \"" + authenticator + "\"");
     }
 
-    private static JsonNode authenticatorConfig(String alias) {
-        JsonNode configs = realm.path("authenticatorConfig");
-        for (int i = 0; i < configs.size(); i++) {
-            if (alias.equals(configs.get(i).path("alias").asString())) {
-                return configs.get(i);
-            }
-        }
-        throw new AssertionError("The realm file has no authenticator config \"" + alias + "\"");
-    }
-
-    /** Walks the flow tree; flow(...) fails on an alias that doesn't exist. */
     private static void collectSubFlows(String alias, List<String> reached) {
         JsonNode executions = flow(alias).path("authenticationExecutions");
         for (int i = 0; i < executions.size(); i++) {

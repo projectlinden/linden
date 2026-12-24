@@ -51,7 +51,7 @@
   "authenticationFlows": [
     {
       "alias": "passkey or code",
-      "description": "Logging in: a passkey or an email code – no passwords (ADR-0012).",
+      "description": "Logging in: the session cookie, else our one step – a passkey first, or an email code (ADR-0012). No passwords.",
       "providerId": "basic-flow",
       "topLevel": true,
       "builtIn": false,
@@ -74,104 +74,19 @@
     },
     {
       "alias": "passkey or code - forms",
-      "description": "Two branches: the login came with an address (join flow) or not.",
+      "description": "Our step decides the order itself: the passkey page first, the email code as the other way; with a login_hint (joining) straight to the code.",
       "providerId": "basic-flow",
       "topLevel": false,
       "builtIn": false,
       "authenticationExecutions": [
-        {
-          "authenticatorFlow": true,
-          "flowAlias": "came with an address",
-          "requirement": "CONDITIONAL",
-          "priority": 10,
-          "userSetupAllowed": false
-        },
-        {
-          "authenticatorFlow": true,
-          "flowAlias": "came without an address",
-          "requirement": "CONDITIONAL",
-          "priority": 20,
-          "userSetupAllowed": false
-        }
-      ]
-    },
-    {
-      "alias": "came with an address",
-      "description": "login_hint present: straight to the email code, the address filled in.",
-      "providerId": "basic-flow",
-      "topLevel": false,
-      "builtIn": false,
-      "authenticationExecutions": [
-        {
-          "authenticator": "conditional-address-hint",
-          "authenticatorFlow": false,
-          "requirement": "REQUIRED",
-          "priority": 10,
-          "userSetupAllowed": false
-        },
         {
           "authenticator": "passkey-or-code",
           "authenticatorFlow": false,
           "requirement": "REQUIRED",
-          "priority": 20,
-          "userSetupAllowed": false
-        }
-      ]
-    },
-    {
-      "alias": "came without an address",
-      "description": "No login_hint: the passkey first, the email code as the other way.",
-      "providerId": "basic-flow",
-      "topLevel": false,
-      "builtIn": false,
-      "authenticationExecutions": [
-        {
-          "authenticator": "conditional-address-hint",
-          "authenticatorFlow": false,
-          "requirement": "REQUIRED",
-          "priority": 10,
-          "userSetupAllowed": false,
-          "authenticatorConfig": "no address hint"
-        },
-        {
-          "authenticatorFlow": true,
-          "flowAlias": "passkey or code - choice",
-          "requirement": "REQUIRED",
-          "priority": 20,
-          "userSetupAllowed": false
-        }
-      ]
-    },
-    {
-      "alias": "passkey or code - choice",
-      "description": "The passkey first; Try another way leads to the email code.",
-      "providerId": "basic-flow",
-      "topLevel": false,
-      "builtIn": false,
-      "authenticationExecutions": [
-        {
-          "authenticator": "webauthn-authenticator-passwordless",
-          "authenticatorFlow": false,
-          "requirement": "ALTERNATIVE",
           "priority": 10,
           "userSetupAllowed": false
-        },
-        {
-          "authenticator": "passkey-or-code",
-          "authenticatorFlow": false,
-          "requirement": "ALTERNATIVE",
-          "priority": 20,
-          "userSetupAllowed": false
         }
       ]
-    }
-  ],
-  "authenticatorConfig": [
-    {
-      "alias": "no address hint",
-      "config": {
-        "negate": "true"
-      }
     }
   ],
   "components": {
