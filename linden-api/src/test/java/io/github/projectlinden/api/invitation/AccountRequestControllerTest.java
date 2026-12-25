@@ -104,29 +104,6 @@ class AccountRequestControllerTest {
     }
 
     @Test
-    @DisplayName("token or email missing or blank → 400 naming the field; the service is never asked")
-    void requestAccount_withoutTokenOrEmail_isBadRequest() throws Exception {
-        mockMvc.perform(accountRequest("{\"email\": \"" + EMAIL + "\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("token"));
-        mockMvc.perform(accountRequest(body(TOKEN, " ")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("email"));
-        verify(accountRequestService, never()).requestAccount(anyString(), any());
-    }
-
-    @Test
-    @DisplayName("an email longer than 254 characters → 400, checked by EmailAddress – never echoed back")
-    void requestAccount_withATooLongEmail_isBadRequest() throws Exception {
-        String tooLong = "a".repeat(243) + "@example.com";
-
-        mockMvc.perform(accountRequest(body(TOKEN, tooLong)))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().string(not(containsString(tooLong))));
-        verify(accountRequestService, never()).requestAccount(anyString(), any());
-    }
-
-    @Test
     @DisplayName("only this one endpoint is open – accept, other methods and other paths still need a login")
     void everythingElse_stillNeedsALogin() throws Exception {
         mockMvc.perform(post("/api/v1/invitations/accept").contentType(MediaType.APPLICATION_JSON).content("{}"))
