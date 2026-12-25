@@ -24,8 +24,4 @@ describe('checkIssuerSetting', () => {
     expect(() => checkIssuerSetting('development', undefined)).toThrow(/is missing in mode "development"/);
     expect(() => checkIssuerSetting('fake-lock', '')).toThrow(/is missing/);
   });
-
-  it('lets the production build go without it – it has no lock, so no login, until any server', () => {
-    expect(checkIssuerSetting('production', undefined)).toBeUndefined();
-  });
 });

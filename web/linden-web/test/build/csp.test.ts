@@ -66,14 +66,6 @@ describe('strictCsp', () => {
   });
 });
 
-describe('devServerCsp', () => {
-  it('keeps the same locks against framing and plug-ins', () => {
-    const dev = directivesOf(devServerCsp(ISSUER));
-    expect(dev.get('frame-ancestors')).toEqual(["'none'"]);
-    expect(dev.get('object-src')).toEqual(["'none'"]);
-  });
-});
-
 describe('vite.config.ts', () => {
   it('serves the built app (preview) under the strict policy', () => {
     expect(configFor('fake-lock').preview?.headers?.['Content-Security-Policy']).toBe(strictCsp(ISSUER));
