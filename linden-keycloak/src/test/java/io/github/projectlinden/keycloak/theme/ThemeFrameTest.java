@@ -40,7 +40,8 @@ class ThemeFrameTest {
         // Our strict CSP would block it, so the tag is left out (HTML allows it) and js/history.js does the job.
         // Comments count too: Keycloak searches the rendered page, and a comment could change one day.
         Pattern headEndTag = Pattern.compile("</head>", Pattern.CASE_INSENSITIVE);
-        for (String page : new String[] {"template.ftl", "email-code.ftl", "webauthn-authenticate.ftl"}) {
+        for (String page : new String[] {"template.ftl", "email-code.ftl", "webauthn-authenticate.ftl", "webauthn-register.ftl",
+                "webauthn-error.ftl"}) {
             assertThat(resource(LOGIN_THEME + page)).as(page).doesNotContainPattern(headEndTag);
         }
     }
