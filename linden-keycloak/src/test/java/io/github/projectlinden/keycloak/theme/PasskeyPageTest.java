@@ -68,6 +68,15 @@ class PasskeyPageTest {
     }
 
     @Test
+    void aBrowserWithoutPasskeys_getsTheCodeAsItsMainButton_stillWithoutScriptForTheCode() throws IOException {
+        // UX-003 (2026-12-24): the amber note, and Use a code instead as the filled main button – a plain form.
+        assertThat(page()).containsSubsequence(
+                "<form id=\"passkey-unsupported\"", "method=\"post\" hidden>", "msg(\"passkeyUnsupported\")",
+                "name=\"action\" value=\"code\" class=\"klon-button klon-button-main\"", "</form>");
+        assertThat(script()).contains("ways.hidden = true").contains("unsupported.hidden = false");
+    }
+
+    @Test
     void thePhonesAnswer_goesToOurStep_withTheActionPasskey() throws IOException {
         // PasskeyOrCodeAuthenticator only hands an answer to Keycloak's check when it comes as action=passkey.
         assertThat(page()).containsSubsequence(

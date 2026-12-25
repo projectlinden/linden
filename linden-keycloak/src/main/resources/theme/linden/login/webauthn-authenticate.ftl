@@ -22,15 +22,21 @@
             <input type="hidden" name="userHandle"/>
             <input type="hidden" name="error"/>
         </form>
-        <p id="passkey-unsupported" class="klon-note" role="alert" hidden>${msg("passkeyUnsupported")}</p>
-        <div class="klon-buttons">
-            <button type="button" id="passkey-log-in" class="klon-button klon-button-main" autofocus>
-                <#if message?has_content>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
-            </button>
+        <div id="passkey-ways">
+            <div class="klon-buttons">
+                <button type="button" id="passkey-log-in" class="klon-button klon-button-main" autofocus>
+                    <#if message?has_content>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
+                </button>
+            </div>
+            <form class="klon-inline" action="${url.loginAction}" method="post">
+                <span class="klon-text">${msg("passkeyNewPhone")}</span>
+                <button type="submit" name="action" value="code" class="klon-link">${msg("passkeyUseCode")}</button>
+            </form>
         </div>
-        <form class="klon-inline" action="${url.loginAction}" method="post">
-            <span class="klon-text">${msg("passkeyNewPhone")}</span>
-            <button type="submit" name="action" value="code" class="klon-link">${msg("passkeyUseCode")}</button>
+        <#-- A browser without fingerprint or face: passkey.js swaps the two – the code becomes the main way in. -->
+        <form id="passkey-unsupported" class="klon-buttons" action="${url.loginAction}" method="post" hidden>
+            <p class="klon-note" role="alert">${msg("passkeyUnsupported")}</p>
+            <button type="submit" name="action" value="code" class="klon-button klon-button-main">${msg("passkeyUseCode")}</button>
         </form>
         <#-- Our own file, never inline script: a strict Content-Security-Policy can allow it by origin alone. -->
         <script src="${url.resourcesPath}/js/passkey.js" defer></script>
