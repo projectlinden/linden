@@ -11,6 +11,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
@@ -222,6 +223,36 @@ class AuthSettingsTest {
         assertThat(realm.path("adminEventsDetailsEnabled").asBoolean())
                 .as("details would put the email into the event log")
                 .isFalse();
+    }
+
+    @Test
+    @DisplayName("the login pages run only our own script files – no inline script (security chat, condition d)")
+    void loginPages_allowOnlyScriptsFromKeycloaksOwnAddress() {
+        // given – Keycloak's Content-Security-Policy for its pages, one directive per entry
+        List<String> directives = Arrays.stream(
+                        realm.path("browserSecurityHeaders").path("contentSecurityPolicy").asString().split(";"))
+                .map(String::strip)
+                .filter(directive -> !directive.isEmpty())
+                .toList();
+
+        // then – an injected <script> never runs; our code-field.js and passkey.js come from Keycloak's own address
+        assertThat(directives).contains("script-src 'self'", "base-uri 'none'", "object-src 'none'",
+                "frame-ancestors 'self'");
+        assertThat(String.join(" ", directives)).doesNotContain("'unsafe-inline'").doesNotContain("'unsafe-eval'")
+                .doesNotContain("*").doesNotContain("data:");
+    }
+
+    @Test
+    @DisplayName("every other security header is written out – a partial list would switch the rest off")
+    void loginPages_keepKeycloaksOtherSecurityHeaders() {
+        // Keycloak takes the realm file's list as the whole list: a header left out is simply not sent.
+        JsonNode headers = realm.path("browserSecurityHeaders");
+
+        assertThat(headers.path("xFrameOptions").asString()).isEqualTo("SAMEORIGIN");
+        assertThat(headers.path("xContentTypeOptions").asString()).isEqualTo("nosniff");
+        assertThat(headers.path("xRobotsTag").asString()).isEqualTo("none");
+        assertThat(headers.path("strictTransportSecurity").asString()).startsWith("max-age=31536000");
+        assertThat(headers.path("referrerPolicy").asString()).isEqualTo("no-referrer");
     }
 
     @Test

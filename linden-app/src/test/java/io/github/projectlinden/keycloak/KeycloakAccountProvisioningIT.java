@@ -10,6 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
@@ -162,6 +163,24 @@ class KeycloakAccountProvisioningIT {
     }
 
     // --- Keycloak's account pages are switched off (SEC-003) ----------------------------------------------------------
+
+    @Test
+    @DisplayName("a login starts on our passkey page, sent with script-src 'self' (ADR-0012, security chat, condition d)")
+    void login_startsOnThePasskeyPage_underAStrictContentSecurityPolicy() {
+        // given – the start of a login exactly as the web app sends it (PKCE, no address)
+        String loginStart = baseUrl + "/realms/app/protocol/openid-connect/auth"
+                + "?client_id=web&response_type=code&scope=openid"
+                + "&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fauth%2Fcallback"
+                + "&code_challenge=fake-challenge-000-000-000-000-000-000-000-00&code_challenge_method=S256";
+
+        // when
+        ResponseEntity<String> page = http.get().uri(URI.create(loginStart)).retrieve().toEntity(String.class);
+
+        // then – the passkey page comes first, and the browser is told to run only scripts from Keycloak itself
+        assertThat(page.getStatusCode().value()).isEqualTo(200);
+        assertThat(page.getBody()).contains("/js/passkey.js").contains("name=\"action\" value=\"code\"");
+        assertThat(page.getHeaders().getFirst("Content-Security-Policy")).contains("script-src 'self'");
+    }
 
     @Test
     @DisplayName("the account pages can't be opened – people never see Keycloak (SEC-003)")

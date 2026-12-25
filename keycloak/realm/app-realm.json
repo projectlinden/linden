@@ -3,6 +3,15 @@
   "displayName": "Klön",
   "enabled": true,
   "sslRequired": "external",
+  "browserSecurityHeaders": {
+    "contentSecurityPolicy": "frame-src 'self'; frame-ancestors 'self'; object-src 'none'; script-src 'self'; base-uri 'none';",
+    "contentSecurityPolicyReportOnly": "",
+    "xFrameOptions": "SAMEORIGIN",
+    "xContentTypeOptions": "nosniff",
+    "xRobotsTag": "none",
+    "strictTransportSecurity": "max-age=31536000; includeSubDomains",
+    "referrerPolicy": "no-referrer"
+  },
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
   "rememberMe": false,
