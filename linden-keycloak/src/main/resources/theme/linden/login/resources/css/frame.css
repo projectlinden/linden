@@ -198,6 +198,11 @@ body {
   text-align: left;
 }
 
+/* 24 px from the email field to what follows – the error or Send me a code (UX chat, 2026-12-24). */
+.klon-form > .klon-field {
+  margin-bottom: calc(var(--space-6) - var(--space-3));
+}
+
 .klon-field-label {
   font: var(--text-label);
   color: var(--ink);
@@ -367,11 +372,15 @@ body {
 }
 
 /* Errors are never red: the amber note, calm words. */
+/* hidden means hidden – even on a flex container like .klon-buttons (the passkey page swaps its ways in script). */
+[hidden] {
+  display: none !important;
+}
+
 .klon-note {
   margin: 0;
   padding: 14px var(--space-4);
-  border: 1px solid var(--attention-edge);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-md); /* no edge – the app's amber notes have none (UX chat, 2026-12-24) */
   background: var(--attention-bg);
   color: var(--attention-ink);
   font: var(--text-label);

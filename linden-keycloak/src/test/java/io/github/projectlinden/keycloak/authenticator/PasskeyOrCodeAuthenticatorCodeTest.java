@@ -41,7 +41,7 @@ import org.keycloak.models.UserModel;
 import org.keycloak.models.UserProvider;
 import org.keycloak.sessions.AuthenticationSessionModel;
 
-class EmailCodeAuthenticatorTest {
+class PasskeyOrCodeAuthenticatorCodeTest {
 
     private static final KeyedHash KEYED_HASH =
             new KeyedHash("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
@@ -69,8 +69,8 @@ class EmailCodeAuthenticatorTest {
     private final UserProvider users = mock(UserProvider.class);
     private final UserModel erik = mock(UserModel.class);
 
-    private final EmailCodeAuthenticator authenticator =
-            new EmailCodeAuthenticator(KEYED_HASH, codeGenerator, sameAnswerTime, clock);
+    private final PasskeyOrCodeAuthenticator authenticator =
+            new PasskeyOrCodeAuthenticator(KEYED_HASH, codeGenerator, sameAnswerTime, clock);
 
     @BeforeEach
     void aLoginWindow() {
@@ -90,14 +90,6 @@ class EmailCodeAuthenticatorTest {
         when(session.users()).thenReturn(users);
         when(users.getUserByEmail(realm, ADDRESS)).thenReturn(erik);
         when(erik.isEnabled()).thenReturn(true);
-    }
-
-    @Test
-    void authenticate_showsTheAddressStep() {
-        authenticator.authenticate(context);
-
-        verify(page).setAttribute("step", "address");
-        verify(page).createForm("email-code.ftl");
     }
 
     @Test
@@ -122,17 +114,6 @@ class EmailCodeAuthenticatorTest {
         verify(codeGenerator, never()).newCode();
         assertThat(sharedStore).isEmpty();
         assertThat(windowNotes).isEmpty();
-    }
-
-    @Test
-    void authenticate_withAHintThatIsNoAddress_leavesTheFieldEmpty() {
-        for (String hint : new String[] {"not-an-address", "a@b@c.dk", "   ", "a".repeat(300) + "@example.com"}) {
-            when(authSession.getClientNote("login_hint")).thenReturn(hint);
-
-            authenticator.authenticate(context);
-        }
-
-        verify(page, never()).setAttribute(eq("typedAddress"), any());
     }
 
     @Test
@@ -403,6 +384,17 @@ class EmailCodeAuthenticatorTest {
     }
 
     @Test
+    void addressStep_offersBackToThePasskey_unlessSomeoneIsJoining() {
+        // UX-003 item 3: ‹ Back leads to the passkey page – a new person joining has no passkey, so no Back there.
+        post("send", "not-an-address");
+        verify(page).setAttribute("canGoBack", true);
+
+        when(authSession.getClientNote("login_hint")).thenReturn(ADDRESS);
+        authenticator.authenticate(context);
+        verify(page).setAttribute("canGoBack", false);
+    }
+
+    @Test
     void action_withoutAKnownAction_showsTheAddressStep() {
         authenticator.action(context);
 
@@ -426,11 +418,12 @@ class EmailCodeAuthenticatorTest {
 
         assertThat(messages.stringPropertyNames())
                 .containsAll(Arrays.asList(
-                        EmailCodeAuthenticator.ADDRESS_INVALID,
-                        EmailCodeAuthenticator.LIMIT_REACHED,
-                        EmailCodeAuthenticator.CODE_WRONG,
-                        EmailCodeAuthenticator.CODE_USED_UP,
-                        EmailCodeAuthenticator.CODE_EXPIRED));
+                        CodeSteps.ADDRESS_INVALID,
+                        CodeSteps.LIMIT_REACHED,
+                        CodeSteps.CODE_WRONG,
+                        CodeSteps.CODE_USED_UP,
+                        CodeSteps.CODE_EXPIRED,
+                        PasskeyStep.FAILED));
     }
 
     private void post(String action, String address) {

@@ -14,14 +14,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.Config;
 
-class EmailCodeAuthenticatorFactoryTest {
+class PasskeyOrCodeAuthenticatorFactoryTest {
 
     private static final String GOOD_KEY = Base64.getEncoder()
             .encodeToString("fake-code-key-000-000-000-000-00".getBytes(StandardCharsets.UTF_8));
     private static final String SHORT_KEY = Base64.getEncoder()
             .encodeToString("fake-key-short-0".getBytes(StandardCharsets.UTF_8));
 
-    private final EmailCodeAuthenticatorFactory factory = new EmailCodeAuthenticatorFactory();
+    private final PasskeyOrCodeAuthenticatorFactory factory = new PasskeyOrCodeAuthenticatorFactory();
 
     @AfterEach
     void stopTheFactory() {
@@ -32,7 +32,7 @@ class EmailCodeAuthenticatorFactoryTest {
     void init_withAGoodKey_givesOneAuthenticatorForEveryLogin() {
         factory.init(settingsWithKey(GOOD_KEY));
 
-        assertThat(factory.create(null)).isInstanceOf(EmailCodeAuthenticator.class).isSameAs(factory.create(null));
+        assertThat(factory.create(null)).isInstanceOf(PasskeyOrCodeAuthenticator.class).isSameAs(factory.create(null));
     }
 
     @Test
@@ -65,7 +65,7 @@ class EmailCodeAuthenticatorFactoryTest {
 
     @Test
     void getId_namesWhatItDoes_neverTheProductOrTheCodeName() {
-        assertThat(factory.getId()).isEqualTo("email-code");
+        assertThat(factory.getId()).isEqualTo("passkey-or-code");
     }
 
     @Test
@@ -76,7 +76,7 @@ class EmailCodeAuthenticatorFactoryTest {
 
     @Test
     void close_beforeInit_doesNotFail() {
-        assertThatCode(new EmailCodeAuthenticatorFactory()::close).doesNotThrowAnyException();
+        assertThatCode(new PasskeyOrCodeAuthenticatorFactory()::close).doesNotThrowAnyException();
     }
 
     @Test
@@ -88,7 +88,7 @@ class EmailCodeAuthenticatorFactoryTest {
             services = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
 
-        assertThat(services.lines()).contains(EmailCodeAuthenticatorFactory.class.getName());
+        assertThat(services.lines()).contains(PasskeyOrCodeAuthenticatorFactory.class.getName());
     }
 
     private static Config.Scope settingsWithKey(String key) {

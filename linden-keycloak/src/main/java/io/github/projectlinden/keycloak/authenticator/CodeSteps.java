@@ -7,14 +7,10 @@ import io.github.projectlinden.keycloak.code.IssuedCode;
 import io.github.projectlinden.keycloak.code.KeyedHash;
 import io.github.projectlinden.keycloak.code.SendHistory;
 import io.github.projectlinden.keycloak.timing.SameAnswerTime;
-import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.Response;
 import org.jboss.logging.Logger;
 import org.keycloak.authentication.AuthenticationFlowContext;
-import org.keycloak.authentication.Authenticator;
 import org.keycloak.forms.login.LoginFormsProvider;
-import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 
 import java.time.Clock;
@@ -23,9 +19,10 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 
 /**
- * Logs in with a code sent by email. Every typed address gets the same pages in the same time (rule E).
+ * Logging in with a code sent by email (ADR-0012): the address step and the code step. Every typed address gets the
+ * same pages in the same time (rule E).
  */
-public final class EmailCodeAuthenticator implements Authenticator {
+final class CodeSteps {
 
     static final String PAGE = "email-code.ftl";
     static final String ADDRESS_INVALID = "emailCodeAddressInvalid";
@@ -41,6 +38,25 @@ public final class EmailCodeAuthenticator implements Authenticator {
     private static final Pattern PLAUSIBLE_ADDRESS = Pattern.compile("[^@\\s]+@[^@\\s]+");
 
     /**
+     * Where Keycloak keeps the login request's {@code login_hint} – the app sends the address when someone joins.
+     */
+    private static final String LOGIN_HINT_NOTE = "login_hint";
+
+    private static final Logger LOG = Logger.getLogger(CodeSteps.class);
+
+    private final KeyedHash keyedHash;
+    private final CodeGenerator codeGenerator;
+    private final SameAnswerTime sameAnswerTime;
+    private final Clock clock;
+
+    CodeSteps(KeyedHash keyedHash, CodeGenerator codeGenerator, SameAnswerTime sameAnswerTime, Clock clock) {
+        this.keyedHash = keyedHash;
+        this.codeGenerator = codeGenerator;
+        this.sameAnswerTime = sameAnswerTime;
+        this.clock = clock;
+    }
+
+    /**
      * The one place that decides whether something looks like an address – for typed addresses and for hints.
      */
     private static boolean isPlausible(String strippedAddress) {
@@ -48,55 +64,63 @@ public final class EmailCodeAuthenticator implements Authenticator {
                 && PLAUSIBLE_ADDRESS.matcher(strippedAddress).matches();
     }
 
-    private static final Logger LOG = Logger.getLogger(EmailCodeAuthenticator.class);
-
-    private final KeyedHash keyedHash;
-    private final CodeGenerator codeGenerator;
-    private final SameAnswerTime sameAnswerTime;
-    private final Clock clock;
-
-    public EmailCodeAuthenticator(KeyedHash keyedHash, CodeGenerator codeGenerator,
-                                  SameAnswerTime sameAnswerTime, Clock clock) {
-        this.keyedHash = keyedHash;
-        this.codeGenerator = codeGenerator;
-        this.sameAnswerTime = sameAnswerTime;
-        this.clock = clock;
-    }
-
-    @Override
-    public void authenticate(AuthenticationFlowContext context) {
-        String hint = context.getAuthenticationSession().getClientNote(AddressHintCondition.LOGIN_HINT_NOTE);
+    /**
+     * The address the app sent with the login (joining), if it looks like one.
+     */
+    static Optional<String> addressFromHint(AuthenticationFlowContext context) {
+        String hint = context.getAuthenticationSession().getClientNote(LOGIN_HINT_NOTE);
         String strippedHint = hint == null ? "" : hint.strip();
-        String prefill = isPlausible(strippedHint) ? strippedHint : null;
-        context.challenge(addressPage(context, prefill, null)); // only fills in – never sends a code by itself
+        return isPlausible(strippedHint) ? Optional.of(strippedHint) : Optional.empty();
     }
 
-    @Override
-    public void action(AuthenticationFlowContext context) {
-        MultivaluedMap<String, String> form = context.getHttpRequest().getDecodedFormParameters();
+    /**
+     * The address step, the field filled in if an address is given. Only fills in – never sends a code by itself.
+     */
+    void showAddressStep(AuthenticationFlowContext context, String address) {
+        context.challenge(addressPage(context, address, null));
+    }
+
+    /**
+     * Forgets any code in this login window.
+     */
+    void forget(AuthenticationFlowContext context) {
+        new IssuedCodeNotes(context.getAuthenticationSession()).clear();
+    }
+
+    /**
+     * "Use a code instead": an empty address step, nothing from before.
+     */
+    void startAgain(AuthenticationFlowContext context) {
+        forget(context);
+        showAddressStep(context, null);
+    }
+
+    /**
+     * "Not right? Change it": the typo is fixed in place, not typed again.
+     */
+    void change(AuthenticationFlowContext context) {
         IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
-        String action = form.getFirst("action");
-        switch (action == null ? "" : action) {
-            case "send" -> sendCode(context, form.getFirst("address"));
-            case "check" -> checkCode(context, notes, form.getFirst("code"));
-            case "resend" -> notes.typedAddress().ifPresentOrElse(
-                    typedAddress -> sendCode(context, typedAddress),
-                    () -> context.challenge(addressPage(context, null, null)));
-            case "change" -> {
-                String previousAddress = notes.typedAddress().orElse(null);
-                notes.clear();
-                context.challenge(addressPage(context, previousAddress, null)); // the typo is fixed in place, not typed again
-            }
-            default -> context.challenge(addressPage(context, null, null));
-        }
+        String previousAddress = notes.typedAddress().orElse(null);
+        notes.clear();
+        showAddressStep(context, previousAddress);
     }
 
-    private void checkCode(AuthenticationFlowContext context, IssuedCodeNotes notes, String typedCode) {
+    /**
+     * "Send a new code" – counts like any send.
+     */
+    void resend(AuthenticationFlowContext context) {
+        new IssuedCodeNotes(context.getAuthenticationSession()).typedAddress().ifPresentOrElse(
+                typedAddress -> send(context, typedAddress),
+                () -> showAddressStep(context, null));
+    }
+
+    void check(AuthenticationFlowContext context, String typedCode) {
+        IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
         Optional<IssuedCode> issued = notes.load();
         Optional<String> typedAddress = notes.typedAddress();
         if (issued.isEmpty() || typedAddress.isEmpty()) {
             notes.clear();
-            context.challenge(addressPage(context, null, null)); // no code in this window: start again
+            showAddressStep(context, null); // no code in this window: start again
             return;
         }
         CodeCheck check = issued.get().check(typedCode == null ? "" : typedCode, keyedHash, clock.instant());
@@ -123,7 +147,7 @@ public final class EmailCodeAuthenticator implements Authenticator {
         context.success();
     }
 
-    private void sendCode(AuthenticationFlowContext context, String typed) {
+    void send(AuthenticationFlowContext context, String typed) {
         IssuedCodeNotes notes = new IssuedCodeNotes(context.getAuthenticationSession());
         notes.clear(); // a new address forgets any earlier code
         String typedAddress = typed == null ? "" : typed.strip();
@@ -159,7 +183,9 @@ public final class EmailCodeAuthenticator implements Authenticator {
     }
 
     private static Response addressPage(AuthenticationFlowContext context, String typedAddress, String errorKey) {
-        LoginFormsProvider page = context.form().setAttribute("step", "address");
+        LoginFormsProvider page = context.form()
+                .setAttribute("step", "address")
+                .setAttribute("canGoBack", addressFromHint(context).isEmpty()); // joining: no passkey to go back to
         if (typedAddress != null) {
             page.setAttribute("typedAddress", typedAddress);
         }
@@ -178,23 +204,5 @@ public final class EmailCodeAuthenticator implements Authenticator {
             page.setError(errorKey);
         }
         return page.createForm(PAGE);
-    }
-
-    @Override
-    public boolean requiresUser() {
-        return false; // the address is asked here, not by an earlier step
-    }
-
-    @Override
-    public boolean configuredFor(KeycloakSession session, RealmModel realm, UserModel user) {
-        return true;
-    }
-
-    @Override
-    public void setRequiredActions(KeycloakSession session, RealmModel realm, UserModel user) {
-    }
-
-    @Override
-    public void close() {
     }
 }

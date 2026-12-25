@@ -44,6 +44,35 @@ class ThemeFrameTest {
     }
 
     @Test
+    void noPage_hasTheHeadEndTag_soKeycloakAddsNoInlineScript() throws IOException {
+        // Keycloak puts an inline script in front of the head's end tag after every form post (BrowserHistoryHelper).
+        // Our strict CSP would block it, so the tag is left out (HTML allows it) and js/history.js does the job.
+        // Comments count too: Keycloak searches the rendered page, and a comment could change one day.
+        Pattern headEndTag = Pattern.compile("</head>", Pattern.CASE_INSENSITIVE);
+        for (String page : new String[] {"template.ftl", "email-code.ftl", "webauthn-authenticate.ftl"}) {
+            assertThat(resource(LOGIN_THEME + page)).as(page).doesNotContainPattern(headEndTag);
+        }
+    }
+
+    @Test
+    void theFrame_loadsTheHistoryScript_asAFileOfOurOwn() throws IOException {
+        assertThat(withoutComments(resource(LOGIN_THEME + "template.ftl")))
+                .contains("<script src=\"${url.resourcesPath}/js/history.js\" defer></script>");
+    }
+
+    @Test
+    void theHistoryScript_onlyCleansTheAddressBar() throws IOException {
+        // What Keycloak's inline script did, and nothing more: the step's address without the one-time code, only on
+        // pages that answer a form post, never another site's address.
+        String script = resource(LOGIN_THEME + "resources/js/history.js");
+
+        assertThat(script).contains("history.replaceState(").contains("searchParams.delete(\"session_code\")")
+                .contains("\"/login-actions/\"").contains("stepAddress.origin !== location.origin");
+        assertThat(script).doesNotContain("fetch(").doesNotContain("XMLHttpRequest").doesNotContain("submit(")
+                .doesNotContain("innerHTML").doesNotContain("localStorage").doesNotContain("document.cookie");
+    }
+
+    @Test
     void theFrame_neverLoadsAnythingFromElsewhere() throws IOException {
         String template = withoutComments(resource(LOGIN_THEME + "template.ftl"));
         String css = resource(LOGIN_THEME + "resources/css/frame.css");

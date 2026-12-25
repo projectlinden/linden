@@ -70,7 +70,7 @@ class KeycloakAccountProvisioningIT {
                 .withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD)
                 .withEnv("LINDEN_ACCOUNTS_CLIENT_SECRET", SECRET)
                 // The same settings Compose gives Keycloak; no mail server here – this test sends no email
-                .withEnv("KC_SPI_AUTHENTICATOR__EMAIL_CODE__CODE_KEY", CODE_KEY)
+                .withEnv("KC_SPI_AUTHENTICATOR__PASSKEY_OR_CODE__CODE_KEY", CODE_KEY)
                 .withEnv("LINDEN_SMTP_HOST", "localhost")
                 .withEnv("LINDEN_SMTP_PORT", "1025")
                 .withEnv("LINDEN_SMTP_FROM", "login@example.org")

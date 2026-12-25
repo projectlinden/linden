@@ -133,10 +133,17 @@ the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/
 address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked when Vite starts: `https://…`, or
 `http://localhost…` (never `127.0.0.1`), always ending in `/realms/<name>`.
 
+- **How a login looks** (ADR-0012 – no passwords): Keycloak shows the **passkey page** first. *Use a code instead*
+  asks for an email address and sends a six-digit code – locally it never leaves the laptop: open **Mailpit** at
+  http://localhost:8025 and copy the code from there ([Keycloak's plugin](#keycloaks-plugin--the-passkey-and-the-email-code)).
+  A login that comes with an address (joining through an invitation) goes straight to the code step.
+- **No passkey yet?** Creating one comes with the app's offer (*Next time, no code* – not built yet); until then every
+  local login uses the code. To try the passkey page without a real phone: Chrome's DevTools → *More tools* →
+  **WebAuthn** → *Enable virtual authenticator environment* (a fake passkey that lives only in that tab).
 - The login (its tokens) lives **only in this tab's session storage**: closing the tab forgets it. Local storage holds
   nothing from the login – only, after a logout, one yes/no value `logoutUnconfirmed` ([security](security.md)).
 - *Log out* ends both: the tab forgets the login, then Keycloak ends its session (a POST – watch it in the *Network*
-  tab). The next login **always** asks for the password, and then `logoutUnconfirmed` is gone – on purpose: the app
+  tab). The next login **always** asks again – the passkey or a code, never just the session cookie – and then `logoutUnconfirmed` is gone – on purpose: the app
   can't see whether the logout reached Keycloak.
 - If Keycloak can't be reached at *Log out*, you are logged out anyway, and the front door says *"You're logged out.
   We couldn't reach the server just now."* with **Try again** – which shows Keycloak's own *"Do you want to log
@@ -158,6 +165,7 @@ address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked w
 | `VITE_OIDC_ISSUER …` stops `npm run dev` or a build          | Keycloak's address is malformed – `https://…/realms/app`, or `http://localhost:8180/realms/app`; never `127.0.0.1`      |
 | Keycloak: *Invalid redirect uri* on 4173 (login or logout)   | The running realm doesn't know 4173 yet – add it under *Access settings* ([Realm `app`](#realm-app-as-code))             |
 | *"Let's try that again"* after Keycloak                      | The code expired (one minute), the callback page was reloaded, or the login was cancelled at Keycloak – tap **Log in**        |
+| No email in Mailpit (http://localhost:8025)                  | Mailpit isn't running (`docker compose up -d mailpit`), or more than 3 codes for that address within an hour – the page looks the same on purpose (rule E); wait, or use another test address |
 | *Log in* fails with *issuer does not match* in the console   | The app and Keycloak disagree on Keycloak's address – [local HTTPS](#local-https--testing-on-a-phone) is only half switched   |
 
 ## Keycloak
@@ -169,6 +177,43 @@ Runs in development mode (`start-dev`) on http://localhost:8180, with its data i
   values in `.env` later has no effect.
 - The `master` realm is only for administering Keycloak. Linden uses its own realm `app` – a neutral name, because Keycloak's addresses show it.
 - Health: port 9000 inside the container (used by the Docker health check, not published).
+
+### Keycloak's plugin – the passkey and the email code
+
+The login is our own Keycloak plugin, `linden-keycloak` (ADR-0012): **one login step**, `passkey-or-code` – the
+passkey page first, *Use a code instead* for a new phone – plus the login pages' look (the theme `linden`). Keycloak
+loads it from `linden-keycloak/target/keycloak-providers/linden-keycloak.jar`.
+
+- **Build it before Keycloak starts**, and again after every change to the plugin or its pages:
+  `./mvnw -pl linden-keycloak package -DskipTests`, then `docker compose restart keycloak`.
+- **The code key** – `LINDEN_EMAIL_CODE_KEY` in `.env` (`openssl rand -base64 32`, at least 32 bytes). Compose hands
+  it to Keycloak as `KC_SPI_AUTHENTICATOR__PASSKEY_OR_CODE__CODE_KEY`; **Keycloak refuses to start without it**. It
+  fingerprints the codes and the typed addresses – never in Git, never in a log.
+- **The passkeys' relying-party ID** – `LINDEN_PASSKEY_RP_ID` in `.env`: `localhost` for plain localhost, `kloen.nu`
+  for the `dev.` names ([local HTTPS](#local-https--testing-on-a-phone)). A passkey made for one doesn't work for the
+  other.
+- **Mailpit** catches every email Keycloak sends: http://localhost:8025. Nothing leaves the laptop; the emails are
+  gone after a restart.
+- **Limits you'll meet while testing:** 3 codes per address per hour, 5 tries per code, a code works 10 minutes, and
+  every *Send me a code* takes about 2 seconds on purpose (the same time for every address – rule E).
+
+| Symptom                                                        | Cause                                                                                                       |
+|----------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------|
+| Keycloak won't start: *Unable to find factory … email-code*    | Your stored realm is older than the plugin – delete realm `app` and start Keycloak again (next section)     |
+| Keycloak won't start: *The email code key is missing*          | `LINDEN_EMAIL_CODE_KEY` isn't in `.env`, or Keycloak was `restart`ed after a Compose change – use `docker compose up -d keycloak` |
+| Keycloak's plain grey pages instead of ours                    | The jar wasn't built before Keycloak started – build it, then `docker compose restart keycloak`             |
+
+### Updating Keycloak
+
+Keycloak's version sits in **two places that move together**: the image in `docker-compose.yml` and
+`keycloak.version` in `linden-keycloak/pom.xml` (our plugin is built against it). Dependabot opens one pull request
+per place – merge them as one, or bump both by hand.
+
+1. Bump both, then `./mvnw verify` – `KeycloakLoginIT` runs the whole login against the new version.
+2. **On a real phone** (a passkey can't be made in a test): log in with the passkey; *Use a code instead* and the
+   code from Mailpit; cancel the phone's prompt once (the page comes back without a word). Our passkey step builds on
+   a Keycloak class it calls "temporary" – this is where a quiet change would show.
+3. Open the login pages with the browser's console: no red *"Refused to execute…"* lines.
 
 ### Realm `app` (as code)
 
@@ -185,9 +230,8 @@ The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`
   If your `app` realm was imported **before** the user profile came in (it asked for a first and last name), delete
   `app` too and restart Keycloak once more – that also removes any names typed into it.
 - The `app` realm has **no people in Git** – only the service account of the client `accounts` (below). Create
-  local test users by hand: realm `app` → *Users* → *Add user* –
-  only an **email** (it is also the username), *Email verified* on – then set a password on the *Credentials* tab
-  (turn *Temporary* off).
+  local test users by hand: realm `app` → *Users* → *Add user* – only an **email** (it is also the username). **No
+  password** – there are none (ADR-0012); they log in with the code from Mailpit.
 - **Keycloak knows only the email:** the realm's user profile holds exactly `username` and `email` – no first or last
   name, no other field, and people can't change their email at login (SEC-003, `AuthSettingsTest`). If Keycloak ever
   asks for a name, the realm in your Keycloak is older than the file – delete it and restart (first point).
@@ -204,7 +248,9 @@ The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`
 - **A new address in the realm file doesn't reach a running Keycloak** (see the first point). Either delete and
   re-import the realm (the test users are lost), or add the address by hand: realm `app` → *Clients* → `web`
   → *Settings* → **Access settings** – all three fields.
-- Self-registration is off (invite-only), and so is "forgot password" until email is set up.
+- **No passwords anywhere:** the only ways in are a passkey and the email code. Self-registration, *Forgot password?*
+  and Keycloak's brute-force lockout are off – the plugin's own limits per typed address are the one limit
+  (`AuthSettingsTest`).
 
 Check that the realm is up:
 
@@ -225,13 +271,13 @@ The API only accepts a **Bearer token** from Keycloak (realm `app`, audience `ap
 1. Open the admin console: `http://localhost:8180/admin` – log in with `KEYCLOAK_ADMIN_USER` /
    `KEYCLOAK_ADMIN_PASSWORD` from `.env`.
 2. Switch to the realm **app** (drop-down top left – not `master`).
-3. **Users → Create new user:** username e.g. `anna`, email `anna@example.com`, *Email verified* on → **Create**.
-4. Tab **Credentials → Set password:** a test password, *Temporary* **off** → **Save**.
+3. **Users → Create new user:** email `anna@example.com` (it is also the username) → **Create**. No password – the
+   login sends a code to that address, and Mailpit (http://localhost:8025) shows it.
 
 Use made-up test users only – never a real person's email.
 
 **A second test user** (for joining a circle – Bruno `3 Manual → Accept as a second person`): the same steps again,
-e.g. username `tester2`, email `tester2@example.com`. Accepting an invitation only works for someone who is **not**
+e.g. `tester2@example.com`. Accepting an invitation only works for someone who is **not**
 yet in the circle, so the owner can't test it alone.
 
 ### 2. Get a token in Bruno (recommended)
@@ -257,7 +303,7 @@ the environment: **Local** = `http://localhost:8180`; **Local HTTPS** reads it f
 ([local HTTPS](#local-https--testing-on-a-phone)). After switching the environment, clear the old token (collection →
 *Auth*) – a token from the other Keycloak address is refused with `401`.
 
-3. Click **Get Access Token**. Bruno opens a login window – log in as your test user. Bruno catches the redirect to
+3. Click **Get Access Token**. Bruno opens a login window – *Use a code instead*, your test user's address, and the code from Mailpit (http://localhost:8025). Bruno catches the redirect to
    `localhost:5173` itself (nothing needs to run there) and stores the token.
 4. In each request: **Auth → Inherit**. Bruno sends `Authorization: Bearer <token>`.
 

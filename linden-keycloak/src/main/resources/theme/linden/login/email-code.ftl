@@ -16,15 +16,6 @@
         <p class="klon-note" role="alert">${message.summary}</p>
     </#if>
 </#macro>
-<#-- The other way in (the passkey), if this login offers one – absent on the invitation path, so no Back there. -->
-<#assign otherWay = "">
-<#if auth?? && auth.authenticationSelections??>
-    <#list auth.authenticationSelections as way>
-        <#if way.displayName != "email-code-display-name">
-            <#assign otherWay = way.authExecId>
-        </#if>
-    </#list>
-</#if>
 <#-- A page where you type: built top down (klon-typing), so the keyboard never covers the field or its button. -->
 <@layout.registrationLayout bodyClass="klon-typing" displayMessage=false showAnotherWayIfPresent=false pageTitleKey="emailCodePageTitle"; section>
     <#if section = "header">
@@ -46,7 +37,8 @@
                     <label for="code" class="klon-visually-hidden">${msg("emailCodeLabel")}</label>
                     <div class="klon-code-boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
                     <input id="code" name="code" type="text" class="klon-code-input"
-                           inputmode="numeric" autocomplete="one-time-code" maxlength="10" autofocus required/>
+                           inputmode="numeric" autocomplete="one-time-code" maxlength="10" autofocus required
+                           aria-describedby="email-code-info"/>
                 </div>
                 <@note/>
                 <#-- Always a Log in button, right under the boxes: no script ever submits for the person (UX-003 item 4). -->
@@ -54,7 +46,8 @@
             </form>
             <#-- Our own file, never inline script: a strict Content-Security-Policy can allow it by origin alone. -->
             <script src="${url.resourcesPath}/js/code-field.js" defer></script>
-            <p class="klon-info">${msg("emailCodeInfo")}</p>
+            <#-- Read with the code field by screen readers: where the code comes from, and for how long it works. -->
+            <p id="email-code-info" class="klon-info">${msg("emailCodeInfo")}</p>
             <#-- "Send a new code" shows after a minute (CSS only) – at once when the code doesn't work any more. -->
             <form class="klon-resend<#if codeNoLongerWorks?? && codeNoLongerWorks> klon-resend-now</#if>" action="${url.loginAction}" method="post">
                 <p class="klon-text">${msg("emailCodeSpam")}</p>
@@ -70,10 +63,10 @@
                 <@note/>
                 <button type="submit" name="action" value="send" class="klon-button klon-button-main">${msg("emailCodeSend")}</button>
             </form>
-            <#if otherWay?has_content>
+            <#-- Back to the passkey page (UX-003 item 3) – not when joining: a new person has no passkey yet. -->
+            <#if canGoBack!false>
                 <form class="klon-buttons" action="${url.loginAction}" method="post">
-                    <input type="hidden" name="authenticationExecution" value="${otherWay}"/>
-                    <button type="submit" class="klon-button klon-button-quiet">‹ ${msg("emailCodeBack")}</button>
+                    <button type="submit" name="action" value="back" formnovalidate class="klon-button klon-button-quiet">‹ ${msg("emailCodeBack")}</button>
                 </form>
             </#if>
         </#if>
