@@ -67,8 +67,8 @@ Run them in `web/`.
 | `linden-web/test/build/csp.test.ts`         | Guards the strict policy: no inline code, eval, WebSockets, wildcards or whole schemes; framing and plug-ins forbidden; network calls only to our origin and Keycloak's; preview → strict, dev server → loose. Goes red on purpose when the MLS library needs `'wasm-unsafe-eval'` (Phase 3) – change it deliberately, with a security review |
 | `linden-web/src/styles/tokens.css` | The design tokens – colours (light and dark – by the phone's setting, or the person's own choice in the app: `<html data-theme="light|dark">`, UX-015), text styles, spacing, radii, sizes – **copied from design system v1** (UX-009). The design system is the source: change a value there first, then here. Components use only these variables (see Rules) |
 | `linden-web/src/styles/base.css` | Loads the font and the tokens, and gives the page its background, text colour, body text, focus ring and reduced motion – only tokens, no raw values |
-| `linden-web/src/pages/Home/Home.tsx` | *Stuen* – the home feed (`/stuen`); for now the placeholder – asks `GET /api/v1/me` (the first real call: the answer, or one of our own failure sentences) and has a temporary *Log out* button (the real one comes with *You*) |
-| `linden-web/src/pages/Home/Home.module.css` | *Stuen*'s placeholder styles – a CSS Module: class names are made unique per file. Every page, `ui/` building block and screen has its own module (e.g. `NoLock.module.css`) – never one borrowed from another page |
+| `linden-web/src/pages/Home/Home.tsx` | *Stuen* – home after logging in (`/stuen`): its header (`ScreenHeader` with the Klön icon, hygge as *soon*, *You*) and what is true about your circles – a failure line, the empty state with *Create your first kreds*, or a calm line until the posts come. For now also a quiet *Log out* (it moves to *You*) |
+| `linden-web/src/pages/Home/Home.module.css` | *Stuen*'s own styles – a CSS Module: class names are made unique per file. Every page, `ui/` building block and screen has its own module – never one borrowed from another page |
 | `linden-web/index.html` | The one HTML page; React renders into `#root`. No inline scripts (the CSP forbids them). `viewport-fit=cover` lets the page reach into the notch – the top of a screen must then pad itself with `env(safe-area-inset-top)` (the test banner does). The `<title>` is the product name **Klön** (UX-004), with the favicon and the iPhone home screen icon from `public/`. `<meta name="color-scheme" content="light dark">` keeps the empty moment before the styles arrive dark on a dark phone (every login leaves the app and comes back) |
 | `linden-web/src/main.tsx` | Starts the app – read it top to bottom: find `#root` (fails loudly if missing), load the lock, create the services, render the test banner and the router inside `AppProviders` – or the stop screen when the build has no lock |
 | `linden-web/src/app/create-app-services.ts` | `createAppServices()` – the long-lived parts, created once per tab outside React: the login session (started, renewed when the browser is back online), the API client (15 s timeout) and the query client – **emptied as soon as the login ends** |
@@ -98,6 +98,8 @@ Run them in `web/`.
 | `linden-web/src/api/api-context.ts` | `ApiContext` and `useApi()` – how every screen gets the API client |
 | `linden-web/src/router/router.tsx` | Every screen and its address (React Router, data mode): one error screen around everything, the front door `/`, `/auth/callback`, and `RequireLogin` around every screen that needs a login |
 | `linden-web/src/router/RequireLogin.tsx` | The guard: shows its screens only when logged in, otherwise back to `/` – for the person; the API is the protection |
+| `linden-web/src/router/AppLayoutRoute.tsx` | Every screen after logging in, inside `AppLayout`: fills it with the bottom bar (*Stuen*, *find* and *nyt* as *soon*, *glimt +*) and shows the screen where the `<Outlet />` is |
+| `linden-web/src/features/circles/hooks/useMyCircles.ts` | `useMyCircles()` – the circles the logged-in person is in (`GET /api/v1/circles`), their names still sealed; the query key `['circles']` that *Create a kreds* refreshes |
 | `linden-web/src/pages/FrontDoor/FrontDoor.tsx` | The front door (UX-011, the warm light of UX-016): the logo, the slogan, one grey box – the promise with the real lock, the test line with the fake lock (UX-007, asked from `useLock().isReal`) – *Log in*, the lines after a logout, the invitation hint |
 | `linden-web/src/pages/LoginCallback/LoginCallback.tsx` | Where Keycloak sends the browser back: finishes the login, then on to *Stuen* – the code leaves the address bar. *Logging in…* (dots only after about a second); when it fails, *Let's try that again* with *Log in* |
 | `linden-web/src/pages/RouteError/RouteError.tsx` | Shown instead of a screen that crashed (*"Something went wrong on our side"* with *Try again*, UX-002), and for unknown addresses (*There's nothing here*) – both as a `CalmPage` |
@@ -108,6 +110,14 @@ Run them in `web/`.
 | `linden-web/src/ui/InfoBox/` | The one grey box per screen – the lock icon only for a promise that is true, otherwise the "i" |
 | `linden-web/src/ui/FrontLayout/` | The frame of every screen before logging in (UX-011, UX-016): the warm light, one centred column, built from the bottom up – footer at the lower edge, the action just above it, the welcome centred in what is left. The front door and `CalmPage` share it |
 | `linden-web/src/ui/CalmPage/` | A quiet screen before logging in (*Logging in…*, *Let's try that again*, *There's nothing here*): `FrontLayout` with the lockup and a few words, one way on low – no people, no grey box, no footer |
+| `linden-web/src/ui/AppLayout/` | The frame of every screen after logging in: the whole height below the test banner, the screen in it, the bottom bar at the bottom (sticky while a long screen scrolls). Each screen brings its own header |
+| `linden-web/src/ui/ScreenHeader/` | The top of a screen after logging in: the screen's one heading (with something before it – the Klön icon, later a back arrow) and its actions on the right |
+| `linden-web/src/ui/BottomBar/` | The bar at the bottom: `BottomBarLink` for a place that exists (the current one in the action colour, `aria-current`; `emphasis` for *glimt +*) and `BottomBarSoon` for one that isn't built yet |
+| `linden-web/src/ui/QuietMode/` | The hygge button in *Stuen*'s header – a candle and the word *hygge*, marked *soon* until notifications exist (it will turn all notifications off) |
+| `linden-web/src/ui/YouLink/` | The round way to *You* in a header – the person's avatar once they have a name, until then an outline of a person |
+| `linden-web/src/ui/SoonLabel/` | The quiet *soon* tag on something that isn't built yet – readable, never crossed out; hidden from screen readers (the control's own label says *coming soon*) |
+| `linden-web/src/ui/EmptyState/` | When a screen has nothing yet (UX-008): a title, one line, the way to start – centred in the free height |
+| `linden-web/src/ui/Icon/` | Every line icon the app draws, by name (`home`, `search`, `plus`, `bell`, `candle`, `person`) – in the colour around it, always decorative |
 | `linden-web/src/ui/LoadingDots/` | Three softly pulsing dots – "still working" (*Logging in…*); hidden from screen readers, still for reduced motion |
 | `linden-web/src/lock/components/TestBanner/` | The test banner (UX-007): a slim red line, first in the app, while the lock isn't real – *"Test version – share nothing private"*. Sticky at the top; publishes its height as `--test-banner-height`. **Removed at the swap** |
 
@@ -132,6 +142,7 @@ Run them in `web/`.
 - **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
   `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).
+- **Imports go one way: pages → features → ui** (`docs/code-style.md` rule 5) – ESLint stops a `ui/` file that imports a page, a feature, the router, `app/`, `auth/`, `lock/` or `api/`, and a feature that imports a page or the router. A `ui/` block gets what it needs as props.
 - **The fake lock never reaches a production build.** Only `src/lock/lock.ts` imports `linden-crypto/fake-lock`; the
   lock guard stops a wrong build, and CI checks every production build for the marker. Never loosen either.
 - **`src/` is what ships to the phone, `build/` runs only while building** (in Node, with `tsconfig.node.json`).
@@ -139,9 +150,9 @@ Run them in `web/`.
   - `pages/` – **thin**, one folder per screen a person sees (the page and its CSS) (`FrontDoor`, `Home` = *Stuen*, later `You`, `Settings`,
     `Circle` = the *kreds* screen, `Join`, `PageNotFound`); a page only puts features and building blocks together;
   - `features/` – the real work **by subject** (`circles`, `invitations`, `posts`, `people`, `account`), each with its
-    components, API calls, hooks and **its own types** – no global `types/` folder (created with the first feature);
+    components, API calls, hooks and **its own types** – no global `types/` folder (the first: `circles`, with `useMyCircles`);
   - `ui/` – the shared building blocks from design system v1 – they know nothing about the app (no login, no lock);
-  - `router/` – only *which* screen: every address and the login guard;
+  - `router/` – only *which* screen: every address, the login guard and `AppLayoutRoute` (which frame and bottom bar);
   - `app/` – how the app starts: its services and the providers around every screen;
   - `api/`, `auth/`, `lock/`, `styles/` – the API client, the login, the lock, the tokens.
 

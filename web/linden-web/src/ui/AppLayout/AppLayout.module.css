@@ -1,0 +1,18 @@
+.frame {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--test-banner-height, 0px));
+    background: var(--bg);
+}
+
+.screen {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+}
+
+/* Stays at the bottom of the window while a long screen scrolls underneath. */
+.bottomBar {
+    position: sticky;
+    bottom: 0;
+}

@@ -1,48 +1,73 @@
-import { PayloadFormat } from 'linden-crypto';
-import { useQuery } from '@tanstack/react-query';
-import { useApi } from '../../api/api-context';
+import { useAuth } from '../../auth/auth-context';
 import { ApiError } from '../../api/api-error';
 import { failureMessage } from '../../api/failure-message';
-import { useAuth } from '../../auth/auth-context';
+import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
+import { AppIcon } from '../../ui/AppIcon/AppIcon';
+import { Button, ButtonLink } from '../../ui/Button/Button';
+import { EmptyState } from '../../ui/EmptyState/EmptyState';
+import { QuietMode } from '../../ui/QuietMode/QuietMode';
+import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
+import { YouLink } from '../../ui/YouLink/YouLink';
 import styles from './Home.module.css';
 
-interface Me {
-  readonly userId: string;
-}
-
-/** Stuen – the home feed. For now the placeholder: asks the API who you are, and a temporary Log out. */
+/** Stuen – home after logging in: the header, and what is true right now about your circles. */
 export function Home() {
   const { logout } = useAuth();
 
-  const api = useApi();
-  const me = useQuery({
-    queryKey: ['me'],
-    queryFn: ({ signal }) => api.request<Me>('/api/v1/me', { signal }),
-  });
-
-  function messageFor(error: Error): string {
-    return error instanceof ApiError
-      ? failureMessage(error.failure).text
-      : 'Something went wrong on our side. Try again in a moment.';
-  }
-
   return (
-    <main className={styles.page}>
-      <h1 className={styles.title}>Skeleton</h1>
-      <p className={styles.muted}>The fake lock writes format byte {PayloadFormat.FakeLock}.</p>
-      {me.isPending && me.failureReason === null && <p className={styles.muted}>Asking the API who you are …</p>}
-      {me.isPending && me.failureReason !== null && <p className={styles.muted}>{messageFor(me.failureReason)}</p>}
-      {me.isSuccess && <p className={styles.muted}>The API knows you: {me.data.userId}</p>}
-      {me.isError && <p className={styles.muted}>{messageFor(me.error)}</p>}
-      <p className={styles.info}>Æ Ø Å · Ä Ö · Þ Ð – 400, 600 and 700 come from one font file.</p>
-      <button
-        type="button"
+    <>
+      <ScreenHeader
+        title="Stuen"
+        leading={<AppIcon size={36} decorative />}
+        actions={
+          <>
+            {/* The "soon" sheet that explains hygge comes in a later step. */}
+            <QuietMode onClick={() => undefined} />
+            <YouLink to="/you" />
+          </>
+        }
+      />
+      <StuenContent />
+      {/* Temporary – Log out moves to You (web item 9b). */}
+      <Button
+        variant="quiet"
+        className={styles.logOut}
         onClick={() => {
           void logout();
         }}
       >
         Log out
-      </button>
-    </main>
+      </Button>
+    </>
   );
+}
+
+/** One of: a failure line, the empty state, or – with circles – a calm line until the posts come. */
+function StuenContent() {
+  const circles = useMyCircles();
+
+  if (circles.isSuccess && circles.data.length === 0) {
+    return (
+      <EmptyState
+        title="It's quiet here"
+        text="Create your first kreds – your family, a few good friends – and their glimt will show up here."
+        action={<ButtonLink to="/circles/new">Create your first kreds</ButtonLink>}
+      />
+    );
+  }
+  if (circles.isSuccess) {
+    // Working text until the posts exist – not designed yet.
+    return <EmptyState title="It's quiet here" text="Glimt from your kredse will show up here." />;
+  }
+  const problem = circles.error ?? circles.failureReason;
+  if (problem !== null) {
+    return <p className={styles.problem}>{messageFor(problem)}</p>;
+  }
+  return null; // the first answer usually comes within a moment – nothing flashes
+}
+
+function messageFor(error: Error): string {
+  return error instanceof ApiError
+    ? failureMessage(error.failure).text
+    : 'Something went wrong on our side. Try again in a moment.';
 }

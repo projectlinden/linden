@@ -44,6 +44,49 @@ export default defineConfig([
     },
   },
 
+  // Imports go one way: pages → features → ui (docs/code-style.md rule 5). ui/ knows nothing about the app, and a
+  // feature never reaches up into a page.
+  {
+    files: ['linden-web/src/ui/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/pages/**',
+                '**/features/**',
+                '**/router/**',
+                '**/app/**',
+                '**/auth/**',
+                '**/lock/**',
+                '**/api/**',
+              ],
+              message: 'ui/ knows nothing about the app – pass what it needs as props (docs/code-style.md rule 5).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['linden-web/src/features/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/pages/**', '**/router/**'],
+              message: 'A feature never imports a page or the router (docs/code-style.md rule 5).',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // This config file itself is plain JavaScript, outside every tsconfig – no type-based rules for it.
   { files: ['**/*.js'], extends: [tseslint.configs.disableTypeChecked] },
 
