@@ -37,7 +37,8 @@
                     <label for="code" class="klon-visually-hidden">${msg("emailCodeLabel")}</label>
                     <div class="klon-code-boxes" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
                     <input id="code" name="code" type="text" class="klon-code-input"
-                           inputmode="numeric" autocomplete="one-time-code" maxlength="10" autofocus required/>
+                           inputmode="numeric" autocomplete="one-time-code" maxlength="10" autofocus required
+                           aria-describedby="email-code-info"/>
                 </div>
                 <@note/>
                 <#-- Always a Log in button, right under the boxes: no script ever submits for the person (UX-003 item 4). -->
@@ -45,7 +46,8 @@
             </form>
             <#-- Our own file, never inline script: a strict Content-Security-Policy can allow it by origin alone. -->
             <script src="${url.resourcesPath}/js/code-field.js" defer></script>
-            <p class="klon-info">${msg("emailCodeInfo")}</p>
+            <#-- Read with the code field by screen readers: where the code comes from, and for how long it works. -->
+            <p id="email-code-info" class="klon-info">${msg("emailCodeInfo")}</p>
             <#-- "Send a new code" shows after a minute (CSS only) – at once when the code doesn't work any more. -->
             <form class="klon-resend<#if codeNoLongerWorks?? && codeNoLongerWorks> klon-resend-now</#if>" action="${url.loginAction}" method="post">
                 <p class="klon-text">${msg("emailCodeSpam")}</p>

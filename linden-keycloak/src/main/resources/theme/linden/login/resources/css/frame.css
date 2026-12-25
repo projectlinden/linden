@@ -198,6 +198,11 @@ body {
   text-align: left;
 }
 
+/* 24 px from the email field to what follows – the error or Send me a code (UX chat, 2026-12-24). */
+.klon-form > .klon-field {
+  margin-bottom: calc(var(--space-6) - var(--space-3));
+}
+
 .klon-field-label {
   font: var(--text-label);
   color: var(--ink);

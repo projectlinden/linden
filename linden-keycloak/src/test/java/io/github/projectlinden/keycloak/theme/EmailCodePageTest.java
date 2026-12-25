@@ -122,6 +122,14 @@ class EmailCodePageTest {
     }
 
     @Test
+    void theCodeField_isDescribedByTheGreyBox_forScreenReaders() throws IOException {
+        // UX chat (2026-12-24): a screen reader reads where the code comes from together with the field.
+        assertThat(pageWithoutComments())
+                .contains("aria-describedby=\"email-code-info\"")
+                .contains("<p id=\"email-code-info\" class=\"klon-info\">");
+    }
+
+    @Test
     void expiredAndTooManyTries_shareOneText() throws IOException {
         Properties messages = englishMessages();
 
