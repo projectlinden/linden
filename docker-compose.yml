@@ -131,7 +131,7 @@ services:
       - garage-data:/var/lib/garage/data
 
   caddy:
-    image: caddy:2.11.8
+    image: caddy:2.11.9
     container_name: linden-caddy
     # Local HTTPS for testing on a phone (A2) – starts only with: docker compose --profile https up
     profiles: [ "https" ]
