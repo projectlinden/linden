@@ -204,7 +204,7 @@ class KeycloakLoginIT {
         for (int send = 1; send <= 4; send++) {
             page = browser.sendCode(page, "joining@example.com");
             if (send < 4) {
-                page = browser.post(formAction(page.body(), "class=\"klon-inline\""), Map.of("action", "change"));
+                page = browser.post(formAction(page.body(), "value=\"change\""), Map.of("action", "change"));
             }
         }
 
@@ -261,7 +261,7 @@ class KeycloakLoginIT {
         }
 
         HttpResponse<String> useCodeInstead(HttpResponse<String> passkeyPage) throws Exception {
-            return post(formAction(passkeyPage.body(), "class=\"klon-inline\""), Map.of("action", "code"));
+            return post(formAction(passkeyPage.body(), "value=\"code\""), Map.of("action", "code"));
         }
 
         HttpResponse<String> sendCode(HttpResponse<String> addressStep, String address) throws Exception {
@@ -355,7 +355,10 @@ class KeycloakLoginIT {
         }
     }
 
-    /** The action address of the form whose opening tag contains {@code marker}, as the page wrote it. */
+    /**
+     * The action address of the form that holds {@code marker} – a form's id or the value of one of its buttons, never a
+     * class name, so a change of look can't break the test (test rule 5).
+     */
     private static String formAction(String html, String marker) {
         int start = html.indexOf(marker);
         assertThat(start).as("a form with " + marker + " on the page").isNotNegative();

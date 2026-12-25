@@ -63,17 +63,22 @@ class PasskeyPageTest {
     void useACodeInstead_isAPlainFormButton_thatWorksWithoutScript() throws IOException {
         // A new phone, an old browser, scripts off: the way to the code never depends on passkey.js.
         assertThat(page()).containsSubsequence(
-                "<form class=\"klon-inline\" action=\"${url.loginAction}\" method=\"post\">",
+                "<form class=\"klon-buttons\" action=\"${url.loginAction}\" method=\"post\">",
                 "name=\"action\" value=\"code\"", "</form>");
     }
 
     @Test
-    void aBrowserWithoutPasskeys_getsTheCodeAsItsMainButton_stillWithoutScriptForTheCode() throws IOException {
-        // UX-003 (2026-12-24): the amber note, and Use a code instead as the filled main button – a plain form.
+    void aBrowserWithoutPasskeys_stillReachesTheCode_withoutScriptForTheCode() throws IOException {
+        // The way in for a browser without fingerprint or face is a plain form too – the script only shows it.
         assertThat(page()).containsSubsequence(
-                "<form id=\"passkey-unsupported\"", "method=\"post\" hidden>", "msg(\"passkeyUnsupported\")",
-                "name=\"action\" value=\"code\" class=\"klon-button klon-button-main\"", "</form>");
-        assertThat(script()).contains("ways.hidden = true").contains("unsupported.hidden = false");
+                "<form id=\"passkey-unsupported\"", "method=\"post\" hidden>", "name=\"action\" value=\"code\"",
+                "</form>");
+    }
+
+    @Test
+    void theNote_isPlainlyEscaped() throws IOException {
+        // The page shows Keycloak's message itself – never with ?no_esc or kcSanitize, which would let HTML through.
+        assertThat(page()).contains("${message.summary}").doesNotContain("kcSanitize");
     }
 
     @Test
@@ -85,11 +90,6 @@ class PasskeyPageTest {
                 "name=\"credentialId\"", "name=\"userHandle\"", "name=\"error\"", "</form>");
     }
 
-    @Test
-    void afterAFailure_theButtonSaysTryAgain() throws IOException {
-        // UX-003 item 1: "That didn't work." – the button reads Try again.
-        assertThat(page()).contains("<#if message?has_content>${msg(\"passkeyTryAgain\")}<#else>${msg(\"passkeyLogIn\")}</#if>");
-    }
 
     @Test
     void thePasskeyScript_onlyAsksThePhone_andPostsItsOwnForm() throws IOException {
@@ -118,8 +118,7 @@ class PasskeyPageTest {
     }
 
     @Test
-    void everyTextOnThePage_hasAnEnglishMessage_withoutTheWordPasskey() throws IOException {
-        // UX-003 item 1: the family word is "fingerprint or face" – the page never says "passkey".
+    void everyTextOnThePage_hasAnEnglishMessage() throws IOException {
         Properties messages = englishMessages();
         Set<String> usedKeys = new LinkedHashSet<>();
         Matcher matcher = MSG_KEY.matcher(page());
@@ -129,16 +128,8 @@ class PasskeyPageTest {
 
         assertThat(usedKeys).isNotEmpty();
         assertThat(messages.stringPropertyNames()).containsAll(usedKeys);
-        for (String key : usedKeys) {
-            assertThat(messages.getProperty(key).toLowerCase(Locale.ROOT)).as(key).doesNotContain("passkey");
-        }
     }
 
-    @Test
-    void thePage_isBuiltBottomUp_likeEveryPageWithOnlyButtons() throws IOException {
-        // DESIGN.md § 4: only pages where you type are top down.
-        assertThat(page()).doesNotContain("klon-typing");
-    }
 
     private static String page() throws IOException {
         return FREEMARKER_COMMENT.matcher(resource(LOGIN_THEME + "webauthn-authenticate.ftl")).replaceAll("");

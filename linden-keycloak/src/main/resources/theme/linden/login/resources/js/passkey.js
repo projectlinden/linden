@@ -20,9 +20,13 @@
 
   if (!window.PublicKeyCredential || !navigator.credentials) {
     // No fingerprint or face in this browser: the code becomes the main way in (UX-003, 2026-12-24).
+    var line = document.getElementById("passkey-line");
+    var lineUnsupported = document.getElementById("passkey-line-unsupported");
     var ways = document.getElementById("passkey-ways");
     var unsupported = document.getElementById("passkey-unsupported");
-    if (ways && unsupported) {
+    if (line && lineUnsupported && ways && unsupported) {
+      line.hidden = true;
+      lineUnsupported.hidden = false;
       ways.hidden = true;
       unsupported.hidden = false;
     }

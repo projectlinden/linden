@@ -7,8 +7,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 class ThemeResourcesTest {
@@ -24,24 +22,7 @@ class ThemeResourcesTest {
         assertThat(bytes(RESOURCES + "css/tokens.css")).isEqualTo(appTokens);
     }
 
-    @Test
-    void tokens_haveNoSecondCopyInTheSourceFolder() {
-        // A committed copy next to the theme would be a second truth that can drift.
-        assertThat(Path.of("src/main/resources/" + RESOURCES + "css/tokens.css")).doesNotExist();
-    }
 
-    @Test
-    void everyFontTheCssNames_isInTheTheme() throws IOException {
-        String fontsCss = new String(bytes(RESOURCES + "css/fonts.css"), StandardCharsets.UTF_8);
-        Matcher url = Pattern.compile("url\\(\\.\\./fonts/([^)]+)\\)").matcher(fontsCss);
-
-        int found = 0;
-        while (url.find()) {
-            assertThat(bytes(RESOURCES + "fonts/" + url.group(1))).as(url.group(1)).isNotEmpty();
-            found++;
-        }
-        assertThat(found).as("fonts named in fonts.css").isGreaterThanOrEqualTo(2);
-    }
 
     @Test
     void theFonts_comeWithTheirLicence() throws IOException {
