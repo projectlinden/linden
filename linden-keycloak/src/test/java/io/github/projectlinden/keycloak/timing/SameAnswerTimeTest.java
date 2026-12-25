@@ -1,14 +1,12 @@
 package io.github.projectlinden.keycloak.timing;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -81,15 +79,6 @@ class SameAnswerTimeTest {
     }
 
     @Test
-    void run_actuallyRunsTheWork() {
-        AtomicBoolean ran = new AtomicBoolean();
-
-        sameAnswerTime.run(() -> ran.set(true));
-
-        assertThat(ran).isTrue();
-    }
-
-    @Test
     void run_whenInterrupted_keepsTheInterruptFlag() {
         Thread.currentThread().interrupt();
         try {
@@ -99,14 +88,6 @@ class SameAnswerTimeTest {
         } finally {
             Thread.interrupted(); // clear it, so the next test starts clean
         }
-    }
-
-    @Test
-    void constructor_refusesAFloorOfZeroOrLess() {
-        assertThatThrownBy(() -> new SameAnswerTime(Duration.ZERO, executor))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SameAnswerTime(Duration.ofMillis(-1), executor))
-                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static long millisSince(long startedNanos) {

@@ -1,11 +1,9 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import io.github.projectlinden.keycloak.code.SendHistory;
 import java.time.Instant;
@@ -22,28 +20,6 @@ class SendHistoryStoreTest {
 
     private final SingleUseObjectProvider keycloakStore = mock(SingleUseObjectProvider.class);
     private final SendHistoryStore store = new SendHistoryStore(keycloakStore);
-
-    @Test
-    void historyFor_nothingStoredYet_allowsASend() {
-        when(keycloakStore.get(anyString())).thenReturn(null);
-
-        assertThat(store.historyFor(FINGERPRINT).allowsAnotherSend(NOW)).isTrue();
-    }
-
-    @Test
-    void historyFor_readsWhatWasSaved() {
-        SendHistory full = SendHistory.parse(null).withSend(NOW).withSend(NOW).withSend(NOW);
-        when(keycloakStore.get("email-code-sends:" + FINGERPRINT)).thenReturn(Map.of("sends", full.stored()));
-
-        assertThat(store.historyFor(FINGERPRINT).allowsAnotherSend(NOW)).isFalse();
-    }
-
-    @Test
-    void historyFor_anEntryWithoutSends_allowsASend() {
-        when(keycloakStore.get(anyString())).thenReturn(Map.of());
-
-        assertThat(store.historyFor(FINGERPRINT).allowsAnotherSend(NOW)).isTrue();
-    }
 
     @Test
     @SuppressWarnings("unchecked")

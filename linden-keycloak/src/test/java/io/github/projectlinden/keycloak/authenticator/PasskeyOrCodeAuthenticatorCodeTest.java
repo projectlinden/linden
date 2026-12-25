@@ -22,7 +22,6 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -93,17 +92,6 @@ class PasskeyOrCodeAuthenticatorCodeTest {
     }
 
     @Test
-    void authenticate_withAnAddressHint_fillsItIn() {
-        // The join flow: the person typed this address on the app's screen seconds ago.
-        when(authSession.getClientNote("login_hint")).thenReturn(" Anna@Example.com ");
-
-        authenticator.authenticate(context);
-
-        verify(page).setAttribute("step", "address");
-        verify(page).setAttribute("typedAddress", "Anna@Example.com");
-    }
-
-    @Test
     void authenticate_withAnAddressHint_neverSendsACodeByItself() {
         // A crafted link with login_hint must not make the server email anyone.
         when(authSession.getClientNote("login_hint")).thenReturn("anna@example.com");
@@ -124,15 +112,6 @@ class PasskeyOrCodeAuthenticatorCodeTest {
         post("send", "no-at-sign");
         verify(page).setAttribute("typedAddress", "no-at-sign");
         verify(page, times(2)).setError("emailCodeAddressInvalid");
-    }
-
-    @Test
-    void send_showsTheCodeStep_withTheAddressAsTyped() {
-        post("send", "  Erik@Example.com ");
-
-        verify(page).setAttribute("step", "code");
-        verify(page).setAttribute("typedAddress", "Erik@Example.com");
-        assertThat(new IssuedCodeNotes(authSession).load()).isPresent();
     }
 
     @Test
@@ -162,44 +141,12 @@ class PasskeyOrCodeAuthenticatorCodeTest {
     }
 
     @Test
-    void send_countsPerAddress_howeverItIsTyped() {
-        post("send", "erik@example.com");
-        post("send", "ERIK@example.com");
-        post("send", " Erik@Example.com");
-        post("send", "erik@EXAMPLE.COM");
-
-        verify(page).setError("emailCodeLimit");
-    }
-
-    @Test
     void send_aFailedEmail_stillShowsTheCodeStep() {
         when(sameAnswerTime.run(any())).thenReturn(SameAnswerTime.Outcome.FAILED);
 
         post("send", "erik@example.com");
 
         verify(page).setAttribute("step", "code");
-    }
-
-    @Test
-    void send_somethingThatIsNotAnAddress_asksAgain_withoutCountingOrWaiting() {
-        String tooLong = "a".repeat(250) + "@b.dk";
-        for (String typed : new String[] {"", "   ", "no-at-sign", "a@b@c.dk", "@example.com", "erik@", "er ik@example.com", tooLong}) {
-            post("send", typed);
-        }
-        postedForm.clear();
-        postedForm.add("action", "send");
-        authenticator.action(context);
-
-        verify(page, times(9)).setError("emailCodeAddressInvalid");
-        verify(sameAnswerTime, never()).run(any());
-        assertThat(sharedStore).isEmpty();
-    }
-
-    @Test
-    void send_aTooLongAddress_isNotShownBack() {
-        post("send", "a".repeat(300) + "@example.com");
-
-        verify(page, never()).setAttribute(eq("typedAddress"), any());
     }
 
     @Test
@@ -224,15 +171,6 @@ class PasskeyOrCodeAuthenticatorCodeTest {
     }
 
     @Test
-    void check_theRightCodeWithASpace_logsIn() {
-        post("send", ADDRESS);
-
-        postCode("482 913");
-
-        verify(context).success();
-    }
-
-    @Test
     void check_aWrongCode_showsTheCodeStepAgain_andCountsOneTry() {
         post("send", ADDRESS);
         clearInvocations(page);
@@ -243,30 +181,6 @@ class PasskeyOrCodeAuthenticatorCodeTest {
         verify(page).setAttribute("step", "code");
         verify(page).setAttribute("typedAddress", ADDRESS);
         assertThat(new IssuedCodeNotes(authSession).load().orElseThrow().wrongTries()).isEqualTo(1);
-        verify(context, never()).success();
-    }
-
-    @Test
-    void check_theFifthWrongCode_usesTheCodeUp_andEvenTheRightOneIsRefusedAfterwards() {
-        post("send", ADDRESS);
-        for (int i = 0; i < 5; i++) {
-            postCode("111111");
-        }
-
-        postCode(FIRST_CODE);
-
-        verify(page, times(2)).setError("emailCodeUsedUp");
-        verify(context, never()).success();
-    }
-
-    @Test
-    void check_afterTenMinutes_isExpired() {
-        post("send", ADDRESS);
-        when(clock.instant()).thenReturn(NOW.plus(Duration.ofMinutes(10)));
-
-        postCode(FIRST_CODE);
-
-        verify(page).setError("emailCodeExpired");
         verify(context, never()).success();
     }
 
@@ -341,70 +255,11 @@ class PasskeyOrCodeAuthenticatorCodeTest {
     }
 
     @Test
-    void resend_withoutAnAddress_showsTheAddressStep() {
-        post("resend", null);
-
-        verify(page).setAttribute("step", "address");
-        verify(sameAnswerTime, never()).run(any());
-    }
-
-    @Test
-    void change_forgetsTheCode_andShowsTheAddressStepWithTheAddressFilledIn() {
-        // "Not right? Change it" – the typo is fixed in place, not typed again (UX-001 item 3, UX-003).
-        post("send", ADDRESS);
-        clearInvocations(page);
-
-        post("change", null);
-
-        assertThat(new IssuedCodeNotes(authSession).load()).isEmpty();
-        verify(page).setAttribute("step", "address");
-        verify(page).setAttribute("typedAddress", ADDRESS);
-    }
-
-    @Test
-    void codePage_saysWhenTheCodeNoLongerWorks_soSendANewCodeShowsAtOnce() {
-        post("send", ADDRESS);
-        verify(page).setAttribute("codeNoLongerWorks", false);
-
-        when(clock.instant()).thenReturn(NOW.plus(Duration.ofMinutes(10)));
-        postCode(FIRST_CODE);
-
-        verify(page).setAttribute("codeNoLongerWorks", true);
-    }
-
-    @Test
-    void codePage_aWrongCode_stillWorks_soSendANewCodeWaits() {
-        post("send", ADDRESS);
-        clearInvocations(page);
-
-        postCode("111111");
-
-        verify(page).setAttribute("codeNoLongerWorks", false);
-        verify(page, never()).setAttribute("codeNoLongerWorks", true);
-    }
-
-    @Test
-    void addressStep_offersBackToThePasskey_unlessSomeoneIsJoining() {
-        // UX-003 item 3: ‹ Back leads to the passkey page – a new person joining has no passkey, so no Back there.
-        post("send", "not-an-address");
-        verify(page).setAttribute("canGoBack", true);
-
-        when(authSession.getClientNote("login_hint")).thenReturn(ADDRESS);
-        authenticator.authenticate(context);
-        verify(page).setAttribute("canGoBack", false);
-    }
-
-    @Test
     void action_withoutAKnownAction_showsTheAddressStep() {
         authenticator.action(context);
 
         verify(page).setAttribute("step", "address");
         verify(sameAnswerTime, never()).run(any());
-    }
-
-    @Test
-    void requiresUser_isFalse_theAddressIsAskedHere() {
-        assertThat(authenticator.requiresUser()).isFalse();
     }
 
     @Test

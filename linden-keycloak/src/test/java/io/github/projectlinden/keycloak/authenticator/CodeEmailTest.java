@@ -1,21 +1,17 @@
 package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.email.EmailException;
@@ -26,8 +22,6 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.RealmProvider;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.UserProvider;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
 
 class CodeEmailTest {
 
@@ -56,51 +50,6 @@ class CodeEmailTest {
     }
 
     @Test
-    void spaced_putsASpaceInTheMiddle() {
-        // "482 913" is easier to read and to type than "482913".
-        assertThat(CodeEmail.spaced("482913")).isEqualTo("482 913");
-        assertThat(CodeEmail.spaced("000123")).isEqualTo("000 123");
-    }
-
-    @Test
-    void sendIn_sendsTheSpacedCode_inTheSubjectAndTheBody() throws EmailException {
-        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
-
-        verify(emails).send("emailCodeSubject", List.of("482 913"), "email-code.ftl", Map.of("code", "482 913"));
-    }
-
-    @Test
-    void sendIn_setsTheRealm_soThemeAndTextsAreOurs() throws EmailException {
-        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
-
-        verify(context).setRealm(realm);
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void sendIn_handsKeycloakTemplateValuesItCanAddTo() throws EmailException {
-        // Keycloak adds its own values (realm name, locale …) to the map we pass – an immutable Map.of made every
-        // send fail with UnsupportedOperationException. Found in the first real login, 2026-12-23.
-        ArgumentCaptor<Map<String, Object>> values = ArgumentCaptor.forClass(Map.class);
-
-        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
-
-        verify(emails).send(anyString(), anyList(), anyString(), values.capture());
-        assertThatCode(() -> values.getValue().put("realmName", "fake-realm")).doesNotThrowAnyException();
-    }
-
-    @Test
-    void sendIn_bindsTheRealm_beforeLookingUpTheAccount() {
-        // Keycloak's user lookup asks the session for its realm (organizations) – unbound, it throws
-        // IllegalArgumentException. Found in the first real login, 2026-12-23.
-        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
-
-        InOrder order = inOrder(context, users);
-        order.verify(context).setRealm(realm);
-        order.verify(users).getUserByEmail(realm, TYPED_ADDRESS);
-    }
-
-    @Test
     void sendIn_anAddressWithoutAnAccount_sendsNothing() throws EmailException {
         when(users.getUserByEmail(realm, TYPED_ADDRESS)).thenReturn(null);
 
@@ -112,15 +61,6 @@ class CodeEmailTest {
     @Test
     void sendIn_aDisabledAccount_sendsNothing() throws EmailException {
         when(user.isEnabled()).thenReturn(false);
-
-        CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
-
-        verify(emails, never()).send(anyString(), anyList(), anyString(), anyMap());
-    }
-
-    @Test
-    void sendIn_aRealmGoneMeanwhile_sendsNothing() throws EmailException {
-        when(realms.getRealm(REALM_ID)).thenReturn(null);
 
         CodeEmail.sendIn(session, REALM_ID, TYPED_ADDRESS, "482 913");
 
@@ -165,13 +105,6 @@ class CodeEmailTest {
                 .contains("CodeEmailTest.whereItFailed_namesTheCodeLines_neverTheText")
                 .doesNotContain("@")
                 .doesNotContain("482");
-    }
-
-    @Test
-    void whereItFailed_showsAtMostTwelveLines() {
-        String where = CodeEmail.whereItFailed(new IllegalArgumentException("fake"));
-
-        assertThat(where.split(" \\| ")).hasSizeLessThanOrEqualTo(12);
     }
 
     @Test

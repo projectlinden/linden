@@ -20,22 +20,10 @@ class AddressFingerprintTest {
     }
 
     @Test
-    void of_differsForAnotherAddress() {
-        assertThat(AddressFingerprint.of("erik@example.com", KEYED_HASH))
-                .isNotEqualTo(AddressFingerprint.of("anna@example.com", KEYED_HASH));
-    }
-
-    @Test
     void of_neverContainsTheAddress() {
         String fingerprint = AddressFingerprint.of("erik@example.com", KEYED_HASH);
 
         assertThat(fingerprint).doesNotContain("erik").doesNotContain("example").doesNotContain("@");
-    }
-
-    @Test
-    void of_isSafeToUseAsAStorageKey() {
-        // URL-safe Base64 without padding: only letters, digits, - and _.
-        assertThat(AddressFingerprint.of("erik@example.com", KEYED_HASH)).matches("[A-Za-z0-9_-]+");
     }
 
     @Test

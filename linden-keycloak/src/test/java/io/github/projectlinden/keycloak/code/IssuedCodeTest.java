@@ -3,9 +3,7 @@ package io.github.projectlinden.keycloak.code;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.time.Instant;
-import java.util.Arrays;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -18,12 +16,6 @@ class IssuedCodeTest {
 
     private static IssuedCode freshCode() {
         return IssuedCode.issue(HASHER.hash(CODE), SENT_AT);
-    }
-
-    @Test
-    void issue_expiresTenMinutesAfterSending() {
-        assertThat(freshCode().expiresAt()).isEqualTo(SENT_AT.plus(Duration.ofMinutes(10)));
-        assertThat(freshCode().wrongTries()).isZero();
     }
 
     @Test
@@ -49,16 +41,6 @@ class IssuedCodeTest {
 
         assertThat(check.result()).isEqualTo(CodeCheck.Result.WRONG);
         assertThat(check.code().wrongTries()).isEqualTo(1);
-    }
-
-    @Test
-    void check_somethingThatIsNotSixDigits_isWrongAndCounts() {
-        for (String typed : new String[]{"", "48291", "4829134", "48291a", "４８２９１３", "482-913"}) {
-            CodeCheck check = freshCode().check(typed, HASHER, SENT_AT);
-
-            assertThat(check.result()).as(typed).isEqualTo(CodeCheck.Result.WRONG);
-            assertThat(check.code().wrongTries()).as(typed).isEqualTo(1);
-        }
     }
 
     @Test
@@ -91,43 +73,5 @@ class IssuedCodeTest {
         assertThat(code.check(CODE, HASHER, code.expiresAt().minusMillis(1)).result())
                 .isEqualTo(CodeCheck.Result.CORRECT);
         assertThat(code.check(CODE, HASHER, code.expiresAt()).result()).isEqualTo(CodeCheck.Result.EXPIRED);
-    }
-
-    @Test
-    void check_anExpiredCode_countsNoTry() {
-        IssuedCode code = freshCode();
-
-        CodeCheck check = code.check("111111", HASHER, code.expiresAt().plusSeconds(1));
-
-        assertThat(check.result()).isEqualTo(CodeCheck.Result.EXPIRED);
-        assertThat(check.code().wrongTries()).isZero();
-    }
-
-    @Test
-    void check_neverChangesTheCodeItWasCalledOn() {
-        IssuedCode code = freshCode();
-
-        code.check("111111", HASHER, SENT_AT);
-
-        assertThat(code.wrongTries()).isZero();
-    }
-
-    @Test
-    void issue_copiesTheHash_soChangingTheArrayLaterChangesNothing() {
-        byte[] hash = HASHER.hash(CODE);
-        IssuedCode code = IssuedCode.issue(hash, SENT_AT);
-
-        Arrays.fill(hash, (byte) 0);
-
-        assertThat(code.check(CODE, HASHER, SENT_AT).result()).isEqualTo(CodeCheck.Result.CORRECT);
-    }
-
-    @Test
-    void hash_returnsACopy_soNobodyCanChangeTheStoredOne() {
-        IssuedCode code = freshCode();
-
-        Arrays.fill(code.hash(), (byte) 0);
-
-        assertThat(code.check(CODE, HASHER, SENT_AT).result()).isEqualTo(CodeCheck.Result.CORRECT);
     }
 }

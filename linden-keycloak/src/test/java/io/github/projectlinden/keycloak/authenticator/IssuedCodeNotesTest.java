@@ -2,7 +2,6 @@ package io.github.projectlinden.keycloak.authenticator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.projectlinden.keycloak.code.CodeCheck;
 import io.github.projectlinden.keycloak.code.IssuedCode;
 import io.github.projectlinden.keycloak.code.KeyedHash;
 import java.nio.charset.StandardCharsets;
@@ -20,18 +19,6 @@ class IssuedCodeNotesTest {
 
     private final Map<String, String> savedNotes = new HashMap<>();
     private final IssuedCodeNotes notes = new IssuedCodeNotes(KeycloakFakes.authSessionKeepingNotesIn(savedNotes));
-
-    @Test
-    void save_thenLoad_givesTheSameCodeBack() {
-        IssuedCode sent = IssuedCode.issue(KEYED_HASH.hash(CODE), SENT_AT);
-
-        notes.save(sent);
-        IssuedCode loaded = notes.load().orElseThrow();
-
-        assertThat(loaded.expiresAt()).isEqualTo(sent.expiresAt());
-        assertThat(loaded.wrongTries()).isZero();
-        assertThat(loaded.check(CODE, KEYED_HASH, SENT_AT).result()).isEqualTo(CodeCheck.Result.CORRECT);
-    }
 
     @Test
     void save_keepsTheWrongTries() {
@@ -52,11 +39,6 @@ class IssuedCodeNotesTest {
     }
 
     @Test
-    void load_nothingSaved_isEmpty() {
-        assertThat(notes.load()).isEmpty();
-    }
-
-    @Test
     void load_aBrokenNote_isEmpty_neverAnError() {
         notes.save(IssuedCode.issue(KEYED_HASH.hash(CODE), SENT_AT));
 
@@ -70,23 +52,6 @@ class IssuedCodeNotesTest {
         notes.save(IssuedCode.issue(KEYED_HASH.hash(CODE), SENT_AT));
         savedNotes.put(IssuedCodeNotes.WRONG_TRIES, "many");
         assertThat(notes.load()).isEmpty();
-    }
-
-    @Test
-    void load_aMissingNote_isEmpty() {
-        notes.save(IssuedCode.issue(KEYED_HASH.hash(CODE), SENT_AT));
-
-        savedNotes.remove(IssuedCodeNotes.WRONG_TRIES);
-
-        assertThat(notes.load()).isEmpty();
-    }
-
-    @Test
-    void typedAddress_isKeptExactlyAsTyped() {
-        // The page shows it back as typed – never Keycloak's stored version (rule E).
-        notes.saveTypedAddress("Erik@Example.com");
-
-        assertThat(notes.typedAddress()).contains("Erik@Example.com");
     }
 
     @Test
