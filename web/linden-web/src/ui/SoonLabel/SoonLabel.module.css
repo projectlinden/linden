@@ -1,0 +1,7 @@
+.label {
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--attention-bg);
+  color: var(--attention-ink);
+  font: var(--text-soon);
+}

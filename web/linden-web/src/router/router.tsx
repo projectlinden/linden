@@ -5,6 +5,7 @@ import { Home } from '../pages/Home/Home';
 import { LoginCallback } from '../pages/LoginCallback/LoginCallback';
 import { RequireLogin } from './RequireLogin';
 import { RouteError } from '../pages/RouteError/RouteError';
+import { AppLayoutRoute } from './AppLayoutRoute';
 
 /**
  * Every screen and its address – read it like a table of contents.
@@ -18,7 +19,9 @@ export const router = createBrowserRouter(
       <Route path="/" element={<FrontDoor />} />
       <Route path={CALLBACK_PATH} element={<LoginCallback />} />
       <Route element={<RequireLogin />}>
-        <Route path="/stuen" element={<Home />} />
+        <Route element={<AppLayoutRoute />}>
+          <Route path="/stuen" element={<Home />} />
+        </Route>
       </Route>
     </Route>,
   ),
