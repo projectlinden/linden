@@ -97,6 +97,49 @@ body {
   height: var(--size-lockup-icon-typing);
 }
 
+/*
+ * The typing pages' fixed rhythm (UX chat, 2026-12-25 – "crowded, stuck together" before): lockup · 24 · heading · 8 ·
+ * the line about the address · 4 · Not right? Change it · 32 · the field or the boxes · 24 · the button · 32 · grey box ·
+ * 16 · spam line · 4 · Send a new code. An error sits 16 under the field, 24 above the button. Set as margins, not gaps,
+ * because the steps differ.
+ */
+.klon-typing .klon-message {
+  gap: 0;
+}
+
+.klon-typing .klon-title {
+  margin-top: var(--space-6);
+}
+
+.klon-typing .klon-subtitle {
+  margin-top: var(--space-2);
+}
+
+.klon-typing .klon-action,
+.klon-typing .klon-form {
+  gap: 0;
+}
+
+.klon-typing .klon-form > .klon-note {
+  margin-top: var(--space-4);
+}
+
+.klon-typing .klon-form > .klon-button {
+  margin-top: var(--space-6);
+}
+
+.klon-typing .klon-form + .klon-buttons {
+  margin-top: var(--space-3);
+}
+
+.klon-typing .klon-info {
+  margin-top: var(--space-8);
+}
+
+.klon-typing .klon-resend {
+  margin-top: var(--space-4);
+}
+
 /* --- The words (CalmPage) and the lockup ------------------------------------------------------------------------ */
 
 .klon-message {
@@ -168,6 +211,12 @@ body {
   justify-content: center;
   gap: var(--space-1);
   margin: 0;
+  font: var(--text-body);
+}
+
+/* The button keeps its 44 px touch area; the spacing is measured between the words, so the extra height overlaps. */
+.klon-subtitle .klon-inline {
+  margin-block: calc((1lh - var(--size-touch)) / 2);
 }
 
 .klon-link {
@@ -204,11 +253,6 @@ body {
   flex-direction: column;
   gap: var(--space-2);
   text-align: left;
-}
-
-/* 24 px from the email field to what follows – the error or Send me a code (UX chat, 2026-12-24). */
-.klon-form > .klon-field {
-  margin-bottom: calc(var(--space-6) - var(--space-3));
 }
 
 .klon-field-label {
@@ -284,9 +328,16 @@ body {
   background: var(--surface);
 }
 
-.klon-code:focus-within {
+/* Without the script (it adds klon-code-scripted): the ring around the group shows where the typing goes. */
+.klon-code:not(.klon-code-scripted):focus-within {
   outline: 3px solid var(--action);
   outline-offset: 4px;
+}
+
+/* With it: only the box the next digit goes into is marked – 2 px in the action colour (UX chat, 2026-12-25). */
+.klon-code-boxes .klon-code-current {
+  border-color: var(--action);
+  box-shadow: inset 0 0 0 0.5px var(--action);
 }
 
 .klon-code-input {
@@ -315,6 +366,9 @@ body {
 }
 
 .klon-resend .klon-button {
+  min-height: var(--size-touch);
+  margin-top: calc(var(--space-1) + (1lh - var(--size-touch)) / 2); /* 4 px between the words, the touch area kept */
+  color: var(--action); /* a way on, not a footnote (UX chat, 2026-12-25) */
   visibility: hidden;
   animation: klon-appear 0s 60s forwards;
 }
