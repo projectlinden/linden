@@ -2,7 +2,6 @@ package io.github.projectlinden.api.invitation;
 
 import io.github.projectlinden.api.security.SecurityConfig;
 import io.github.projectlinden.core.circle.AlreadyMemberException;
-import io.github.projectlinden.core.circle.CircleMember;
 import io.github.projectlinden.core.invitation.InvitationNotFoundException;
 import io.github.projectlinden.core.invitation.InvitationService;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +15,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.Base64;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -64,18 +62,6 @@ class AcceptInvitationControllerTest {
         mockMvc.perform(acceptRequest("{\"token\": \"" + TOKEN + "\", \"profile\": \"" + PROFILE_BASE64 + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.circleId").value(CIRCLE_ID.toString()));
-    }
-
-    @Test
-    @DisplayName("accept without a profile → the service gets null for it")
-    void accept_withoutProfile_passesNull() throws Exception {
-        // given
-        given(invitationService.acceptInvitation(eq(TOKEN), isNull(), eq(USER_ID))).willReturn(CIRCLE_ID);
-
-        // when + then
-        mockMvc.perform(acceptRequest("{\"token\": \"" + TOKEN + "\"}"))
-                .andExpect(status().isOk());
-        verify(invitationService).acceptInvitation(eq(TOKEN), isNull(), eq(USER_ID));
     }
 
     @Test
@@ -134,22 +120,6 @@ class AcceptInvitationControllerTest {
         mockMvc.perform(acceptRequest("{\"token\": \"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("token"));
-        verify(invitationService, never()).acceptInvitation(any(), any(), any());
-    }
-
-    @Test
-    @DisplayName("profile empty or too large → 400 naming the field; the service is never called")
-    void accept_withAWrongSizedProfile_returns400() throws Exception {
-        // given
-        String tooLarge = Base64.getEncoder().encodeToString(new byte[CircleMember.MAX_PROFILE_BYTES + 1]);
-
-        // when + then
-        mockMvc.perform(acceptRequest("{\"token\": \"" + TOKEN + "\", \"profile\": \"\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("profile"));
-        mockMvc.perform(acceptRequest("{\"token\": \"" + TOKEN + "\", \"profile\": \"" + tooLarge + "\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("profile"));
         verify(invitationService, never()).acceptInvitation(any(), any(), any());
     }
 

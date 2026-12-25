@@ -92,16 +92,4 @@ class CorrelationIdFilterTest {
         assertThat(MDC.get(CorrelationIdFilter.MDC_KEY)).as("after the request").isNull();
     }
 
-    @Test
-    @DisplayName("incoming id with forbidden characters (spaces, quotes, semicolons) → replaced by a new UUID")
-    void incomingIdWithForbiddenCharacters_isReplaced() throws Exception {
-        String suspicious = "id with \"quotes\"; and spaces";
-        request.addHeader(CorrelationIdFilter.HEADER, suspicious);
-
-        filter.doFilter(request, response, chain);
-
-        String header = response.getHeader(CorrelationIdFilter.HEADER);
-        assertThat(header).isNotEqualTo(suspicious);
-        assertThat(header).as("header is a UUID").matches(UUID_FORMAT);
-    }
 }

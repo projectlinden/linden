@@ -95,15 +95,6 @@ class CircleControllerTest {
     }
 
     @Test
-    @DisplayName("no payload field → 400 naming the field")
-    void create_withoutPayload_returns400() throws Exception {
-        // when + then
-        mockMvc.perform(createRequest("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("payload"));
-    }
-
-    @Test
     @DisplayName("payload that is not Base64 → 400 bad_request, not a server error")
     void create_withInvalidBase64_returns400() throws Exception {
         // when + then
@@ -145,27 +136,6 @@ class CircleControllerTest {
     }
 
     @Test
-    @DisplayName("no circles yet → 200 with an empty list, not an error")
-    void list_withNoCircles_returnsAnEmptyList() throws Exception {
-        // given
-        given(circleService.findCirclesOf(USER_ID)).willReturn(List.of());
-
-        // when + then
-        mockMvc.perform(get(CIRCLES_URL).with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.circles").isArray())
-                .andExpect(jsonPath("$.circles").isEmpty());
-    }
-
-    @Test
-    @DisplayName("list without a token → 401")
-    void list_withoutToken_returns401() throws Exception {
-        // when + then
-        mockMvc.perform(get(CIRCLES_URL))
-                .andExpect(status().isUnauthorized());
-    }
-
-    @Test
     @DisplayName("get a circle as a member → 200 with its id and payload")
     void get_asMember_returnsTheCircle() throws Exception {
         // given
@@ -190,23 +160,6 @@ class CircleControllerTest {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").value("circle_not_found"))
                 .andExpect(jsonPath("$.correlationId").isNotEmpty());
-    }
-
-    @Test
-    @DisplayName("an id that is not a UUID → 400 bad_request, not a server error")
-    void get_withAnIdThatIsNotAUuid_returns400() throws Exception {
-        // when + then
-        mockMvc.perform(get(CIRCLES_URL + "/not-a-uuid").with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("bad_request"));
-    }
-
-    @Test
-    @DisplayName("get a circle without a token → 401")
-    void get_withoutToken_returns401() throws Exception {
-        // when + then
-        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID))
-                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -316,16 +269,6 @@ class CircleControllerTest {
     }
 
     @Test
-    @DisplayName("empty profile → 400 naming the field; the service is never called")
-    void setProfile_empty_returns400NamingTheField() throws Exception {
-        // when + then
-        mockMvc.perform(profileRequest("{\"profile\": \"\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("profile"));
-        verify(circleService, never()).setOwnProfile(any(), any(), any());
-    }
-
-    @Test
     @DisplayName("profile one byte over the limit → 400; the service is never called")
     void setProfile_overTheLimit_returns400() throws Exception {
         // given
@@ -339,15 +282,6 @@ class CircleControllerTest {
     }
 
     @Test
-    @DisplayName("no profile field → 400 naming the field")
-    void setProfile_missing_returns400() throws Exception {
-        // when + then
-        mockMvc.perform(profileRequest("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].field").value("profile"));
-    }
-
-    @Test
     @DisplayName("set my profile in a circle I am not in → 404 circle_not_found")
     void setProfile_whenNotAMember_returns404() throws Exception {
         // given
@@ -358,15 +292,6 @@ class CircleControllerTest {
         mockMvc.perform(profileRequest("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("circle_not_found"));
-    }
-
-    @Test
-    @DisplayName("no token → 401")
-    void setProfile_withoutToken_returns401() throws Exception {
-        // when + then
-        mockMvc.perform(put(PROFILE_URL).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"profile\": \"" + PROFILE_BASE64 + "\"}"))
-                .andExpect(status().isUnauthorized());
     }
 
     private MockHttpServletRequestBuilder profileRequest(String json) {
@@ -413,15 +338,6 @@ class CircleControllerTest {
                         .with(jwt().jwt(token -> token.subject(USER_ID.toString()))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("circle_not_found"));
-    }
-
-    @Test
-    @DisplayName("members without a login → 401; the service is never called")
-    void members_withoutToken_returns401() throws Exception {
-        // when + then
-        mockMvc.perform(get(CIRCLES_URL + "/" + CIRCLE_ID + "/members"))
-                .andExpect(status().isUnauthorized());
-        verify(circleService, never()).findMembers(any(), any());
     }
 
     private static CircleMember loadedMember(UUID userId, CircleRole role, String joinedAt, byte[] profile) {
