@@ -152,6 +152,14 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* A quiet line just above the buttons (the passkey page): regular, in ink – the app speaks softly. */
+.klon-line {
+  margin: 0;
+  font: var(--text-lead);
+  color: var(--ink);
+  text-align: center;
+}
+
 /* A button that reads like a link inside a sentence ("Not right? Change it") – still a real button: no script. */
 .klon-inline {
   display: flex;
@@ -350,6 +358,14 @@ body {
   border-radius: var(--radius-pill);
   background: var(--action);
   color: var(--on-action);
+}
+
+.klon-button-outlined {
+  min-height: var(--size-button);
+  border: 1.5px solid var(--edge-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .klon-button-quiet {

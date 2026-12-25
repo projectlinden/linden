@@ -1,15 +1,22 @@
 <#--
   The passkey page (UX-003 item 1, ADR-0012 point 7): the first page of every login that comes without an address.
-  One line, one button, and "New phone? Use a code instead" – which works with scripts off.
+  The lockup alone in the free space; low, where the thumb is: one quiet line, the amber note after a failure, then
+  Log in and Use a code instead – both full width (UX chat, 2026-12-25). Use a code instead works with scripts off.
   It never knows the account: no list of passkeys, so the page is the same for everyone (rule E). The challenge
   reaches js/passkey.js only through data- attributes, plainly escaped – no inline script (strict CSP).
-  A page with only buttons: built bottom up, the button low, where the thumb is (DESIGN.md § 4).
+  The page shows the note itself (displayMessage=false below), so it sits between the line and the buttons.
 -->
 <#import "template.ftl" as layout>
-<@layout.registrationLayout showAnotherWayIfPresent=false pageTitleKey="passkeyPageTitle"; section>
-    <#if section = "header">
-        ${msg("passkeyTitle")}
-    <#elseif section = "form">
+<@layout.registrationLayout displayMessage=false showAnotherWayIfPresent=false pageTitleKey="passkeyPageTitle"; section>
+    <#if section = "form">
+        <#-- The line, low: in a browser without fingerprint or face passkey.js swaps it for the code's line. -->
+        <h1 class="klon-line">
+            <span id="passkey-line">${msg("passkeyTitle")}</span>
+            <span id="passkey-line-unsupported" hidden>${msg("passkeyTitleUnsupported")}</span>
+        </h1>
+        <#if message?has_content>
+            <p class="klon-note" role="alert">${message.summary}</p>
+        </#if>
         <#-- What the phone answers goes into this form; passkey.js posts it. Never a list of passkeys here. -->
         <form id="webauth" action="${url.loginAction}" method="post"
               data-challenge="${challenge}" data-rp-id="${rpId}"
@@ -22,15 +29,12 @@
             <input type="hidden" name="userHandle"/>
             <input type="hidden" name="error"/>
         </form>
-        <div id="passkey-ways">
-            <div class="klon-buttons">
-                <button type="button" id="passkey-log-in" class="klon-button klon-button-main" autofocus>
-                    <#if message?has_content>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
-                </button>
-            </div>
-            <form class="klon-inline" action="${url.loginAction}" method="post">
-                <span class="klon-text">${msg("passkeyNewPhone")}</span>
-                <button type="submit" name="action" value="code" class="klon-link">${msg("passkeyUseCode")}</button>
+        <div id="passkey-ways" class="klon-buttons">
+            <button type="button" id="passkey-log-in" class="klon-button klon-button-main" autofocus>
+                <#if message?has_content>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
+            </button>
+            <form class="klon-buttons" action="${url.loginAction}" method="post">
+                <button type="submit" name="action" value="code" class="klon-button klon-button-outlined">${msg("passkeyUseCode")}</button>
             </form>
         </div>
         <#-- A browser without fingerprint or face: passkey.js swaps the two – the code becomes the main way in. -->
