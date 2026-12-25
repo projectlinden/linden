@@ -1,56 +1,56 @@
 /* Four equal places; the home bar's safe area below them on iPhones without a button. */
 .bar {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: var(--space-1) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--edge);
-    background: var(--surface);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: var(--space-1) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--edge);
+  background: var(--surface);
 }
 
 .item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    min-height: var(--size-button);
-    border: 0;
-    background: none;
-    color: var(--ink-muted);
-    font: var(--text-tab);
-    text-decoration: none;
-    cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--size-button);
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font: var(--text-tab);
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .current {
-    color: var(--action);
+  color: var(--action);
 }
 
 .emphasis {
-    color: var(--ink);
+  color: var(--ink);
 }
 
 .circle {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--size-avatar);
-    height: var(--size-avatar);
-    border-radius: var(--radius-pill);
-    background: var(--action);
-    color: var(--on-action);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-avatar);
+  height: var(--size-avatar);
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-action);
 }
 
 /* The tag sits at the icon's top right corner, whatever the width of the bar. */
 .iconWithSoon {
-    position: relative;
-    display: flex;
+  position: relative;
+  display: flex;
 }
 
 .soon {
-    position: absolute;
-    top: calc(-1 * var(--space-2));
-    left: calc(100% - var(--space-1));
-    display: flex;
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  left: calc(100% - var(--space-1));
+  display: flex;
 }

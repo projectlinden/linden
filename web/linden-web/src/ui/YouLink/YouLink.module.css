@@ -1,19 +1,19 @@
 .link {
-    --avatar-size: var(--size-touch);
+  --avatar-size: var(--size-touch);
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--size-touch);
-    height: var(--size-touch);
-    border-radius: var(--radius-pill);
-    background: var(--tint-birch);
-    color: var(--tint-birch-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  border-radius: var(--radius-pill);
+  background: var(--tint-birch);
+  color: var(--tint-birch-ink);
 }
 
 .person {
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }
