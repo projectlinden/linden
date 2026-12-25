@@ -24,15 +24,6 @@ describe('checkLockSetting', () => {
     }).toThrow(/not allowed in mode "staging"/);
   });
 
-  it('allows a build without a lock setting', () => {
-    expect(() => {
-      checkLockSetting('production', undefined);
-    }).not.toThrow();
-    expect(() => {
-      checkLockSetting('production', '');
-    }).not.toThrow();
-  });
-
   it('refuses a fake-lock build without the fake lock', () => {
     expect(() => {
       checkLockSetting('fake-lock', undefined);

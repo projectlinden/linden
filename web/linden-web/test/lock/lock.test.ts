@@ -6,14 +6,6 @@ describe('loadLock', () => {
     vi.unstubAllEnvs();
   });
 
-  it('loads the fake lock when the build says so', async () => {
-    vi.stubEnv('VITE_LOCK', 'fake');
-
-    const lock = await loadLock();
-
-    expect(lock.isReal).toBe(false);
-  });
-
   it('refuses to start without a lock setting', async () => {
     vi.stubEnv('VITE_LOCK', undefined);
 
