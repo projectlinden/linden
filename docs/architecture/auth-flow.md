@@ -251,8 +251,9 @@ flowchart TD
   never Keycloak's "not registered" or "disabled". Failures never reach Keycloak's lockout (it's off anyway).
 - **The code** (`CodeSteps`): the same page and the same time (2 seconds) for every typed address, an email only for
   an existing account; 3 codes per address per hour, 5 tries per code, 10 minutes.
-- **No inline script on the login pages** (`script-src 'self'`): `passkey.js`, `code-field.js` and `history.js`
-  are our own files. The template leaves out the head's end tag, so Keycloak can't insert its own history script.
+- **No inline script on the login pages** (`script-src 'self'`): `passkey.js`, `passkey-create.js`, `code-field.js`
+  and `history.js` are our own files. The template leaves out the head's end tag, so Keycloak can't insert its own
+  history script.
 - **Tests:** the unit tests in `linden-keycloak`, and `KeycloakLoginIT` – the whole way in against a real Keycloak
   and a real mail catcher. A real passkey needs a phone: **the manual check on every Keycloak update**
   ([local setup](../local-setup.md#updating-keycloak)).

@@ -195,6 +195,13 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Pages with only buttons keep their words low, together, just above the buttons (create a passkey). */
+.klon-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* A quiet line just above the buttons (the passkey page): regular, in ink – the app speaks softly. */
 .klon-line {
   margin: 0;
