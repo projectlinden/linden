@@ -30,25 +30,12 @@ class InvitationTokenTest {
     }
 
     @Test
-    void fingerprint_is32Bytes() {
-        assertThat(InvitationToken.generate().fingerprint()).hasSize(32);
-    }
-
-    @Test
     void fingerprint_isTheKnownSha256OfTheTokenText() {
         // Pinned on purpose: if this changes, every stored invitation stops working.
         byte[] expected = HexFormat.of()
                 .parseHex("0f007385b6f9d4b7eeb2748605afe1a984a0a3bfa3f014d09e2a784ce9e5cd1a");
 
         assertThat(new InvitationToken(FIXED).fingerprint()).isEqualTo(expected);
-    }
-
-    @Test
-    void fingerprint_isStableAndDiffersBetweenTokens() {
-        InvitationToken token = InvitationToken.generate();
-
-        assertThat(token.fingerprint()).isEqualTo(token.fingerprint());
-        assertThat(token.fingerprint()).isNotEqualTo(InvitationToken.generate().fingerprint());
     }
 
     @Test

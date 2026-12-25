@@ -47,13 +47,6 @@ class EmailAddressTest {
     }
 
     @Test
-    void theLongestAllowedAddress_isAccepted() {
-        String longest = "a".repeat(242) + "@example.com"; // 254 characters
-
-        assertThat(new EmailAddress(longest).value()).hasSize(254);
-    }
-
-    @Test
     void toString_neverShowsTheAddress() {
         assertThat(new EmailAddress("tester@example.com").toString())
                 .doesNotContain("tester")

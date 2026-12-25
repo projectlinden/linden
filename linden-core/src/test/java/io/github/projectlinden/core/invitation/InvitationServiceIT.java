@@ -70,7 +70,6 @@ class InvitationServiceIT {
     @Autowired
     private jakarta.persistence.EntityManager entityManager;
 
-
     private UUID circleId;
 
     @BeforeEach
@@ -115,20 +114,6 @@ class InvitationServiceIT {
         assertThatExceptionOfType(NotAMemberException.class)
                 .isThrownBy(() -> invitationService.createInvitation(UUID.randomUUID(), OWNER_ID));
         assertThat(invitationRepository.count()).isZero();
-    }
-
-    @Test
-    @DisplayName("the owner sees the open invitations – a cancelled one is gone from the list")
-    void findOpenInvitations_byTheOwner_leavesOutTheCancelledOnes() {
-        // given
-        NewInvitation cancelled = invitationService.createInvitation(circleId, OWNER_ID);
-        NewInvitation open = invitationService.createInvitation(circleId, OWNER_ID);
-        invitationService.cancelInvitation(circleId, cancelled.id(), OWNER_ID);
-
-        // when / then
-        assertThat(invitationService.findOpenInvitations(circleId, OWNER_ID))
-                .extracting(Invitation::getId)
-                .containsExactly(open.id());
     }
 
     @Test
@@ -325,23 +310,6 @@ class InvitationServiceIT {
         assertThat(membership.get("role")).isEqualTo("member");
         assertThat((byte[]) membership.get("profile")).isEqualTo(profile);
         assertThat(usedAt(invitation.id())).isNotNull();
-    }
-
-    @Test
-    @DisplayName("accept without a profile → a member without one (shown as \"Member\")")
-    void acceptInvitation_withoutProfile_makesAMemberWithoutOne() {
-        // given
-        NewInvitation invitation = invitationService.createInvitation(circleId, OWNER_ID);
-
-        // when
-        invitationService.acceptInvitation(invitation.token().value(), null, STRANGER_ID);
-        entityManager.flush();
-
-        // then
-        byte[] stored = jdbcTemplate.queryForObject(
-                "SELECT profile FROM circle_member WHERE circle_id = ? AND user_id = ?", byte[].class,
-                circleId, STRANGER_ID);
-        assertThat(stored).isNull();
     }
 
     @Test

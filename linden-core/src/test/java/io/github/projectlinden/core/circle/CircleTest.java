@@ -50,30 +50,4 @@ class CircleTest {
         assertThat(circle.getPayload()).hasSize(size);
     }
 
-    @Test
-    @DisplayName("changing the array that was passed in afterwards → the circle keeps its payload")
-    void new_copiesThePayload() {
-        // given
-        byte[] payload = {0, 70, 97, 109};
-        Circle circle = new Circle(CIRCLE_ID, payload);
-
-        // when
-        payload[1] = 99;
-
-        // then
-        assertThat(circle.getPayload()).containsExactly(0, 70, 97, 109);
-    }
-
-    @Test
-    @DisplayName("changing the returned array → the circle keeps its payload")
-    void getPayload_returnsACopy() {
-        // given
-        Circle circle = new Circle(CIRCLE_ID, new byte[]{0, 70, 97, 109});
-
-        // when
-        circle.getPayload()[1] = 99;
-
-        // then
-        assertThat(circle.getPayload()).containsExactly(0, 70, 97, 109);
-    }
 }

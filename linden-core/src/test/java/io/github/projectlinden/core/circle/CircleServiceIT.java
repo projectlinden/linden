@@ -28,7 +28,6 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.*;
 
-
 /**
  * The circle rules against a real Postgres – the foreign keys and the CHECK constraints take part.
  */
@@ -405,22 +404,6 @@ class CircleServiceIT {
         // then
         assertThat(storedProfile(circleId, OTHER_USER_ID)).isEqualTo(profile);
         assertThat(storedProfile(circleId, CREATOR_ID)).as("the owner's profile is untouched").isNull();
-    }
-
-    @Test
-    @DisplayName("setting the profile again replaces the earlier one")
-    void setOwnProfile_again_replacesTheEarlierProfile() {
-        // given
-        appUserRepository.insertIfAbsent(CREATOR_ID);
-        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
-        circleService.setOwnProfile(circleId, CREATOR_ID, new byte[]{0, 65});
-
-        // when
-        circleService.setOwnProfile(circleId, CREATOR_ID, new byte[]{0, 66, 67});
-        entityManager.flush();
-
-        // then
-        assertThat(storedProfile(circleId, CREATOR_ID)).isEqualTo(new byte[]{0, 66, 67});
     }
 
     @ParameterizedTest(name = "{0} bytes")

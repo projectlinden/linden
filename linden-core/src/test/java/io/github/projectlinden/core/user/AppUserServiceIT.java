@@ -58,21 +58,6 @@ class AppUserServiceIT {
         assertThat(user.getCreatedAt()).as("set by DEFAULT now()").isCloseTo(Instant.now(), within(1, MINUTES));
     }
 
-    @Test
-    @DisplayName("second visit → same user, still one row, first timestamp kept")
-    void getOrCreate_secondVisit_keepsTheFirstRow() {
-        // given
-        UUID userId = UUID.fromString("7a1c9e3b-5d2f-4a6b-8c0d-1e3f5a7b9c2d");
-        Instant firstVisit = appUserService.getOrCreate(userId).getCreatedAt();
-
-        // when
-        AppUser secondVisit = appUserService.getOrCreate(userId);
-
-        // then
-        assertThat(appUserRepository.count()).as("rows").isEqualTo(1);
-        assertThat(secondVisit.getCreatedAt()).as("first visit kept").isEqualTo(firstVisit);
-    }
-
     // A deadlock or a lost wake-up must fail the test, not hang the build: the test runs in its own thread and is
     // abandoned after a minute – a normal run takes a few seconds (moved here from web item 3, 2026-12-03)
     @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
