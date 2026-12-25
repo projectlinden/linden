@@ -19,7 +19,7 @@ flowchart LR
     pwa["linden-web<br/>React PWA"]
 
     subgraph kc["Keycloak – identity only"]
-        realm["Realm: app<br/>accounts, passwords, passkeys,<br/>sessions, app-wide roles"]
+        realm["Realm: app<br/>accounts, passkeys,<br/>sessions, app-wide roles"]
     end
 
     subgraph app["Spring Boot (linden-app)"]
@@ -43,7 +43,7 @@ flowchart LR
 
 |                         | Keycloak                                                                                      | Postgres `linden` database                                                                                    |
 |-------------------------|-----------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| **Holds**               | Email, password hash, passkeys, sessions, login history, app-wide roles (e.g. operator admin) | Users (only the Keycloak ID), circles, membership + role, invitations, metadata, encrypted blobs |
+| **Holds**               | Email, passkeys, sessions, login history, app-wide roles (e.g. operator admin) | Users (only the Keycloak ID), circles, membership + role, invitations, metadata, encrypted blobs |
 | **Written by**          | Keycloak only                                                                                 | `linden-core` only, schema via Flyway                                                                         |
 | **Read by Spring Boot** | Never directly – only through the JWT                                                         | On every request                                                                                              |
 
@@ -135,8 +135,8 @@ sequenceDiagram
     U->>W: open Linden
     W->>W: create code_verifier + code_challenge
     W->>K: redirect to login page (code_challenge)
-    U->>K: password or passkey
-    K->>K: check credentials (stored in keycloak database)
+    U->>K: a passkey – or a code from the email (our plugin, §2.2)
+    K->>K: check it (passkeys stored in the keycloak database)
     K-->>W: redirect back with authorization code
     W->>K: exchange code + code_verifier
     K-->>W: access token (JWT, short-lived) + refresh token
@@ -159,7 +159,7 @@ rules around it; no Keycloak-specific library, so Keycloak stays swappable (ADR-
 |------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `build/oidc-issuer.ts`                         | Checks Keycloak's address (`VITE_OIDC_ISSUER`) when the app is built – `https://`, or `http://` only for `localhost`; the path `/realms/<name>`                        |
 | `src/auth/session/user-manager.ts`                     | Sets up the library: client `web`, PKCE, scope `openid` only, **both** stores in `sessionStorage`, renewal with the refresh token, no session iframe; `loginLibraryFor` hands the session only the parts it uses – `signoutRedirect` is not among them |
-| `src/auth/session/logout-flag.ts`                      | The one yes/no value in `localStorage`: `logoutUnconfirmed` – the next login asks for the password                                                                     |
+| `src/auth/session/logout-flag.ts`                      | The one yes/no value in `localStorage`: `logoutUnconfirmed` – the next login asks for a passkey or a code                                                                     |
 | `src/auth/session/leave-with-post.ts`                  | Sends the logout to Keycloak as a hidden form (POST) – the ID token in the body, never in an address                                                                  |
 | `src/auth/session/auth-session.ts`                     | The rules: start, renew once, logged out only when Keycloak says no, finish the login once, log out completely – plain TypeScript, so they can be tested without React. The screens get only `person.email` – never a name, never a token |
 | `src/auth/AuthProvider.tsx`, `auth-context.ts` | Hands the state to every screen (`useAuth()`)                                                                                                                           |
@@ -207,8 +207,8 @@ stateDiagram-v2
   the ID token as `id_token_hint` (in the body – never in an address, so never in the history or an access log;
   Keycloak ends its session without asking *"Do you want to log out?"*) → back to the front door.
 - **The flag:** the app can't see whether the POST reached Keycloak – the page has already left. So the flag stays
-  until the next login **succeeds**, and that login sends `prompt=login`: Keycloak asks for the password or passkey
-  even if its own cookie survived. On a shared tablet, nobody gets in without one. If the address can't be fetched at
+  until the next login **succeeds**, and that login sends `prompt=login`: Keycloak asks for a passkey or a code
+  even if its own cookie survived – and the login starts from nobody, so someone else may log in. On a shared tablet, nobody gets in without one. If the address can't be fetched at
   all, the front door says *"You're logged out. We couldn't reach the server just now."* with **Try again** – the same
   POST without the ID token, which the tab no longer has, so Keycloak asks once.
 - **The API sees none of this** – it only ever gets the access token, as in the diagram above.
@@ -219,6 +219,43 @@ Locally that is `http://localhost:8180`; with local HTTPS for a phone, Keycloak'
 ([local-setup.md](../local-setup.md#local-https--testing-on-a-phone)).
 
 ---
+
+### 2.2 Keycloak's side – the passkey first, or a code (ADR-0012)
+
+There are **no passwords**. Realm `app`'s browser flow is Keycloak's session cookie, else **one step of ours**,
+`passkey-or-code` (`linden-keycloak`, `PasskeyOrCodeAuthenticator`) – one step, so Keycloak never picks the order
+itself and never shows its choice page.
+
+```mermaid
+flowchart TD
+    start([Login request]) --> cookie{Keycloak session<br/>and no prompt=login?}
+    cookie -- yes --> back([Back to the app])
+    cookie -- no --> hint{The app sent<br/>an address?<br/>joining}
+    hint -- no --> passkey[Passkey page<br/>fingerprint, face or phone code]
+    hint -- yes --> address[Address step<br/>filled in]
+    passkey -- the phone's answer --> check{Keycloak's own<br/>passkey check}
+    check -- good --> back
+    check -- anything else --> passkey
+    passkey -- Use a code instead --> address
+    address -- Send me a code --> code[Code step<br/>the code by email]
+    address -- ‹ Back --> passkey
+    code -- the right code --> back
+```
+
+- **The passkey page names nobody** (rule E): no list of passkeys – the phone offers whichever it holds. With
+  `prompt=login` Keycloak's cookie step still names the account logged in here; our step clears it first, so a fresh
+  login starts from nobody (SEC-007, SEC-018).
+- **Keycloak checks the passkey** – challenge, origin, relying-party ID, user verification, signature, sign count.
+  Ours (`PasskeyStep`) only decides what reaches that check – just the phone's answer, never a typed username – and
+  what the person sees: **one text for every failure** (*"That didn't work. Try again, or use a code instead."*),
+  never Keycloak's "not registered" or "disabled". Failures never reach Keycloak's lockout (it's off anyway).
+- **The code** (`CodeSteps`): the same page and the same time (2 seconds) for every typed address, an email only for
+  an existing account; 3 codes per address per hour, 5 tries per code, 10 minutes.
+- **No inline script on the login pages** (`script-src 'self'`): `passkey.js`, `code-field.js` and `history.js`
+  are our own files. The template leaves out the head's end tag, so Keycloak can't insert its own history script.
+- **Tests:** the unit tests in `linden-keycloak`, and `KeycloakLoginIT` – the whole way in against a real Keycloak
+  and a real mail catcher. A real passkey needs a phone: **the manual check on every Keycloak update**
+  ([local setup](../local-setup.md#updating-keycloak)).
 
 ## 3. Every request: token for identity, Postgres for membership
 
@@ -329,8 +366,8 @@ sequenceDiagram
 
 **Only *Accept*, while logged in, makes someone a member** (ADR-0010) – for people with an account and for new people
 alike. Identity comes only from the login token, never from the request body. *Accept*, the member list and the sealed
-profile are built; **the account step for new people is built without email** (PR #75) – logging in with the email
-code comes with our Keycloak plugin (ADR-0012), so until then a new account exists but can't log in yet.
+profile are built; **the account step for new people creates only the Keycloak account** (PR #75) – the person then
+logs in with a code from the email (our Keycloak plugin, ADR-0012, §2.2).
 
 | Request | Answer |
 |---|---|
@@ -356,7 +393,7 @@ sequenceDiagram
         A->>K: service account accounts: its own token (client credentials, kc-admin-api)
         A->>K: create the user – email, enabled, emailVerified: false (nothing else)
         A-->>W: 202 – the same answer if the email already had an account
-        N->>K: logs in with the email code, then a passkey (the plugin – coming, ADR-0012)
+        N->>K: logs in with a code from the email (the app sends the address, so no passkey page – §2.2)
     end
     W->>A: POST /api/v1/invitations/accept { token, profile } + JWT
     A->>P: find the open invitation by its fingerprint
@@ -405,7 +442,7 @@ Afterwards Erik's devices still have to join the circle's MLS group (KeyPackage 
 
 Why separate:
 
-- **Least privilege** – a bug in Linden cannot read password hashes, and Keycloak cannot touch circle data.
+- **Least privilege** – a bug in Linden cannot read passkeys or sessions, and Keycloak cannot touch circle data.
 - Keycloak manages and migrates its own schema on upgrades; Flyway must never see it.
 - Backups and restores can be done per database.
 - Later they can move to two Postgres servers without changing any code.

@@ -203,6 +203,18 @@ loads it from `linden-keycloak/target/keycloak-providers/linden-keycloak.jar`.
 | Keycloak won't start: *The email code key is missing*          | `LINDEN_EMAIL_CODE_KEY` isn't in `.env`, or Keycloak was `restart`ed after a Compose change – use `docker compose up -d keycloak` |
 | Keycloak's plain grey pages instead of ours                    | The jar wasn't built before Keycloak started – build it, then `docker compose restart keycloak`             |
 
+### Updating Keycloak
+
+Keycloak's version sits in **two places that move together**: the image in `docker-compose.yml` and
+`keycloak.version` in `linden-keycloak/pom.xml` (our plugin is built against it). Dependabot opens one pull request
+per place – merge them as one, or bump both by hand.
+
+1. Bump both, then `./mvnw verify` – `KeycloakLoginIT` runs the whole login against the new version.
+2. **On a real phone** (a passkey can't be made in a test): log in with the passkey; *Use a code instead* and the
+   code from Mailpit; cancel the phone's prompt once (the page comes back without a word). Our passkey step builds on
+   a Keycloak class it calls "temporary" – this is where a quiet change would show.
+3. Open the login pages with the browser's console: no red *"Refused to execute…"* lines.
+
 ### Realm `app` (as code)
 
 The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`--import-realm`).
