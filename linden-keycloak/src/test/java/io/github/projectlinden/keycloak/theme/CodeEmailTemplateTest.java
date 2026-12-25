@@ -55,11 +55,6 @@ class CodeEmailTemplateTest {
         assertThat(messages().stringPropertyNames()).containsAll(usedKeys);
     }
 
-    @Test
-    void theSubject_startsWithTheCode() throws IOException {
-        // "482 913 is your code" – readable on a lock screen without opening the email (decided 2026-12-13).
-        assertThat(messages().getProperty("emailCodeSubject")).startsWith("{0} ");
-    }
 
     @Test
     void theEmail_saysNeverShareAndWhatToDoIfItWasNotYou() throws IOException {

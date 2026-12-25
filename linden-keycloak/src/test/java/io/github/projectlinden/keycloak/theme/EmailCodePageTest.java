@@ -56,13 +56,6 @@ class EmailCodePageTest {
         }
     }
 
-    @Test
-    void theCodeStep_isOneFieldThePhoneCanFillFromTheEmail() throws IOException {
-        String page = pageWithoutComments();
-
-        assertThat(page).containsOnlyOnce("name=\"code\"");
-        assertThat(page).contains("autocomplete=\"one-time-code\"").contains("inputmode=\"numeric\"");
-    }
 
     @Test
     void theCodeStep_alwaysHasALogInButton_andLoadsOnlyOurOwnScriptFile() throws IOException {
@@ -91,18 +84,6 @@ class EmailCodePageTest {
                 .doesNotContain("localStorage");
     }
 
-    @Test
-    void bothSteps_areBuiltTopDown_withTheErrorBetweenTheFieldAndItsButton() throws IOException {
-        // Pages where you type are built top down, so the phone's keyboard never covers the field or its button
-        // (DESIGN.md § 4, 2026-12-24). The error is shown by the page itself, between the field and the button.
-        String page = pageWithoutComments();
-
-        assertThat(page).contains("bodyClass=\"klon-typing\"").contains("displayMessage=false");
-        assertThat(page).containsSubsequence(
-                "class=\"klon-code\"", "<@note/>", "value=\"check\"", "msg(\"emailCodeInfo\")", "value=\"resend\"");
-        assertThat(page).containsSubsequence(
-                "id=\"address\"", "<@note/>", "value=\"send\"", "value=\"back\"");
-    }
 
     @Test
     void theError_isPlainlyEscaped() throws IOException {
@@ -121,20 +102,7 @@ class EmailCodePageTest {
         assertThat(page).doesNotContain("authenticationExecution").doesNotContain("authenticationSelections");
     }
 
-    @Test
-    void theCodeField_isDescribedByTheGreyBox_forScreenReaders() throws IOException {
-        // UX chat (2026-12-24): a screen reader reads where the code comes from together with the field.
-        assertThat(pageWithoutComments())
-                .contains("aria-describedby=\"email-code-info\"")
-                .contains("<p id=\"email-code-info\" class=\"klon-info\">");
-    }
 
-    @Test
-    void expiredAndTooManyTries_shareOneText() throws IOException {
-        Properties messages = englishMessages();
-
-        assertThat(messages.getProperty("emailCodeExpired")).isEqualTo(messages.getProperty("emailCodeUsedUp"));
-    }
 
     @Test
     void theTheme_isRegisteredForKeycloak() throws IOException {

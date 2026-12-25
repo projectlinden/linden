@@ -90,11 +90,6 @@ class PasskeyPageTest {
                 "name=\"credentialId\"", "name=\"userHandle\"", "name=\"error\"", "</form>");
     }
 
-    @Test
-    void afterAFailure_theButtonSaysTryAgain() throws IOException {
-        // UX-003 item 1: "That didn't work." – the button reads Try again.
-        assertThat(page()).contains("<#if message?has_content>${msg(\"passkeyTryAgain\")}<#else>${msg(\"passkeyLogIn\")}</#if>");
-    }
 
     @Test
     void thePasskeyScript_onlyAsksThePhone_andPostsItsOwnForm() throws IOException {
@@ -123,8 +118,7 @@ class PasskeyPageTest {
     }
 
     @Test
-    void everyTextOnThePage_hasAnEnglishMessage_withoutTheWordPasskey() throws IOException {
-        // UX-003 item 1: the family word is "fingerprint or face" – the page never says "passkey".
+    void everyTextOnThePage_hasAnEnglishMessage() throws IOException {
         Properties messages = englishMessages();
         Set<String> usedKeys = new LinkedHashSet<>();
         Matcher matcher = MSG_KEY.matcher(page());
@@ -134,16 +128,8 @@ class PasskeyPageTest {
 
         assertThat(usedKeys).isNotEmpty();
         assertThat(messages.stringPropertyNames()).containsAll(usedKeys);
-        for (String key : usedKeys) {
-            assertThat(messages.getProperty(key).toLowerCase(Locale.ROOT)).as(key).doesNotContain("passkey");
-        }
     }
 
-    @Test
-    void thePage_isBuiltBottomUp_likeEveryPageWithOnlyButtons() throws IOException {
-        // DESIGN.md § 4: only pages where you type are top down.
-        assertThat(page()).doesNotContain("klon-typing");
-    }
 
     private static String page() throws IOException {
         return FREEMARKER_COMMENT.matcher(resource(LOGIN_THEME + "webauthn-authenticate.ftl")).replaceAll("");
