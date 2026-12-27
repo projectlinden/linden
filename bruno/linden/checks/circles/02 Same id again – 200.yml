@@ -1,0 +1,41 @@
+info:
+  name: Same id again → 200, the stored circle unchanged
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{newCircleId}}",
+        "payload": "AHsidiI6MSwibmFtZSI6IlNvbWV0aGluZyBlbHNlIn0="
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // SEC-024: the phone's retry after a lost answer – same id, same person, a different payload (every seal is new)
+        test("the same id again → 200, not a second circle", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+        test("it is the circle from the first request, its name unchanged", function () {
+          expect(res.getBody().id).to.equal(bru.getVar("circleId"));
+          expect(res.getBody().payload).to.equal("AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9");
+        });
+
+        test("no Location – nothing new was created", function () {
+          expect(res.getHeader("location")).to.be.undefined;
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

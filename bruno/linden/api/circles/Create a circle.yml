@@ -10,15 +10,20 @@ http:
     type: json
     data: |-
       {
-        "payload": "AEZhbWlseQ=="
+        "id": "{{newCircleId}}",
+        "payload": "AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9"
       }
   auth: inherit
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        // SEC-024: the phone makes the circle's id – a fresh UUID version 4 for every run
+        bru.setVar("newCircleId", require("uuid").v4());
     - type: after-response
       code: |-
-        // The fake lock: format version 0, then "Family" – NOT encrypted. Remembered for the other API requests.
+        // The fake lock: format version 0, then {"v":1,"name":"Family"} – NOT encrypted. Remembered for the other API requests.
         if (res.getStatus() === 201) {
           bru.setVar("circleId", res.getBody().id);
         }

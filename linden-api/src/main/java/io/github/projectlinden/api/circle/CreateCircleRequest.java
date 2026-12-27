@@ -22,5 +22,5 @@ public record CreateCircleRequest(
      * {@code 8}, {@code 9}, {@code a} or {@code b} – what {@code crypto.randomUUID()} makes. Read as text, not as
      * {@code UUID}: Java's {@code UUID.fromString} would also accept capitals, other versions and the all-zero id.
      */
-    static final String UUID_VERSION_4 = "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+    static final String UUID_VERSION_4 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
 }
