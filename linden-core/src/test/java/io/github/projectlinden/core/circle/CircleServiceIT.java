@@ -131,6 +131,7 @@ class CircleServiceIT {
     void createCircle_sameIdCreatorAfterLeaving_isRefused() {
         // given – a circle the creator has left; another member keeps it alive
         circleService.createCircle(CREATOR_ID, CIRCLE_ID, PAYLOAD);
+        appUserRepository.insertIfAbsent(OTHER_USER_ID);
         circleMemberRepository.save(new CircleMember(CIRCLE_ID, OTHER_USER_ID, CircleRole.MEMBER));
         entityManager.flush();
         circleService.leaveCircle(CIRCLE_ID, CREATOR_ID);
