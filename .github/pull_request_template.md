@@ -8,6 +8,7 @@
 - [ ] `./mvnw verify` is green – locally and in CI
 - [ ] Break check done
 - [ ] Docs updated (README / docs)
+- [ ] New doc? → its line in [`docs/README.md`](../docs/README.md)
 - [ ] Security-relevant? → `docs/security.md` updated (new rule, changed rule, or an open point closed)
 - [ ] UX check: does this change what a user – or a developer – sees, reads or does (a screen, text, error code,
   email, flow or setup step)? → noted in the UX backlog
