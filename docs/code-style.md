@@ -43,7 +43,7 @@ troubleshoot – not otherwise.
     even when IntelliJ suggests a record. A record publishes every field, compares by value and prints its fields:
     right for a value, wrong for a service that holds keys, clocks or other services.
 16. **The same folder layout everywhere:** web `src/` in `pages/`, `features/`, `ui/`, `router/`, `api/`, `auth/`,
-    `lock/`, `app/`, `styles/` – tests mirrored in `test/` (`web/README.md`); backend packages by feature.
+    `lock/`, `sealed/`, `app/`, `styles/` – tests mirrored in `test/` (`web/README.md`); backend packages by feature.
 17. **Tests where they protect something.** Backend: rules, security, error paths, integrations, every bug fix. Web:
     only where security is concerned. A test must be able to fail – a check that can never be red is not a test
     (`project-rules.md`).

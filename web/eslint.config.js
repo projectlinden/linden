@@ -62,6 +62,7 @@ export default defineConfig([
                 '**/auth/**',
                 '**/lock/**',
                 '**/api/**',
+                '**/sealed/**',
               ],
               message: 'ui/ knows nothing about the app – pass what it needs as props (docs/code-style.md rule 5).',
             },

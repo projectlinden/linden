@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, MAX_NAME_LENGTH } from '@/features/people/clean-name';
+import { cleanName, MAX_NAME_LENGTH } from '@/sealed/clean-name';
 
 // Promise: a name shows what it says. Nobody can make a name look like something else with invisible characters, two
 // names that look the same are the same, and no name grows past 40 visible characters – on the phone that writes it

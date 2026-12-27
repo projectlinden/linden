@@ -142,7 +142,7 @@ Run them in `web/`.
 - **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
   `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).
-- **Imports go one way: pages → features → ui** (`docs/code-style.md` rule 5) – ESLint stops a `ui/` file that imports a page, a feature, the router, `app/`, `auth/`, `lock/` or `api/`, and a feature that imports a page or the router. A `ui/` block gets what it needs as props.
+- **Imports go one way: pages → features → ui** (`docs/code-style.md` rule 5) – ESLint stops a `ui/` file that imports a page, a feature, the router, `app/`, `auth/`, `lock/`, `api/` or `sealed/`, and a feature that imports a page or the router. A `ui/` block gets what it needs as props.
 - **The fake lock never reaches a production build.** Only `src/lock/lock.ts` imports `linden-crypto/fake-lock`; the
   lock guard stops a wrong build, and CI checks every production build for the marker. Never loosen either.
 - **`src/` is what ships to the phone, `build/` runs only while building** (in Node, with `tsconfig.node.json`).
@@ -154,7 +154,10 @@ Run them in `web/`.
   - `ui/` – the shared building blocks from design system v1 – they know nothing about the app (no login, no lock);
   - `router/` – only *which* screen: every address, the login guard and `AppLayoutRoute` (which frame and bottom bar);
   - `app/` – how the app starts: its services and the providers around every screen;
-  - `api/`, `auth/`, `lock/`, `styles/` – the API client, the login, the lock, the tokens.
+  - `api/`, `auth/`, `lock/`, `styles/` – the API client, the login, the lock, the tokens;
+  - `sealed/` – what goes **inside** a sealed package, shared by every feature: reading opened bytes as untrusted JSON
+    (`sealed-json.ts`) and cleaning typed names (`clean-name.ts`) – the same rules on the phone that writes and the one
+    that reads.
 
   **Inside a subject, sorted by kind** – e.g. `auth/`: `session/` (the rules and their types, plain TypeScript, no
   React), `hooks/` (our own hooks), `components/<Name>/` (one folder per component with its CSS), and the React glue
