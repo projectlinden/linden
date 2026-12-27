@@ -1,8 +1,8 @@
 package io.github.projectlinden.api.circle;
 
 import io.github.projectlinden.api.security.AuthenticatedUser;
-import io.github.projectlinden.core.circle.Circle;
 import io.github.projectlinden.core.circle.CircleService;
+import io.github.projectlinden.core.circle.CreatedCircle;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,15 +28,24 @@ class CircleController {
         this.circleService = circleService;
     }
 
+    /**
+     * Creates a circle under the id the phone chose (SEC-024): {@code 201} with its address when it is new, {@code 200}
+     * when it is the phone's own retry after a lost answer (the circle it already made, unchanged).
+     */
     @PostMapping
     ResponseEntity<CircleResponse> createCircle(@AuthenticationPrincipal Jwt token,
                                                 @Valid @RequestBody CreateCircleRequest request) {
-        // @Valid has checked the payload: present, 1 to MAX_PAYLOAD_BYTES bytes
+        // @Valid has checked both: the id is a UUID version 4 in its one written form, the payload 1 to MAX bytes
+        UUID circleId = UUID.fromString(Objects.requireNonNull(request.id()));
         byte[] payload = Objects.requireNonNull(request.payload());
-        Circle circle = circleService.createCircle(AuthenticatedUser.idOf(token), payload);
+        CreatedCircle result = circleService.createCircle(AuthenticatedUser.idOf(token), circleId, payload);
+        CircleResponse body = CircleResponse.from(result.circle());
+        if (!result.created()) {
+            return ResponseEntity.ok(body);
+        }
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(circle.getId()).toUri();
-        return ResponseEntity.created(location).body(CircleResponse.from(circle));
+                .path("/{id}").buildAndExpand(circleId).toUri();
+        return ResponseEntity.created(location).body(body);
     }
 
     /**

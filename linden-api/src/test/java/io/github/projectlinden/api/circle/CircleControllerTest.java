@@ -2,8 +2,12 @@ package io.github.projectlinden.api.circle;
 
 import io.github.projectlinden.api.security.SecurityConfig;
 import io.github.projectlinden.core.circle.*;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -60,10 +64,11 @@ class CircleControllerTest {
     void create_withValidPayload_returns201WithLocationAndBody() throws Exception {
         // given
         // noinspection DataFlowIssue
-        given(circleService.createCircle(eq(USER_ID), aryEq(PAYLOAD))).willReturn(new Circle(CIRCLE_ID, PAYLOAD));
+        given(circleService.createCircle(eq(USER_ID), eq(CIRCLE_ID), aryEq(PAYLOAD)))
+                .willReturn(new CreatedCircle(new Circle(CIRCLE_ID, PAYLOAD), true));
 
         // when + then
-        mockMvc.perform(createRequest("{\"payload\": \"" + PAYLOAD_BASE64 + "\"}"))
+        mockMvc.perform(createRequest(createJson(CIRCLE_ID.toString(), PAYLOAD_BASE64)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string(LOCATION, endsWith(CIRCLES_URL + "/" + CIRCLE_ID)))
                 .andExpect(jsonPath("$.id").value(CIRCLE_ID.toString()))
@@ -74,11 +79,11 @@ class CircleControllerTest {
     @DisplayName("empty payload → 400 bad_request naming the field; the service is never called")
     void create_withEmptyPayload_returns400NamingTheField() throws Exception {
         // when + then
-        mockMvc.perform(createRequest("{\"payload\": \"\"}"))
+        mockMvc.perform(createRequest(createJson(CIRCLE_ID.toString(), "")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("bad_request"))
                 .andExpect(jsonPath("$.errors[0].field").value("payload"));
-        verify(circleService, never()).createCircle(any(), any());
+        verify(circleService, never()).createCircle(any(), any(), any());
     }
 
     @Test
@@ -88,17 +93,17 @@ class CircleControllerTest {
         String tooLarge = Base64.getEncoder().encodeToString(new byte[Circle.MAX_PAYLOAD_BYTES + 1]);
 
         // when + then
-        mockMvc.perform(createRequest("{\"payload\": \"" + tooLarge + "\"}"))
+        mockMvc.perform(createRequest(createJson(CIRCLE_ID.toString(), tooLarge)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("payload"));
-        verify(circleService, never()).createCircle(any(), any());
+        verify(circleService, never()).createCircle(any(), any(), any());
     }
 
     @Test
     @DisplayName("payload that is not Base64 → 400 bad_request, not a server error")
     void create_withInvalidBase64_returns400() throws Exception {
         // when + then
-        mockMvc.perform(createRequest("{\"payload\": \"this is not base64!\"}"))
+        mockMvc.perform(createRequest(createJson(CIRCLE_ID.toString(), "this is not base64!")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("bad_request"));
     }
@@ -107,8 +112,62 @@ class CircleControllerTest {
     @DisplayName("no token → 401")
     void create_withoutToken_returns401() throws Exception {
         // when + then
-        mockMvc.perform(post(CIRCLES_URL).contentType(MediaType.APPLICATION_JSON).content("{\"payload\": \"" + PAYLOAD_BASE64 + "\"}"))
+        mockMvc.perform(post(CIRCLES_URL).contentType(MediaType.APPLICATION_JSON).content(createJson(CIRCLE_ID.toString(), PAYLOAD_BASE64)))
                 .andExpect(status().isUnauthorized());
+    }
+
+    // SEC-024: only ids the phone really made with crypto.randomUUID() – no hand-picked, all-zero or other-version ids
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {
+            "00000000-0000-0000-0000-000000000000",   // all zeros
+            "3c1e7a52-8f4d-1b6a-9e21-5d7f0a8c4b13",   // version 1
+            "3c1e7a52-8f4d-4b6a-7e21-5d7f0a8c4b13",   // wrong variant
+            "3C1E7A52-8F4D-4B6A-9E21-5D7F0A8C4B13",   // capitals
+            "3c1e7a528f4d4b6a9e215d7f0a8c4b13"})      // no dashes
+    @DisplayName("an id that is not a UUID version 4 in its one written form → 400 naming the field; the service is never called")
+    void create_withAnIdThatIsNotUuidVersion4_returns400(String id) throws Exception {
+        // when + then
+        mockMvc.perform(createRequest(createJson(id, PAYLOAD_BASE64)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].field").value("id"));
+        verify(circleService, never()).createCircle(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("the phone repeats its own create after a lost answer → 200 with the circle, no new address")
+    void create_retryOfOwnCircle_returns200() throws Exception {
+        // given
+        given(circleService.createCircle(eq(USER_ID), eq(CIRCLE_ID), aryEq(PAYLOAD)))
+                .willReturn(new CreatedCircle(new Circle(CIRCLE_ID, PAYLOAD), false));
+
+        // when + then
+        mockMvc.perform(createRequest(createJson(CIRCLE_ID.toString(), PAYLOAD_BASE64)))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(LOCATION))
+                .andExpect(jsonPath("$.id").value(CIRCLE_ID.toString()));
+    }
+
+    // SEC-024: a taken id is refused without confirming which id it was
+    @Test
+    @DisplayName("the id belongs to someone else's circle → 409 circle_id_taken, and the answer never names the id")
+    void create_idTaken_returns409WithoutEchoingTheId() throws Exception {
+        // given
+        given(circleService.createCircle(eq(USER_ID), eq(CIRCLE_ID), aryEq(PAYLOAD))).willThrow(new CircleIdTakenException());
+
+        // when + then
+        mockMvc.perform(createRequest(createJson(CIRCLE_ID.toString(), PAYLOAD_BASE64)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("circle_id_taken"))
+                .andExpect(content().string(not(containsString(CIRCLE_ID.toString()))));
+    }
+
+    /**
+     * The create body – {@code id} as JSON {@code null} when it is missing.
+     */
+    private static String createJson(@Nullable String id, String payloadBase64) {
+        String idJson = id == null ? "null" : "\"" + id + "\"";
+        return "{\"id\": " + idJson + ", \"payload\": \"" + payloadBase64 + "\"}";
     }
 
     private MockHttpServletRequestBuilder createRequest(String json) {

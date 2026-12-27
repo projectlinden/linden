@@ -4,6 +4,7 @@ import io.github.projectlinden.api.logging.CorrelationIdFilter;
 import io.github.projectlinden.core.account.AccountProvisioningUnavailableException;
 import io.github.projectlinden.core.circle.AlreadyMemberException;
 import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
+import io.github.projectlinden.core.circle.CircleIdTakenException;
 import io.github.projectlinden.core.circle.MemberNotFoundException;
 import io.github.projectlinden.core.circle.NotAMemberException;
 import io.github.projectlinden.core.circle.NotCircleOwnerException;
@@ -91,6 +92,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         problem.setProperty("code", "circle_not_found");
         addCorrelationId(problem);
         return problem;
+    }
+
+    /**
+     * The id the phone chose for a new circle belongs to a circle the caller isn't in (SEC-024) – the phone chooses a
+     * new id and tries again. Neither the answer nor the log names the id.
+     */
+    @ExceptionHandler(CircleIdTakenException.class)
+    ProblemDetail handleCircleIdTaken(CircleIdTakenException exception) {
+        LOGGER.debug("Circle id taken");
+        return problem(HttpStatus.CONFLICT, "Circle id taken",
+                "This id is already in use. Choose a new one.", "circle_id_taken");
     }
 
     /**
