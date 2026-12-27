@@ -70,7 +70,7 @@ class AccountRequestServiceIT {
     void ownerHasACircleAndAnInvitation() {
         accounts.reset();
         jdbcTemplate.update("INSERT INTO app_user (id) VALUES (?) ON CONFLICT DO NOTHING", OWNER_ID);
-        circleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+        circleId = circleService.createCircle(OWNER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
         invitation = invitationService.createInvitation(circleId, OWNER_ID);
     }
 

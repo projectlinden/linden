@@ -60,7 +60,7 @@ class InvitationLoggingIT {
         for (UUID userId : List.of(OWNER_ID, MEMBER_ID, STRANGER_ID)) {
             jdbcTemplate.update("INSERT INTO app_user (id) VALUES (?) ON CONFLICT DO NOTHING", userId);
         }
-        UUID circleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+        UUID circleId = circleService.createCircle(OWNER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
         circleMemberRepository.save(new CircleMember(circleId, MEMBER_ID, CircleRole.MEMBER));
         InvitationToken invitationToken = invitationService.createInvitation(circleId, OWNER_ID).token();
         String token = invitationToken.value();

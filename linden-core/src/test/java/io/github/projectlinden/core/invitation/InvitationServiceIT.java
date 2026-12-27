@@ -79,7 +79,7 @@ class InvitationServiceIT {
         for (UUID userId : List.of(OWNER_ID, MEMBER_ID, STRANGER_ID)) {
             jdbcTemplate.update("INSERT INTO app_user (id) VALUES (?) ON CONFLICT DO NOTHING", userId);
         }
-        circleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+        circleId = circleService.createCircle(OWNER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
         circleMemberRepository.save(new CircleMember(circleId, MEMBER_ID, CircleRole.MEMBER));
     }
 
@@ -147,7 +147,7 @@ class InvitationServiceIT {
         NewInvitation created = invitationService.createInvitation(circleId, OWNER_ID);
         invitationService.cancelInvitation(circleId, created.id(), OWNER_ID);
 
-        UUID otherCircleId = circleService.createCircle(STRANGER_ID, PAYLOAD).getId();
+        UUID otherCircleId = circleService.createCircle(STRANGER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
         NewInvitation otherCircles = invitationService.createInvitation(otherCircleId, STRANGER_ID);
 
         // when / then
@@ -184,7 +184,7 @@ class InvitationServiceIT {
         // given
         invitationService.createInvitation(circleId, OWNER_ID);
         invitationService.createInvitation(circleId, OWNER_ID);
-        UUID otherCircleId = circleService.createCircle(STRANGER_ID, PAYLOAD).getId();
+        UUID otherCircleId = circleService.createCircle(STRANGER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
         NewInvitation otherCircles = invitationService.createInvitation(otherCircleId, STRANGER_ID);
 
         // when
@@ -255,7 +255,7 @@ class InvitationServiceIT {
         try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
             for (int round = 1; round <= RACE_ROUNDS; round++) {
                 // given – a fresh circle with the owner and one member
-                UUID raceCircleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+                UUID raceCircleId = circleService.createCircle(OWNER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
                 circleIds.add(raceCircleId);
                 circleMemberRepository.save(new CircleMember(raceCircleId, MEMBER_ID, CircleRole.MEMBER));
                 CountDownLatch startTogether = new CountDownLatch(1);
@@ -408,7 +408,7 @@ class InvitationServiceIT {
         try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
             for (int round = 1; round <= RACE_ROUNDS; round++) {
                 // given – a fresh circle with one open invitation
-                UUID raceCircleId = circleService.createCircle(OWNER_ID, PAYLOAD).getId();
+                UUID raceCircleId = circleService.createCircle(OWNER_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
                 circleIds.add(raceCircleId);
                 String token = invitationService.createInvitation(raceCircleId, OWNER_ID).token().value();
                 CountDownLatch startTogether = new CountDownLatch(1);

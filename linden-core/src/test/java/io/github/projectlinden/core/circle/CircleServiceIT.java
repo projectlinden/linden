@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -40,6 +41,8 @@ class CircleServiceIT {
     private static final UUID OTHER_USER_ID = UUID.fromString("d4f6a8b0-2c1e-4a3b-8d5f-7e9a1b3c5d70");
     private static final UUID THIRD_USER_ID = UUID.fromString("a1b3c5d7-e9f0-4a2b-8c4d-6e8f0a2b4c6d");
     private static final byte[] PAYLOAD = {0, 70, 97, 109};
+    private static final byte[] OTHER_PAYLOAD = {0, 66, 97, 100};
+    private static final UUID CIRCLE_ID = UUID.fromString("5f0c2b7e-3d4a-4c1b-9e8f-1a2b3c4d5e6f");
     private static final int RACE_ROUNDS = 20;
 
     @Autowired
@@ -61,23 +64,82 @@ class CircleServiceIT {
     private EntityManager entityManager;
 
     @Test
-    @DisplayName("create a circle → the circle is stored, and its creator is its only member, as owner")
-    void createCircle_storesTheCircleWithTheCreatorAsOwner() {
+    @DisplayName("create a circle with the phone's id → the circle is stored under that id, its creator its only member, as owner")
+    void createCircle_withANewId_storesTheCircleWithTheCreatorAsOwner() {
         // given
         appUserRepository.insertIfAbsent(CREATOR_ID);
 
         // when
-        Circle created = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        CreatedCircle created = circleService.createCircle(CREATOR_ID, CIRCLE_ID, PAYLOAD);
         entityManager.flush();
         entityManager.clear();
 
         // then
-        UUID circleId = created.getId();
-        assertThat(circleRepository.findById(circleId)).as("the circle in the database").isPresent();
+        assertThat(created.created()).as("created by this call").isTrue();
+        assertThat(created.circle().getId()).as("the phone's id").isEqualTo(CIRCLE_ID);
+        assertThat(circleRepository.findById(CIRCLE_ID)).as("the circle in the database").isPresent();
 
-        CircleMember owner = circleMemberRepository.findById(new CircleMemberId(circleId, CREATOR_ID)).orElseThrow();
+        CircleMember owner = circleMemberRepository.findById(new CircleMemberId(CIRCLE_ID, CREATOR_ID)).orElseThrow();
         assertThat(owner.getRole()).isEqualTo(CircleRole.OWNER);
         assertThat(circleMemberRepository.count()).as("memberships – only the creator's").isEqualTo(1);
+    }
+
+    // SEC-024: a lost answer and a second tap must never make a second circle – or change the first
+    @Test
+    @DisplayName("the same id again, from the same person, still a member → the stored circle, unchanged")
+    void createCircle_sameIdSamePersonStillAMember_returnsTheStoredCircleUnchanged() {
+        // given
+        circleService.createCircle(CREATOR_ID, CIRCLE_ID, PAYLOAD);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when – the retry carries a different payload, as a real one would (every seal is new)
+        CreatedCircle repeat = circleService.createCircle(CREATOR_ID, CIRCLE_ID, OTHER_PAYLOAD);
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(repeat.created()).as("created by the repeat").isFalse();
+        assertThat(repeat.circle().getId()).isEqualTo(CIRCLE_ID);
+        assertThat(circleRepository.findById(CIRCLE_ID).orElseThrow().getPayload()).as("the stored name").isEqualTo(PAYLOAD);
+        assertThat(circleRepository.count()).as("circles").isEqualTo(1);
+        assertThat(circleMemberRepository.count()).as("memberships").isEqualTo(1);
+    }
+
+    // SEC-024: someone else's id can never be used to overwrite a circle's name or to join it
+    @Test
+    @DisplayName("the same id from someone else → refused, and the circle is untouched")
+    void createCircle_sameIdSomeoneElse_isRefusedAndChangesNothing() {
+        // given
+        circleService.createCircle(CREATOR_ID, CIRCLE_ID, PAYLOAD);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when / then
+        assertThatExceptionOfType(CircleIdTakenException.class)
+                .isThrownBy(() -> circleService.createCircle(OTHER_USER_ID, CIRCLE_ID, OTHER_PAYLOAD));
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(circleRepository.findById(CIRCLE_ID).orElseThrow().getPayload()).as("the stored name").isEqualTo(PAYLOAD);
+        assertThat(circleMemberRepository.findById(new CircleMemberId(CIRCLE_ID, OTHER_USER_ID))).as("the stranger's membership").isEmpty();
+        assertThat(circleMemberRepository.count()).as("memberships – only the creator's").isEqualTo(1);
+    }
+
+    // SEC-024: the retry path checks membership now, not who created the circle once
+    @Test
+    @DisplayName("the creator repeats the id after leaving → refused like anyone else")
+    void createCircle_sameIdCreatorAfterLeaving_isRefused() {
+        // given – a circle the creator has left; another member keeps it alive
+        circleService.createCircle(CREATOR_ID, CIRCLE_ID, PAYLOAD);
+        circleMemberRepository.save(new CircleMember(CIRCLE_ID, OTHER_USER_ID, CircleRole.MEMBER));
+        entityManager.flush();
+        circleService.leaveCircle(CIRCLE_ID, CREATOR_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when / then
+        assertThatExceptionOfType(CircleIdTakenException.class)
+                .isThrownBy(() -> circleService.createCircle(CREATOR_ID, CIRCLE_ID, OTHER_PAYLOAD));
     }
 
     @Test
@@ -86,7 +148,7 @@ class CircleServiceIT {
         // given – deliberately no insertIfAbsent: this user has never been seen by the app
 
         // when
-        Circle created = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle created = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         entityManager.flush();
         entityManager.clear();
 
@@ -100,10 +162,10 @@ class CircleServiceIT {
     @DisplayName("list my circles → only the circles I am a member of (any role), oldest first")
     void findCirclesOf_returnsOnlyMyCircles_oldestFirst() {
         // given – created in the opposite order to the expected result
-        Circle mineAndNewer = circleService.createCircle(CREATOR_ID, PAYLOAD);         // I own it
-        Circle mineAndOlder = circleService.createCircle(OTHER_USER_ID, PAYLOAD);      // someone else owns it …
+        Circle mineAndNewer = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();         // I own it
+        Circle mineAndOlder = circleService.createCircle(OTHER_USER_ID, UUID.randomUUID(), PAYLOAD).circle();      // someone else owns it …
         circleMemberRepository.save(new CircleMember(mineAndOlder.getId(), CREATOR_ID, CircleRole.MEMBER)); // … I'm a member
-        Circle notMine = circleService.createCircle(OTHER_USER_ID, PAYLOAD);           // I'm not in it
+        Circle notMine = circleService.createCircle(OTHER_USER_ID, UUID.randomUUID(), PAYLOAD).circle();           // I'm not in it
         entityManager.flush();
         setCreatedAt(mineAndNewer.getId(), "2026-11-02T10:00:00Z");
         setCreatedAt(mineAndOlder.getId(), "2026-11-01T10:00:00Z");
@@ -128,7 +190,7 @@ class CircleServiceIT {
     @DisplayName("get a circle as a member → the circle")
     void getCircle_asMember_returnsTheCircle() {
         // given
-        Circle created = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle created = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         entityManager.flush();
         entityManager.clear();
 
@@ -143,7 +205,7 @@ class CircleServiceIT {
     @DisplayName("get a circle I am not in → NotAMemberException")
     void getCircle_asNonMember_throwsNotAMember() {
         // given – the circle exists, but belongs to someone else
-        Circle othersCircle = circleService.createCircle(OTHER_USER_ID, PAYLOAD);
+        Circle othersCircle = circleService.createCircle(OTHER_USER_ID, UUID.randomUUID(), PAYLOAD).circle();
         entityManager.flush();
         entityManager.clear();
 
@@ -167,7 +229,7 @@ class CircleServiceIT {
     @DisplayName("a member leaves → only their membership is gone; the owner, the circle and the user row stay")
     void leaveCircle_asMember_removesOnlyMyMembership() {
         // given – CREATOR_ID owns the circle, OTHER_USER_ID is a member
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
         entityManager.flush();
@@ -191,7 +253,7 @@ class CircleServiceIT {
     @DisplayName("leave a circle I am not in → NotAMemberException, nothing changes")
     void leaveCircle_asNonMember_throwsNotAMember() {
         // given – the circle exists, but OTHER_USER_ID is not in it
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         entityManager.flush();
         entityManager.clear();
 
@@ -205,7 +267,7 @@ class CircleServiceIT {
     @DisplayName("the owner leaves while others remain → the longest-standing member becomes owner, the rest stay members")
     void leaveCircle_asOwnerWithOthers_longestStandingMemberBecomesOwner() {
         // given – added in the opposite order to their join times: THIRD_USER_ID is added last, but joined first
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         appUserRepository.insertIfAbsent(THIRD_USER_ID);
         circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
@@ -244,7 +306,7 @@ class CircleServiceIT {
     @DisplayName("the last member leaves → the circle is deleted; the user row stays")
     void leaveCircle_asLastMember_deletesTheCircle() {
         // given – the creator is the only member (and therefore the owner)
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         entityManager.flush();
         entityManager.clear();
 
@@ -271,7 +333,7 @@ class CircleServiceIT {
         try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
             for (int round = 1; round <= RACE_ROUNDS; round++) {
                 // given – a fresh circle with exactly two members
-                Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+                Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
                 circleIds.add(circle.getId());
                 circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
                 CountDownLatch startTogether = new CountDownLatch(1);
@@ -301,11 +363,65 @@ class CircleServiceIT {
         }
     }
 
+    // SEC-024: two phones with the same id at the same moment – the unique key decides, and the one that loses gets
+    // "taken", never a database error (a 500)
+    @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)   // each call commits on its own, like real requests
+    @DisplayName("two people create a circle with the same id at the same moment → exactly one circle, the other is refused")
+    void createCircle_twoPeopleSameIdAtOnce_exactlyOneCircleNeverAnError() throws Exception {
+        List<UUID> circleIds = new ArrayList<>();
+        try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
+            for (int round = 1; round <= RACE_ROUNDS; round++) {
+                // given – a fresh id for each round
+                UUID circleId = UUID.randomUUID();
+                circleIds.add(circleId);
+                CountDownLatch startTogether = new CountDownLatch(1);
+                Future<CreatedCircle> creator = threads.submit(() -> {
+                    startTogether.await();
+                    return circleService.createCircle(CREATOR_ID, circleId, PAYLOAD);
+                });
+                Future<CreatedCircle> other = threads.submit(() -> {
+                    startTogether.await();
+                    return circleService.createCircle(OTHER_USER_ID, circleId, OTHER_PAYLOAD);
+                });
+
+                // when
+                startTogether.countDown();
+
+                // then
+                assertThat(List.of(outcomeOf(creator), outcomeOf(other))).as("round %d", round)
+                        .containsExactlyInAnyOrder("created", "taken");
+                Integer members = jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM circle_member WHERE circle_id = ?", Integer.class, circleId);
+                assertThat(members).as("members after round %d", round).isEqualTo(1);
+            }
+        } finally {
+            // this test commits – clean up, so the other tests start from an empty database
+            circleIds.forEach(id -> jdbcTemplate.update("DELETE FROM circle WHERE id = ?", id));
+            jdbcTemplate.update("DELETE FROM app_user WHERE id IN (?, ?)", CREATOR_ID, OTHER_USER_ID);
+        }
+    }
+
+    /**
+     * What one create call ended in – "created", "returned" (an own retry) or "taken". Any other error fails the test.
+     */
+    private static String outcomeOf(Future<CreatedCircle> call) throws InterruptedException {
+        try {
+            return call.get().created() ? "created" : "returned";
+        } catch (ExecutionException failure) {
+            if (failure.getCause() instanceof CircleIdTakenException) {
+                return "taken";
+            }
+            throw new AssertionError("an error other than 'taken'", failure.getCause());
+        }
+    }
+
     /**
      * A circle owned by CREATOR_ID, with OTHER_USER_ID and THIRD_USER_ID as members.
      */
     private Circle circleWithOwnerAndTwoMembers() {
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         appUserRepository.insertIfAbsent(THIRD_USER_ID);
         circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
@@ -350,7 +466,7 @@ class CircleServiceIT {
     @DisplayName("someone outside the circle tries to remove a member → NotAMemberException (strangers learn nothing)")
     void removeMember_byNonMember_throwsNotAMember() {
         // given – a circle CREATOR_ID owns alone; OTHER_USER_ID is a stranger to it
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         entityManager.flush();
         entityManager.clear();
@@ -364,7 +480,7 @@ class CircleServiceIT {
     @DisplayName("the owner names someone who is not in the circle → MemberNotFoundException")
     void removeMember_whoIsNotAMember_throwsMemberNotFound() {
         // given – OTHER_USER_ID exists as a user, but is not in this circle
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         entityManager.flush();
         entityManager.clear();
@@ -392,7 +508,7 @@ class CircleServiceIT {
         // given
         appUserRepository.insertIfAbsent(CREATOR_ID);
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
-        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+        UUID circleId = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
         circleMemberRepository.save(new CircleMember(circleId, OTHER_USER_ID, CircleRole.MEMBER));
         assertThat(circleService.getMembership(circleId, OTHER_USER_ID).getProfile()).isNull();
         byte[] profile = {0, 69, 114, 105, 107};
@@ -412,7 +528,7 @@ class CircleServiceIT {
     void setOwnProfile_atTheLimits_isStored(int size) {
         // given
         appUserRepository.insertIfAbsent(CREATOR_ID);
-        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+        UUID circleId = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
 
         // when
         circleService.setOwnProfile(circleId, CREATOR_ID, new byte[size]);
@@ -428,7 +544,7 @@ class CircleServiceIT {
     void setOwnProfile_emptyOrTooLarge_isRefused(int size) {
         // given
         appUserRepository.insertIfAbsent(CREATOR_ID);
-        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+        UUID circleId = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
 
         // when + then
         assertThatIllegalArgumentException()
@@ -441,7 +557,7 @@ class CircleServiceIT {
     void setOwnProfile_asNonMember_orForAMissingCircle_throwsNotAMember() {
         // given
         appUserRepository.insertIfAbsent(CREATOR_ID);
-        UUID circleId = circleService.createCircle(CREATOR_ID, PAYLOAD).getId();
+        UUID circleId = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle().getId();
 
         // when + then
         assertThatExceptionOfType(NotAMemberException.class)
@@ -461,7 +577,7 @@ class CircleServiceIT {
     void findMembers_asMember_returnsEveryoneOldestFirst() {
         // given – join order (CREATOR, OTHER, THIRD) differs from id order (8b…, a1…, d4… = CREATOR, THIRD, OTHER),
         // so only ordering by join time gives the expected list
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         appUserRepository.insertIfAbsent(THIRD_USER_ID);
         circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
@@ -490,7 +606,7 @@ class CircleServiceIT {
     @DisplayName("a non-member and a circle that does not exist get the same 'not a member'")
     void findMembers_asNonMember_orForAMissingCircle_throwsNotAMember() {
         // given
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
 
         // when + then
         assertThatExceptionOfType(NotAMemberException.class)
@@ -503,7 +619,7 @@ class CircleServiceIT {
     @DisplayName("right after being removed, the list is closed to that person")
     void findMembers_rightAfterBeingRemoved_throwsNotAMember() {
         // given
-        Circle circle = circleService.createCircle(CREATOR_ID, PAYLOAD);
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
         appUserRepository.insertIfAbsent(OTHER_USER_ID);
         circleMemberRepository.save(new CircleMember(circle.getId(), OTHER_USER_ID, CircleRole.MEMBER));
         circleService.removeMember(circle.getId(), CREATOR_ID, OTHER_USER_ID);

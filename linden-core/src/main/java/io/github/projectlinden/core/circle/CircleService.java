@@ -30,22 +30,42 @@ public class CircleService {
     }
 
     /**
-     * Creates a circle with a sealed name; its creator becomes its owner and only member. Both rows are written in one
-     * transaction, so a circle never exists without its owner. The creator's user row is created if this is their
-     * first request.
+     * Creates a circle with a sealed name and the id the creator's phone chose (SEC-024); its creator becomes its owner
+     * and only member. Both rows are written in one transaction, so a circle never exists without its owner. The
+     * creator's user row is created if this is their first request.
+     *
+     * <p>Safe to repeat: when the id exists already and the caller is still one of its members (the phone retried after
+     * a lost answer), the stored circle is returned unchanged and the payload of the repeat is ignored. Anyone else –
+     * also the creator after leaving – gets {@link CircleIdTakenException}; nothing is written.
      *
      * @param creatorId the creator's user id (the Keycloak {@code sub})
+     * @param circleId  the id the phone chose – a UUID version 4, checked by the API
      * @param payload   the sealed circle name, 1 to {@link Circle#MAX_PAYLOAD_BYTES} bytes
-     * @return the new circle
+     * @return the circle, and whether this call created it
      * @throws IllegalArgumentException if the payload is empty or too large – nothing is written
+     * @throws CircleIdTakenException   if the id belongs to a circle the caller is not a member of
      */
     @Transactional
-    public Circle createCircle(UUID creatorId, byte[] payload) {
-        Circle circle = new Circle(UUID.randomUUID(), payload);   // validates the payload before anything is written
-        appUserRepository.insertIfAbsent(creatorId);              // this may be the creator's very first request
-        Circle saved = circleRepository.save(circle);
-        circleMemberRepository.save(new CircleMember(saved.getId(), creatorId, CircleRole.OWNER));
-        return saved;
+    public CreatedCircle createCircle(UUID creatorId, UUID circleId, byte[] payload) {
+        Circle circle = new Circle(circleId, payload);   // validates the payload before anything is written
+        appUserRepository.insertIfAbsent(creatorId);     // this may be the creator's very first request
+
+        if (circleRepository.insertIfAbsent(circle.getId(), circle.getPayload()) == 1) {
+            circleMemberRepository.save(new CircleMember(circleId, creatorId, CircleRole.OWNER));
+            return new CreatedCircle(storedCircle(circleId), true);
+        }
+        if (!circleMemberRepository.existsById(new CircleMemberId(circleId, creatorId))) {
+            throw new CircleIdTakenException();
+        }
+        return new CreatedCircle(storedCircle(circleId), false);
+    }
+
+    /**
+     * The circle as stored, with its database values. Gone a moment after the membership check (the last member left
+     * at the same time) counts as taken – the phone simply tries a new id.
+     */
+    private Circle storedCircle(UUID circleId) {
+        return circleRepository.findById(circleId).orElseThrow(CircleIdTakenException::new);
     }
 
     /**
