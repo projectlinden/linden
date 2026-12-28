@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from 'react';
+import { type SyntheticEvent, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useLock } from '../../lock/lock-context';
 import { cleanName, MAX_NAME_LENGTH, visibleLength } from '../../sealed/clean-name';
@@ -8,6 +8,8 @@ import { Chip } from '../../ui/Chip/Chip';
 import { InfoBox } from '../../ui/InfoBox/InfoBox';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { TextField } from '../../ui/TextField/TextField';
+import { failureMessageFor } from '../../api/failure-message';
+import { isCircleIdTaken, useCreateCircle } from '../../features/circles/hooks/useCreateCircle';
 import styles from './NewCircle.module.css';
 
 const NAME_IDEAS = ['Family', 'Friends', 'Neighbours'];
@@ -18,6 +20,9 @@ export function NewCircle() {
   const lock = useLock();
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  // SEC-024: one id for the whole visit of this screen – kept across Try again, new only after a taken id.
+  const [circleId, setCircleId] = useState(() => crypto.randomUUID());
+  const createCircle = useCreateCircle();
 
   function changeName(typed: string) {
     if (visibleLength(typed) > MAX_NAME_LENGTH) {
@@ -33,8 +38,28 @@ export function NewCircle() {
       setNameError('Give your kreds a name first.');
       return;
     }
-    // Sending comes in the next step.
+    send(circleId, { isSecondTry: false });
   }
+
+  function send(id: string, { isSecondTry }: { isSecondTry: boolean }) {
+    createCircle.mutate(
+      { circleId: id, name },
+      {
+        onSuccess: () => {
+          void navigate('/stuen');
+        },
+        onError: (error) => {
+          if (isCircleIdTaken(error) && !isSecondTry) {
+            const freshId = crypto.randomUUID();
+            setCircleId(freshId);
+            send(freshId, { isSecondTry: true });
+          }
+        },
+      },
+    );
+  }
+
+  const failure = createCircle.error === null ? null : failureMessageFor(createCircle.error);
 
   return (
     <AppLayout>
@@ -64,7 +89,17 @@ export function NewCircle() {
           Only the people in this kreds see its name. You can invite people afterwards.
         </InfoBox>
         <div className={styles.actions}>
-          <Button type="submit">Create kreds</Button>
+          <Button type="submit" disabled={createCircle.isPending}>
+            {createCircle.isPending ? 'Creating…' : 'Create kreds'}
+          </Button>
+          <div className={styles.failure} aria-live="polite">
+            {failure !== null && !createCircle.isPending && (
+              <>
+                <p className={styles.failureText}>{failure.text}</p>
+                {failure.reference !== undefined && <p className={styles.reference}>Reference: {failure.reference}</p>}
+              </>
+            )}
+          </div>
           <Button
             variant="quiet"
             onClick={() => {

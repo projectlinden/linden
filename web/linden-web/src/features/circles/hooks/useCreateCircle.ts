@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApi } from '../../../api/api-context';
+import { ApiError } from '../../../api/api-error';
 import { bytesToBase64 } from '../../../api/base64';
 import { useLock } from '../../../lock/lock-context';
 import { circleNameToBytes } from '../circle-name';
@@ -30,4 +31,9 @@ export function useCreateCircle() {
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['circles'] }),
   });
+}
+
+/** The id the phone made belongs to someone else's kreds (SEC-024) – the screen makes a new id and tries once more. */
+export function isCircleIdTaken(error: Error): boolean {
+  return error instanceof ApiError && error.failure.kind === 'problem' && error.failure.code === 'circle_id_taken';
 }

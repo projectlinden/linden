@@ -1,6 +1,5 @@
 import { useAuth } from '../../auth/auth-context';
-import { ApiError } from '../../api/api-error';
-import { failureMessage } from '../../api/failure-message';
+import { failureMessageFor } from '../../api/failure-message';
 import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
 import { AppIcon } from '../../ui/AppIcon/AppIcon';
 import { Button, ButtonLink } from '../../ui/Button/Button';
@@ -61,13 +60,7 @@ function HomeContent() {
   }
   const problem = circles.error ?? circles.failureReason;
   if (problem !== null) {
-    return <p className={styles.problem}>{messageFor(problem)}</p>;
+    return <p className={styles.problem}>{failureMessageFor(problem).text}</p>;
   }
   return null; // the first answer usually comes within a moment – nothing flashes
-}
-
-function messageFor(error: Error): string {
-  return error instanceof ApiError
-    ? failureMessage(error.failure).text
-    : 'Something went wrong on our side. Try again in a moment.';
 }

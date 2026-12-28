@@ -23,3 +23,20 @@
     gap: var(--space-2);
     margin-top: var(--space-2);
 }
+
+/* Under the button that was tapped (UX-002) – our own sentence, never text from the network. */
+.failure {
+    text-align: center;
+}
+
+.failureText {
+    margin: 0;
+    font: var(--text-meta);
+    color: var(--attention-ink);
+}
+
+.reference {
+    margin: var(--space-1) 0 0;
+    font: var(--text-meta);
+    color: var(--ink-muted);
+}
