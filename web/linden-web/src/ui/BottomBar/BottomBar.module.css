@@ -7,6 +7,16 @@
   background: var(--surface);
 }
 
+/*
+ * In a browser tab the browser looks after its own edges – Chrome on Android still reports its button bar as a safe
+ * area, though it draws it below the page, which left an empty band. The safe area counts only as a home-screen app.
+ */
+@media (display-mode: browser) {
+  .bar {
+    padding-bottom: var(--space-2);
+  }
+}
+
 /* Every icon sits in a row as high as the glimt + circle, so the four words line up. */
 .item {
   position: relative;

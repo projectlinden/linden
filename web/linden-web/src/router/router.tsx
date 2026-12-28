@@ -25,7 +25,7 @@ export const router = createBrowserRouter(
           <Route path="/stuen" element={<Home />} />
         </Route>
         <Route path="/circles/new" element={<NewCircle />} />
-        <Route path="/circles/:circleId/your-name" element={<MyNameInCircle />} />
+        <Route path="/circles/:circleId/my-name" element={<MyNameInCircle />} />
       </Route>
     </Route>,
   ),
