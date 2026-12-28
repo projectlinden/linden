@@ -2,7 +2,11 @@
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--test-banner-height, 0px));
-  background: var(--bg);
+
+  /* The warm light at the top of every screen after logging in – a lamp in a window (DESIGN.md § 2), fainter in dark. */
+  background:
+    radial-gradient(var(--size-screen-glow-reach) at 50% 0%, var(--screen-glow), transparent 70%),
+    linear-gradient(var(--screen-bg-top), var(--bg) 40%);
 }
 
 .screen {
