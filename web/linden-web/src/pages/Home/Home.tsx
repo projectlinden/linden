@@ -27,7 +27,7 @@ export function Home() {
           </>
         }
       />
-      <StuenContent />
+      <HomeContent />
       {/* Temporary – Log out moves to You (web item 9b). */}
       <Button
         variant="quiet"
@@ -43,7 +43,7 @@ export function Home() {
 }
 
 /** One of: a failure line, the empty state, or – with circles – a calm line until the posts come. */
-function StuenContent() {
+function HomeContent() {
   const circles = useMyCircles();
 
   if (circles.isSuccess && circles.data.length === 0) {
