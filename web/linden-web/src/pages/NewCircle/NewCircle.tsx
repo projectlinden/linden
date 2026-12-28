@@ -10,6 +10,7 @@ import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { TextField } from '../../ui/TextField/TextField';
 import { failureMessageFor } from '../../api/failure-message';
 import { isCircleIdTaken, useCreateCircle } from '../../features/circles/hooks/useCreateCircle';
+import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
 import styles from './NewCircle.module.css';
 
 const NAME_IDEAS = ['Family', 'Friends', 'Neighbours'];
@@ -23,6 +24,8 @@ export function NewCircle() {
   // SEC-024: one id for the whole visit of this screen – kept across Try again, new only after a taken id.
   const [circleId, setCircleId] = useState(() => crypto.randomUUID());
   const createCircle = useCreateCircle();
+  // Your name comes once – after the first kreds. Not known yet counts as first: asking once too often is harmless.
+  const isFirstCircle = (useMyCircles().data?.length ?? 0) === 0;
 
   function changeName(typed: string) {
     if (visibleLength(typed) > MAX_NAME_LENGTH) {
@@ -45,8 +48,8 @@ export function NewCircle() {
     createCircle.mutate(
       { circleId: id, name },
       {
-        onSuccess: () => {
-          void navigate('/stuen');
+        onSuccess: (circle) => {
+          void navigate(isFirstCircle ? `/circles/${circle.id}/my-name` : '/stuen');
         },
         onError: (error) => {
           if (isCircleIdTaken(error) && !isSecondTry) {

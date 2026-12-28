@@ -6,6 +6,7 @@ import { NewCircle } from '../pages/NewCircle/NewCircle';
 import { LoginCallback } from '../pages/LoginCallback/LoginCallback';
 import { RequireLogin } from './RequireLogin';
 import { RouteError } from '../pages/RouteError/RouteError';
+import { MyNameInCircle } from '../pages/MyNameInCircle/MyNameInCircle';
 import { AppLayoutRoute } from './AppLayoutRoute';
 
 /**
@@ -24,6 +25,7 @@ export const router = createBrowserRouter(
           <Route path="/stuen" element={<Home />} />
         </Route>
         <Route path="/circles/new" element={<NewCircle />} />
+        <Route path="/circles/:circleId/your-name" element={<MyNameInCircle />} />
       </Route>
     </Route>,
   ),
