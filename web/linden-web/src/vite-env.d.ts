@@ -4,4 +4,6 @@ interface ImportMetaEnv {
   readonly VITE_LOCK?: 'fake';
   /** Keycloak's realm address – checked at build time (build/oidc-issuer.ts); missing in a production build for now. */
   readonly VITE_OIDC_ISSUER?: string;
+  /** `off` hides TanStack Query's devtools on the development server – anything else, or missing, shows them. */
+  readonly VITE_QUERY_DEVTOOLS?: string;
 }
