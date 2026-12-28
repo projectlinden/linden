@@ -16,7 +16,7 @@ import styles from './NewCircle.module.css';
 
 const NAME_IDEAS = ['Family', 'Friends', 'Neighbours'];
 
-/** New kreds (UX-011): give it a name, then create it. Sending comes in the next step. */
+/** New kreds (UX-011): give it a name, then create it – locked on this phone before it is sent. */
 export function NewCircle() {
   const navigate = useNavigate();
   const lock = useLock();
