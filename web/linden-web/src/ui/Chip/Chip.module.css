@@ -1,0 +1,11 @@
+/* The chip in design system v1 – a pill with a thin edge, as tall as the smallest thing you can tap. */
+.chip {
+    min-height: var(--size-touch);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--edge-control);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--ink);
+    font: var(--text-label);
+    cursor: pointer;
+}
