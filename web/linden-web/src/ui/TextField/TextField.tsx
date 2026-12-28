@@ -14,17 +14,28 @@ interface TextFieldProps {
   /** A calm sentence under the field; `null` when all is well. */
   readonly error?: string | null;
   readonly autoFocus?: boolean;
+  /** `question` – the label is the page's big question (*What should we call it?*), not a small field name. */
+  readonly labelStyle?: 'label' | 'question';
 }
 
 /** One line of text with its label above, a quiet counter near the end, and a calm error line under it. */
-export function TextField({ label, value, onChange, placeholder, length, error = null, autoFocus }: TextFieldProps) {
+export function TextField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  length,
+  error = null,
+  autoFocus,
+  labelStyle = 'label',
+}: TextFieldProps) {
   const inputId = useId();
   const errorId = useId();
   const showCounter = length !== undefined && length.max - length.used <= COUNTER_SHOWS_FROM_LEFT;
 
   return (
     <div className={styles.field}>
-      <label className={styles.label} htmlFor={inputId}>
+      <label className={labelStyle === 'question' ? styles.question : styles.label} htmlFor={inputId}>
         {label}
       </label>
       <input

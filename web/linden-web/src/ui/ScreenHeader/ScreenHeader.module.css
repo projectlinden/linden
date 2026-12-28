@@ -20,3 +20,13 @@
   align-items: center;
   gap: var(--space-3);
 }
+
+/* Pages where you type (New kreds, Your name): a small centred title – the question under it carries the page. */
+.quiet {
+  justify-content: center;
+  padding: var(--space-6) var(--space-6) 0;
+}
+
+.quiet .title {
+  font: var(--text-button);
+}

@@ -8,6 +8,7 @@ import { cleanName, MAX_NAME_LENGTH, visibleLength } from '../../sealed/clean-na
 import { AppLayout } from '../../ui/AppLayout/AppLayout';
 import { Avatar } from '../../ui/Avatar/Avatar';
 import { Button } from '../../ui/Button/Button';
+import { FailureLine } from '../../ui/FailureLine/FailureLine';
 import { InfoBox } from '../../ui/InfoBox/InfoBox';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { TextField } from '../../ui/TextField/TextField';
@@ -54,7 +55,7 @@ export function MyNameInCircle() {
 
   return (
     <AppLayout>
-      <ScreenHeader title="Almost there" />
+      <ScreenHeader title="Almost there" variant="quiet" />
       <form className={styles.form} onSubmit={save} noValidate>
         <div className={styles.avatar}>
           <Avatar initials={initialsFrom(name) ?? ''} colour={colour ?? 'granite'} />
@@ -67,6 +68,7 @@ export function MyNameInCircle() {
           length={{ used: visibleLength(name), max: MAX_NAME_LENGTH }}
           error={nameError}
           autoFocus
+          labelStyle="question"
         />
         <InfoBox icon="info">
           Your kredse see this name. You can change it later – tap your picture at the top right.
@@ -75,14 +77,10 @@ export function MyNameInCircle() {
           <Button type="submit" disabled={colour === undefined || saveProfile.isPending}>
             {saveProfile.isPending ? 'Saving…' : 'Done'}
           </Button>
-          <div className={styles.failure} aria-live="polite">
-            {failure !== null && !saveProfile.isPending && (
-              <>
-                <p className={styles.failureText}>{failure.text}</p>
-                {failure.reference !== undefined && <p className={styles.reference}>Reference: {failure.reference}</p>}
-              </>
-            )}
-          </div>
+          <FailureLine
+            text={failure === null || saveProfile.isPending ? null : failure.text}
+            reference={failure?.reference}
+          />
         </div>
       </form>
     </AppLayout>

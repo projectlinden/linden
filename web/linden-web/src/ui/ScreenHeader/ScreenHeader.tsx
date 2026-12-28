@@ -8,12 +8,14 @@ interface ScreenHeaderProps {
   readonly leading?: ReactNode;
   /** On the right: buttons and links for this screen. */
   readonly actions?: ReactNode;
+  /** `quiet` – small and centred, for pages where you type: the question below is the real heading of the page. */
+  readonly variant?: 'screen' | 'quiet';
 }
 
 /** The top of a screen after logging in (design system v1): its name on the left, its actions on the right. */
-export function ScreenHeader({ title, leading, actions }: ScreenHeaderProps) {
+export function ScreenHeader({ title, leading, actions, variant = 'screen' }: ScreenHeaderProps) {
   return (
-    <header className={styles.header}>
+    <header className={[styles.header, variant === 'quiet' && styles.quiet].filter(Boolean).join(' ')}>
       <h1 className={styles.title}>
         {leading}
         {title}

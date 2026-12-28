@@ -1,0 +1,16 @@
+/* Under the button that was tapped (UX-002) – amber, the calm colour for attention, never red. */
+.line {
+  text-align: center;
+}
+
+.text {
+  margin: 0;
+  font: var(--text-meta);
+  color: var(--attention-ink);
+}
+
+.reference {
+  margin: var(--space-1) 0 0;
+  font: var(--text-meta);
+  color: var(--ink-muted);
+}

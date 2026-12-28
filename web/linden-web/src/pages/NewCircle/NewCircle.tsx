@@ -5,6 +5,7 @@ import { cleanName, MAX_NAME_LENGTH, visibleLength } from '../../sealed/clean-na
 import { AppLayout } from '../../ui/AppLayout/AppLayout';
 import { Button } from '../../ui/Button/Button';
 import { Chip } from '../../ui/Chip/Chip';
+import { FailureLine } from '../../ui/FailureLine/FailureLine';
 import { InfoBox } from '../../ui/InfoBox/InfoBox';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { TextField } from '../../ui/TextField/TextField';
@@ -66,7 +67,7 @@ export function NewCircle() {
 
   return (
     <AppLayout>
-      <ScreenHeader title="New kreds" />
+      <ScreenHeader title="New kreds" variant="quiet" />
       <form className={styles.form} onSubmit={create} noValidate>
         <TextField
           label="What should we call it?"
@@ -76,17 +77,23 @@ export function NewCircle() {
           length={{ used: visibleLength(name), max: MAX_NAME_LENGTH }}
           error={nameError}
           autoFocus
+          labelStyle="question"
         />
-        <div className={styles.ideas}>
-          {NAME_IDEAS.map((idea) => (
-            <Chip
-              key={idea}
-              label={idea}
-              onSelect={() => {
-                changeName(idea);
-              }}
-            />
-          ))}
+        <div className={styles.ideas} role="group" aria-labelledby="name-ideas">
+          <p id="name-ideas" className={styles.ideasLabel}>
+            Ideas
+          </p>
+          <div className={styles.chips}>
+            {NAME_IDEAS.map((idea) => (
+              <Chip
+                key={idea}
+                label={idea}
+                onSelect={() => {
+                  changeName(idea);
+                }}
+              />
+            ))}
+          </div>
         </div>
         <InfoBox icon={lock.isReal ? 'lock' : 'info'}>
           Only the people in this kreds see its name. You can invite people afterwards.
@@ -95,14 +102,10 @@ export function NewCircle() {
           <Button type="submit" disabled={createCircle.isPending}>
             {createCircle.isPending ? 'Creating…' : 'Create kreds'}
           </Button>
-          <div className={styles.failure} aria-live="polite">
-            {failure !== null && !createCircle.isPending && (
-              <>
-                <p className={styles.failureText}>{failure.text}</p>
-                {failure.reference !== undefined && <p className={styles.reference}>Reference: {failure.reference}</p>}
-              </>
-            )}
-          </div>
+          <FailureLine
+            text={failure === null || createCircle.isPending ? null : failure.text}
+            reference={failure?.reference}
+          />
           <Button
             variant="quiet"
             onClick={() => {
