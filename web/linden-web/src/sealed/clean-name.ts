@@ -33,6 +33,11 @@ export function cleanName(typed: string): string | null {
   return firstGraphemes(cleaned, MAX_NAME_LENGTH).trim();
 }
 
+/** How many characters a person sees in the text – an emoji like 👨‍👩‍👧 counts as one. For the counter under a field. */
+export function visibleLength(text: string): number {
+  return [...graphemes.segment(text)].length;
+}
+
 /** The text cut to at most `count` characters as a person sees them – never in the middle of an emoji. */
 function firstGraphemes(text: string, count: number): string {
   let kept = '';

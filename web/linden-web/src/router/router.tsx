@@ -2,6 +2,7 @@ import { createBrowserRouter, createRoutesFromElements, Route } from 'react-rout
 import { CALLBACK_PATH } from '../auth/session/user-manager';
 import { FrontDoor } from '../pages/FrontDoor/FrontDoor';
 import { Home } from '../pages/Home/Home';
+import { NewCircle } from '../pages/NewCircle/NewCircle';
 import { LoginCallback } from '../pages/LoginCallback/LoginCallback';
 import { RequireLogin } from './RequireLogin';
 import { RouteError } from '../pages/RouteError/RouteError';
@@ -22,6 +23,7 @@ export const router = createBrowserRouter(
         <Route element={<AppLayoutRoute />}>
           <Route path="/stuen" element={<Home />} />
         </Route>
+        <Route path="/circles/new" element={<NewCircle />} />
       </Route>
     </Route>,
   ),
