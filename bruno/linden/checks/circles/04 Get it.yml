@@ -1,7 +1,7 @@
 info:
   name: Get it → 200
   type: http
-  seq: 3
+  seq: 4
 
 http:
   method: GET
@@ -19,7 +19,7 @@ runtime:
 
         test("it is the circle just created, with its payload", function () {
           expect(res.getBody().id).to.equal(bru.getVar("circleId"));
-          expect(res.getBody().payload).to.equal("AEZhbWlseQ==");
+          expect(res.getBody().payload).to.equal("AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9");
         });
 
 settings:

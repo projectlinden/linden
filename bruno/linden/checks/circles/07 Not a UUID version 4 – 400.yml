@@ -1,7 +1,7 @@
 info:
-  name: Empty payload → 400 naming the field
+  name: An id that is not a UUID version 4 → 400 naming the field
   type: http
-  seq: 5
+  seq: 7
 
 http:
   method: POST
@@ -10,7 +10,8 @@ http:
     type: json
     data: |-
       {
-        "payload": ""
+        "id": "00000000-0000-0000-0000-000000000000",
+        "payload": "AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9"
       }
   auth: inherit
 
@@ -18,16 +19,17 @@ runtime:
   scripts:
     - type: tests
       code: |-
-        test("empty payload → 400", function () {
+        // SEC-024: only random ids – the all-zero id (like a hand-picked or version-1 id) is refused
+        test("the all-zero id → 400", function () {
           expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(400);
           expect(res.getHeader("content-type")).to.include("application/problem+json");
         });
 
-        test("problem details name the field and the reason", function () {
+        test("problem details name the field – never the value", function () {
           const body = res.getBody();
           expect(body.code).to.equal("bad_request");
-          expect(body.errors[0].field).to.equal("payload");
-          expect(body.errors[0].reason).to.be.a("string").and.not.be.empty;
+          expect(body.errors[0].field).to.equal("id");
+          expect(JSON.stringify(body)).to.not.include("00000000-0000");
         });
 
 settings:

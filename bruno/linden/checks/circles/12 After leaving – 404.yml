@@ -1,7 +1,7 @@
 info:
   name: After leaving → 404, the circle is gone
   type: http
-  seq: 10
+  seq: 12
 
 http:
   method: GET

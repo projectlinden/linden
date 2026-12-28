@@ -1,0 +1,56 @@
+/* The text field in design system v1 – label above, the field, then one line for an error and the counter. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  font: var(--text-label);
+  color: var(--ink);
+}
+
+.question {
+  font: var(--text-title);
+  color: var(--ink);
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--size-button);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--edge-control);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-body);
+}
+
+.input::placeholder {
+  color: var(--ink-muted);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--attention-edge);
+}
+
+/* Always one line high, so the button below never jumps when an error appears. */
+.below {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  min-height: 1lh;
+  font: var(--text-meta);
+}
+
+.error {
+  margin: 0;
+  color: var(--attention-ink);
+}
+
+.counter {
+  margin: 0;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}

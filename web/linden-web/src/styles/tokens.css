@@ -47,6 +47,8 @@
   /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
   --front-glow: rgba(232, 178, 110, 0.26);
   --front-bg-top: #faf5ec;
+  --screen-glow: rgba(232, 178, 110, 0.26); /* every app screen's warm light at the top (DESIGN.md § 2) */
+  --screen-bg-top: #faf5ec;
   --info-bg-glass: rgba(239, 236, 229, 0.85);
   /* The Klön logo only (UX-017) – never buttons, links or decoration */
   --brand: #0f6e56;
@@ -93,11 +95,13 @@
   --size-touch: 44px;
   --size-button: 56px;
   --size-avatar: 40px;
+  --size-bar-action: 34px; /* the filled glimt + circle in the bottom bar – every icon sits in a row this high */
 
   /* The front door (UX-016) – a phone; the -tablet sizes from 600px wide (a media query can't read a variable) */
   --space-front-min: 24px;
   --space-front-max: 96px;
   --size-front-glow-reach: 140% 70%;
+  --size-screen-glow-reach: 140% 45%;
   --size-front-column: 440px;
   --size-lockup-icon: 40px;
   --size-lockup-icon-tablet: 48px;
@@ -157,6 +161,8 @@
     /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
     --front-glow: rgba(197, 136, 83, 0.18);
     --front-bg-top: #1a2124;
+    --screen-glow: rgba(232, 178, 110, 0.09);
+    --screen-bg-top: #12181b;
     --info-bg-glass: rgba(36, 48, 53, 0.85);
     --brand: #0f6e56;
     --brand-wordmark: #5fb89a;
@@ -206,6 +212,8 @@
   /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
   --front-glow: rgba(197, 136, 83, 0.18);
   --front-bg-top: #1a2124;
+  --screen-glow: rgba(232, 178, 110, 0.09);
+  --screen-bg-top: #12181b;
   --info-bg-glass: rgba(36, 48, 53, 0.85);
   --brand: #0f6e56;
   --brand-wordmark: #5fb89a;

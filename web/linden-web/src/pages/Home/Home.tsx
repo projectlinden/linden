@@ -1,6 +1,5 @@
 import { useAuth } from '../../auth/auth-context';
-import { ApiError } from '../../api/api-error';
-import { failureMessage } from '../../api/failure-message';
+import { failureMessageFor } from '../../api/failure-message';
 import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
 import { AppIcon } from '../../ui/AppIcon/AppIcon';
 import { Button, ButtonLink } from '../../ui/Button/Button';
@@ -27,7 +26,7 @@ export function Home() {
           </>
         }
       />
-      <StuenContent />
+      <HomeContent />
       {/* Temporary – Log out moves to You (web item 9b). */}
       <Button
         variant="quiet"
@@ -43,7 +42,7 @@ export function Home() {
 }
 
 /** One of: a failure line, the empty state, or – with circles – a calm line until the posts come. */
-function StuenContent() {
+function HomeContent() {
   const circles = useMyCircles();
 
   if (circles.isSuccess && circles.data.length === 0) {
@@ -61,13 +60,7 @@ function StuenContent() {
   }
   const problem = circles.error ?? circles.failureReason;
   if (problem !== null) {
-    return <p className={styles.problem}>{messageFor(problem)}</p>;
+    return <p className={styles.problem}>{failureMessageFor(problem).text}</p>;
   }
   return null; // the first answer usually comes within a moment – nothing flashes
-}
-
-function messageFor(error: Error): string {
-  return error instanceof ApiError
-    ? failureMessage(error.failure).text
-    : 'Something went wrong on our side. Try again in a moment.';
 }

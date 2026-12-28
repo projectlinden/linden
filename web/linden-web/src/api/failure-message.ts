@@ -1,4 +1,4 @@
-import type { ApiFailure } from './api-error';
+import { ApiError, type ApiFailure } from './api-error';
 
 /** What a screen shows for a failed call – always one of our own sentences, never text from the network. */
 export interface FailureMessage {
@@ -42,6 +42,13 @@ export function failureMessage(failure: ApiFailure): FailureMessage {
     case 'problem':
       return problemMessage(failure);
   }
+}
+
+/** The same, for any error a call can throw – one that isn't an {@link ApiError} is a bug on our side. */
+export function failureMessageFor(error: Error): FailureMessage {
+  return error instanceof ApiError
+    ? failureMessage(error.failure)
+    : { text: OUR_SIDE, reference: undefined, canRetry: true };
 }
 
 function problemMessage(failure: Extract<ApiFailure, { kind: 'problem' }>): FailureMessage {

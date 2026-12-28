@@ -1,0 +1,26 @@
+/* A page where you type – built top down (DESIGN.md § 4), in the app's column; the same rhythm as New kreds. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: var(--size-front-column);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+  box-sizing: border-box;
+}
+
+/* Your own picture, large – it follows the typing. */
+.avatar {
+  --avatar-size: calc(var(--size-avatar) * 1.8);
+
+  display: flex;
+  justify-content: center;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

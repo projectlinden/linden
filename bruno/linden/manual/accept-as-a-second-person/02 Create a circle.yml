@@ -10,12 +10,17 @@ http:
     type: json
     data: |-
       {
-        "payload": "AEZhbWlseQ=="
+        "id": "562755a4-6a97-4e6b-b1fa-ec4da30e6089",
+        "payload": "AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9"
       }
   auth: inherit
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        // SEC-024: the phone makes the circle's id – a fresh UUID version 4 for every run
+        bru.setVar("newCircleId", require("uuid").v4());
     - type: after-response
       code: |-
         if (res.getStatus() === 201) {

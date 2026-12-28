@@ -10,12 +10,17 @@ http:
     type: json
     data: |-
       {
-        "payload": "AEZhbWlseQ=="
+        "id": "{{newCircleId}}",
+        "payload": "AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9"
       }
   auth: inherit
 
 runtime:
   scripts:
+    - type: before-request
+      code: |-
+        // SEC-024: the phone makes the circle's id – a fresh UUID version 4 for every run
+        bru.setVar("newCircleId", require("uuid").v4());
     - type: after-response
       code: |-
         // Remember the new circle for the next requests in this folder
@@ -24,7 +29,7 @@ runtime:
         }
     - type: tests
       code: |-
-        // The payload is the fake lock: format version 0, then "Family" – NOT encrypted (see the prototype path)
+        // The payload is the fake lock: format version 0, then {"v":1,"name":"Family"} – NOT encrypted (see the prototype path)
         test("create a circle → 201 Created", function () {
           expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
         });
@@ -33,10 +38,9 @@ runtime:
           expect(res.getHeader("location")).to.match(new RegExp("/api/v1/circles/" + res.getBody().id + "$"));
         });
 
-        test("the body holds a random id and the payload as it was sent", function () {
-          const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-          expect(res.getBody().id).to.match(uuid);
-          expect(res.getBody().payload).to.equal("AEZhbWlseQ==");
+        test("the body holds the id the phone chose and the payload as it was sent", function () {
+          expect(res.getBody().id).to.equal(bru.getVar("newCircleId"));
+          expect(res.getBody().payload).to.equal("AHsidiI6MSwibmFtZSI6IkZhbWlseSJ9");
         });
 
         test("nothing else is sent back – no createdAt (data minimisation)", function () {

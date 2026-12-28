@@ -1,7 +1,7 @@
 info:
   name: List my circles → the new one is last
   type: http
-  seq: 2
+  seq: 3
 
 http:
   method: GET

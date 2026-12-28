@@ -25,23 +25,38 @@ TypeScript (web app, started)
 Requires Java 25, Docker and Docker Compose – and for the web app, Node 26 (
 see [Web app – first run](docs/local-setup.md#web-app--first-run)).
 
+Replace every change-me in .env
+
 ```bash
-cp .env.example .env # then replace every change-me in .env
+cp .env.example .env
 
 ```
 
-```bash
-./mvnw -pl linden-keycloak package # our Keycloak plugin – Keycloak loads it on start (ADR-0012)
-```
+Our Keycloak plugin – Keycloak loads it on start (ADR-0012)
 
 ```bash
-# Everything: Postgres, Keycloak, Garage + monitoring (Prometheus, Grafana, Loki, Fluent Bit)
+./mvnw -pl linden-keycloak package
+```
+
+Postgres, Keycloak, Garage + monitoring (Prometheus, Grafana, Loki, Fluent Bit)
+
+```bash
 docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 ```
 
+Incl. https profile
+
 ```bash
-./mvnw verify # build all modules and run all tests
+docker compose -f docker-compose.yml -f docker-compose.monitoring.yml --profile https up -d
 ```
+
+build all modules and run all tests
+
+```bash
+./mvnw verify
+```
+
+---
 
 Without monitoring (faster, less memory): `docker compose up -d` starts only Postgres, Keycloak and Garage.
 Compose then warns about "orphan containers" if monitoring ran before – that is harmless; never add

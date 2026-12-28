@@ -1,18 +1,29 @@
-/* Four equal places; the home bar's safe area below them on iPhones without a button. */
+/* Four equal places; below them the phone's own safe area, or a little space – whichever is bigger, never both. */
 .bar {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding: var(--space-1) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  padding: var(--space-1) var(--space-2) max(var(--space-2), env(safe-area-inset-bottom));
   border-top: 1px solid var(--edge);
   background: var(--surface);
 }
 
+/*
+ * In a browser tab the browser looks after its own edges – Chrome on Android still reports its button bar as a safe
+ * area, though it draws it below the page, which left an empty band. The safe area counts only as a home-screen app.
+ */
+@media (display-mode: browser) {
+  .bar {
+    padding-bottom: var(--space-2);
+  }
+}
+
+/* Every icon sits in a row as high as the glimt + circle, so the four words line up. */
 .item {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  grid-template-rows: var(--size-bar-action) auto;
+  place-items: center;
+  align-content: center;
   gap: var(--space-1);
   min-height: var(--size-button);
   border: 0;
@@ -35,8 +46,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--size-avatar);
-  height: var(--size-avatar);
+  width: var(--size-bar-action);
+  height: var(--size-bar-action);
   border-radius: var(--radius-pill);
   background: var(--action);
   color: var(--on-action);
