@@ -95,6 +95,7 @@
   --size-touch: 44px;
   --size-button: 56px;
   --size-avatar: 40px;
+  --size-bar-action: 34px; /* the filled glimt + circle in the bottom bar – every icon sits in a row this high */
 
   /* The front door (UX-016) – a phone; the -tablet sizes from 600px wide (a media query can't read a variable) */
   --space-front-min: 24px;
