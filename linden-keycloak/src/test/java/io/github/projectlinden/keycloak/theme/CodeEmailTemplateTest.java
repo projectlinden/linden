@@ -19,8 +19,7 @@ import org.junit.jupiter.api.Test;
 class CodeEmailTemplateTest {
 
     private static final String EMAIL_THEME = "theme/linden/email/";
-    private static final List<String> TEMPLATES =
-            List.of(EMAIL_THEME + "html/email-code.ftl", EMAIL_THEME + "text/email-code.ftl");
+    private static final List<String> TEMPLATES = List.of(EMAIL_THEME + "text/email-code.ftl");
     private static final Pattern MSG_KEY = Pattern.compile("msg\\(\"([A-Za-z0-9.]+)\"");
     private static final Pattern FREEMARKER_COMMENT = Pattern.compile("<#--.*?-->", Pattern.DOTALL);
 
@@ -35,10 +34,8 @@ class CodeEmailTemplateTest {
     }
 
     @Test
-    void bothVersions_showTheCode() throws IOException {
-        for (String template : TEMPLATES) {
-            assertThat(withoutComments(resource(template))).as(template).contains("${code}");
-        }
+    void theEmail_showsTheCode() throws IOException {
+        assertThat(withoutComments(resource(EMAIL_THEME + "text/email-code.ftl"))).contains("${code}");
     }
 
     @Test
@@ -70,8 +67,10 @@ class CodeEmailTemplateTest {
     }
 
     @Test
-    void theHtmlVersion_neverSwitchesOffEscaping() throws IOException {
-        assertThat(withoutComments(resource(EMAIL_THEME + "html/email-code.ftl"))).doesNotContain("?no_esc");
+    void theEmail_hasNoHtmlVersion() {
+        // SEC-021, UX-003: plain text only – an HTML version is where links, buttons and tracking pictures would live.
+        assertThat(CodeEmailTemplateTest.class.getClassLoader().getResource(EMAIL_THEME + "html/email-code.ftl"))
+                .isNull();
     }
 
     @Test
@@ -90,8 +89,7 @@ class CodeEmailTemplateTest {
 
     private static List<String> everyPartOfTheEmail() throws IOException {
         return List.of(
-                resource(TEMPLATES.get(0)),
-                resource(TEMPLATES.get(1)),
+                resource(EMAIL_THEME + "text/email-code.ftl"),
                 resource(EMAIL_THEME + "messages/messages_en.properties"));
     }
 
