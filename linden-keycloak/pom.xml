@@ -47,6 +47,15 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- Only for EmailTemplatesTest: Keycloak's own email templates and subjects, so the test can compare our list with
+             the one this Keycloak version ships – an update that adds an email turns the build red. -->
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-themes</artifactId>
+            <version>${keycloak.version}</version>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
