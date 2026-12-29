@@ -218,6 +218,9 @@ per place – merge them as one, or bump both by hand.
    automatically, the passkey path only here). Our passkey step builds on
    a Keycloak class it calls "temporary" – this is where a quiet change would show.
 3. Open the login pages with the browser's console: no red *"Refused to execute…"* lines.
+4. If `EmailTemplatesTest` turns red, the new Keycloak ships a new email (or subject): add our override in
+   `linden-keycloak/src/main/resources/theme/linden/email/` – the same one line as the others, never Keycloak's words
+   (SEC-021).
 
 ### Realm `app` (as code)
 
