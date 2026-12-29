@@ -219,6 +219,43 @@ class KeycloakLoginIT {
         assertThat(page.body()).contains("You’ve asked for a few codes already. Try again in an hour.");
     }
 
+    @Test
+    @DisplayName("the 4th code request in an hour: the same limit page with or without an account, and no email (rule E)")
+    void anAddressWithoutAnAccount_getsTheSameLimitPage_onTheFourthRequest() throws Exception {
+        // given – one address with an account, one without
+        createAccount("limit-known@example.com");
+
+        // when – four codes asked for each, the same way
+        String known = fourthCodeRequest("limit-known@example.com");
+        String unknown = fourthCodeRequest("limit-unknown@example.com");
+
+        // then – the same page, word for word (only the address and the login's own address differ), and no email for
+        // the address without an account – a stranger asking four times learns nothing (security chat, 2026-12-29)
+        assertThat(unknown).contains("You’ve asked for a few codes already. Try again in an hour.");
+        assertThat(comparable(unknown, "limit-unknown@example.com"))
+                .isEqualTo(comparable(known, "limit-known@example.com"));
+        Thread.sleep(3_000); // emails go out on their own thread – give them time to show that none does
+        assertThat(emailsTo("limit-unknown@example.com")).isEmpty();
+    }
+
+    /** Asks for a code four times in a row from a fresh browser, as the join flow does – returns the 4th page. */
+    private static String fourthCodeRequest(String address) throws Exception {
+        Browser browser = new Browser();
+        HttpResponse<String> page = browser.startLogin("&login_hint=" + encode(address));
+        for (int send = 1; send <= 4; send++) {
+            page = browser.sendCode(page, address);
+            if (send < 4) {
+                page = browser.post(formAction(page.body(), "value=\"change\""), Map.of("action", "change"));
+            }
+        }
+        return page.body();
+    }
+
+    /** A page with what must differ taken out: the typed address and the login's own form addresses. */
+    private static String comparable(String page, String address) {
+        return page.replace(address, "ADDRESS").replaceAll("action=\"[^\"]*\"", "action=\"\"");
+    }
+
     // --- prompt=login -----------------------------------------------------------------------------------------------
 
     @Test
