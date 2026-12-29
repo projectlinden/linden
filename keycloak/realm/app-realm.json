@@ -122,17 +122,20 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
+      "baseUrl": "${LINDEN_APP_URL}/",
       "redirectUris": [
+        "${LINDEN_APP_URL}/*",
         "http://localhost:5173/*",
         "http://localhost:4173/*"
       ],
       "webOrigins": [
+        "${LINDEN_APP_URL}",
         "http://localhost:5173",
         "http://localhost:4173"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:4173/*"
+        "post.logout.redirect.uris": "${LINDEN_APP_URL}/*##http://localhost:5173/*##http://localhost:4173/*"
       },
       "protocolMappers": [
         {
