@@ -65,6 +65,10 @@ services:
       # The passkeys' relying-party ID (ADR-0012 decision 8): localhost for plain localhost, kloen.nu for the dev.
       # names and the server – chosen once, before the first passkey exists; it can never change afterwards.
       LINDEN_PASSKEY_RP_ID: ${LINDEN_PASSKEY_RP_ID:-localhost}
+      # The web app's address – read by the realm import (client `web`): its base address (where the login pages'
+      # Back / Cancel buttons lead) and one more allowed redirect, post-logout and origin entry. The localhost
+      # entries stay in the realm file, so switching to localhost later still works.
+      LINDEN_APP_URL: ${LINDEN_APP_URL:-http://localhost:5173}
       KC_HEALTH_ENABLED: "true"
       # Metrics on the management port (9000) – only reachable inside the Docker network (ADR-0003)
       KC_METRICS_ENABLED: "true"

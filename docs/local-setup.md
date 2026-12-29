@@ -243,8 +243,10 @@ The realm lives in `keycloak/realm/app-realm.json` and is imported on startup (`
   request's content.
 - Client `web`: a public client (no secret – it runs in the browser) using Authorization Code with
   PKCE (Proof Key for Code Exchange, `S256`). Allowed addresses – *Valid redirect URIs*, *Valid post logout redirect
-  URIs* and *Web origins*: `http://localhost:5173` (Vite dev server) and `http://localhost:4173` (the fake-lock
-  preview).
+  URIs* and *Web origins*: `LINDEN_APP_URL` from `.env` (default `http://localhost:5173`), plus
+  `http://localhost:5173` (Vite dev server) and `http://localhost:4173` (the fake-lock preview) always. Its *Home URL*
+  (base address) is `LINDEN_APP_URL` too – where *Back to the start*, *Cancel* and *Back to Klön* on the login pages
+  lead.
 - **A new address in the realm file doesn't reach a running Keycloak** (see the first point). Either delete and
   re-import the realm (the test users are lost), or add the address by hand: realm `app` → *Clients* → `web`
   → *Settings* → **Access settings** – all three fields.
@@ -504,7 +506,7 @@ then, and especially when the API key's year is up.
 |-----------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------|
 | Caddy           | `APP_HOST` and `LOGIN_HOST` in `.env`, then `docker compose --profile https up -d caddy`                                                                                          | a plain `docker compose up` never starts it |
 | Keycloak        | `KEYCLOAK_URL=https://login.dev.example.org` in `.env`, then `docker compose up -d keycloak`                                                                                     | `http://localhost:8180`                   |
-| Keycloak client | once, in the admin console (*Clients* → `web` → *Settings* → **Access settings**): `https://dev.example.org/*` in both redirect fields, `https://dev.example.org` in *Web origins* | – (the localhost entries stay)            |
+| Keycloak client | `LINDEN_APP_URL=https://dev.example.org` in `.env` **before Keycloak first creates realm `app`**. For a realm that already exists, once in the admin console (*Clients* → `web` → *Settings* → **Access settings**): *Home URL* `https://dev.example.org/`, `https://dev.example.org/*` in both redirect fields, `https://dev.example.org` in *Web origins* | – (the localhost entries stay)            |
 | API             | run configuration `linden-app (HTTPS)` with `LINDEN_AUTH_ISSUER_URI=https://login.dev.example.org/realms/app`                                                                  | the normal run configuration              |
 | Web app         | `web/linden-web/.env.development.local`: `VITE_OIDC_ISSUER=https://login.dev.example.org/realms/app` and `DEV_SERVER_NAME=dev.example.org`, then restart `npm run dev`        | both lines commented out                  |
 | Bruno           | environment **Local HTTPS**, with `HTTPS_KEYCLOAK_URL` and `HTTPS_APP_URL` in `bruno/linden/.env`                                                                                 | environment **Local**                     |
