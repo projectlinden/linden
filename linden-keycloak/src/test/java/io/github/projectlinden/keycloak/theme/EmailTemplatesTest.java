@@ -44,7 +44,9 @@ class EmailTemplatesTest {
 
         List<String> subjects = keycloak.stringPropertyNames().stream().filter(key -> key.endsWith("Subject")).toList();
         assertThat(subjects).isNotEmpty();
-        assertThat(ours.stringPropertyNames()).containsAll(subjects);
+        for (String subject : subjects) {
+            assertThat(ours.getProperty(subject)).as(subject).isEqualTo("Klön");
+        }
     }
 
     @Test
@@ -59,7 +61,7 @@ class EmailTemplatesTest {
         }
     }
 
-    /** Keycloak's own email templates (text and html), read from its themes jar – the layout file excepted. */
+    /** Keycloak's own email templates (text and html, the layout included), read from its themes jar. */
     private static List<String> keycloakTemplates() throws IOException {
         URL anyTemplate = EmailTemplatesTest.class.getClassLoader().getResource(KEYCLOAK_EMAIL + "text/password-reset.ftl");
         assertThat(anyTemplate).as("Keycloak's themes jar on the test classpath").isNotNull();
@@ -67,7 +69,7 @@ class EmailTemplatesTest {
             return Collections.list(jar.entries()).stream()
                     .map(entry -> entry.getName())
                     .filter(name -> name.startsWith(KEYCLOAK_EMAIL + "text/") || name.startsWith(KEYCLOAK_EMAIL + "html/"))
-                    .filter(name -> name.endsWith(".ftl") && !name.endsWith("/template.ftl"))
+                    .filter(name -> name.endsWith(".ftl"))
                     .sorted()
                     .toList();
         }
