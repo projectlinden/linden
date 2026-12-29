@@ -21,10 +21,12 @@
   color: var(--on-action);
 }
 
+/* Tappable text (Cancel, Not now): the action colour, regular weight, never grey (DESIGN.md § 3, 2026-12-29). */
 .quiet {
   min-height: 48px;
   background: none;
-  color: var(--ink-muted);
+  color: var(--action);
+  font: var(--text-body);
 }
 
 .outlined {

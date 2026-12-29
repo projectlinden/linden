@@ -41,6 +41,7 @@
             <div class="klon-welcome">
                 <div class="klon-message">
                     <@lockup/>
+                    <@people/>
                     <h1 class="klon-title"><#nested "header"></h1>
                     <div class="klon-subtitle"><#nested "subtitle"></div>
                 </div>
@@ -66,6 +67,19 @@
     </main>
     </body>
     </html>
+</#macro>
+
+<#--
+  The people under the lockup (UX-003, 2026-12-27 – "the coloured circles give the pages their warmth"): the same five
+  made-up faces as the app's front door, decoration only – hidden from screen readers. Smaller on pages where you type
+  (klon-typing), so the field and its button stay high.
+-->
+<#macro people>
+    <div class="klon-people" aria-hidden="true">
+        <#list [["AJ", "cloudberry"], ["EH", "fjord"], ["L", "moss"], ["M", "lingonberry"], ["IK", "sea"]] as person>
+            <span class="klon-person klon-person-${person[1]}">${person[0]}</span>
+        </#list>
+    </div>
 </#macro>
 
 <#--

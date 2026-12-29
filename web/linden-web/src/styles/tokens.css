@@ -112,6 +112,8 @@
   --size-cluster-overlap: 8px;
   --size-cluster-overlap-tablet: 12px;
   --size-cluster-ring: 3px;
+  --size-cluster-avatar-small: 28px; /* the login's pages where you type (UX-003, 2026-12-27) */
+  --size-cluster-overlap-small: 6px;
 
   /* Pages where you type (UX-003, 2026-12-24) – the login theme's address and code pages, built top down */
   --size-lockup-icon-typing: 34px;

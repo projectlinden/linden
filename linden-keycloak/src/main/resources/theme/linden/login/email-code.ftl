@@ -63,10 +63,11 @@
                 <@note/>
                 <button type="submit" name="action" value="send" class="klon-button klon-button-main">${msg("emailCodeSend")}</button>
             </form>
-            <#-- Back to the passkey page (UX-003 item 3) – not when joining: a new person has no passkey yet. -->
+            <#-- Back, one step (UX-003, 2026-12-29): to the passkey page the person came from – not when joining: a new person
+                 has no passkey yet. (When the login starts here – klon_device=none – Back will lead to the app's front door.) -->
             <#if canGoBack!false>
                 <form class="klon-buttons" action="${url.loginAction}" method="post">
-                    <button type="submit" name="action" value="back" formnovalidate class="klon-button klon-button-quiet">‹ ${msg("emailCodeBack")}</button>
+                    <button type="submit" name="action" value="back" formnovalidate class="klon-button klon-button-quiet">${msg("emailCodeBack")}</button>
                 </form>
             </#if>
         </#if>

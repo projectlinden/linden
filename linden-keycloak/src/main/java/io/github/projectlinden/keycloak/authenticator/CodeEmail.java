@@ -2,31 +2,31 @@ package io.github.projectlinden.keycloak.authenticator;
 
 import org.jboss.logging.Logger;
 import org.keycloak.email.EmailException;
-import org.keycloak.email.EmailTemplateProvider;
+import org.keycloak.email.EmailSenderProvider;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.utils.KeycloakModelUtils;
+import org.keycloak.theme.Theme;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
+import java.util.Properties;
 import java.util.stream.Collectors;
 
 /**
- * Sends the code by email – in its own Keycloak session, so it may finish after the page has answered.
+ * Sends the code by email – in its own Keycloak session, so it may finish after the page has answered. Plain text only:
+ * the words come from the email theme's messages ({@link CodeEmailText}), the sending from Keycloak's mail sender.
  */
 public final class CodeEmail {
 
     private static final Logger LOG = Logger.getLogger(CodeEmail.class);
     private static final int MAX_CAUSES = 10;
     private static final int MAX_FRAMES = 12;
-
-    static final String SUBJECT_KEY = "emailCodeSubject";
-    static final String TEMPLATE = "email-code.ftl";
 
     private final KeycloakSessionFactory sessionFactory;
 
@@ -103,11 +103,11 @@ public final class CodeEmail {
             return; // no account (or a disabled one): nothing is sent – and nobody can tell, the page already answered
         }
         try {
-            session.getProvider(EmailTemplateProvider.class)
-                    .setRealm(realm)
-                    .setUser(user)
-                    .send(SUBJECT_KEY, List.of(spacedCode), TEMPLATE, new HashMap<>(Map.of("code", spacedCode)));
-        } catch (EmailException failed) {
+            Properties messages = session.theme().getTheme(Theme.Type.EMAIL).getEnhancedMessages(realm, Locale.ENGLISH);
+            CodeEmailText email = CodeEmailText.from(messages, spacedCode);
+            session.getProvider(EmailSenderProvider.class)
+                    .send(realm.getSmtpConfig(), user, email.subject(), email.body(), null); // null: no HTML part
+        } catch (EmailException | IOException failed) {
             // The mail server's message can hold the address – only types and code lines go on.
             throw new CodeEmailFailure(causeTypes(failed) + " – at " + whereItFailed(failed));
         }

@@ -161,6 +161,82 @@ body {
   }
 }
 
+/*
+ * The people under the lockup (UX-003, 2026-12-27) – the app's AvatarCluster in plain CSS: overlapping circles with
+ * initials, a ring in the background's colour (a shadow, so it takes no room). Gone when there is very little height,
+ * like on the front door: the action never leaves the screen.
+ */
+.klon-people {
+  --person-size: var(--size-cluster-avatar);
+  --person-overlap: var(--size-cluster-overlap);
+
+  display: flex;
+  justify-content: center;
+}
+
+@media (width >= 600px) and (height >= 600px) {
+  .klon-people {
+    --person-size: var(--size-cluster-avatar-tablet);
+    --person-overlap: var(--size-cluster-overlap-tablet);
+  }
+}
+
+@media (height < 420px) {
+  .klon-people {
+    display: none;
+  }
+}
+
+.klon-typing .klon-people {
+  --person-size: var(--size-cluster-avatar-small);
+  --person-overlap: var(--size-cluster-overlap-small);
+
+  margin-top: var(--space-3);
+}
+
+.klon-person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--person-size);
+  height: var(--person-size);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 var(--size-cluster-ring) var(--front-bg-top);
+  font-family: var(--font-sans);
+  font-size: calc(var(--person-size) * 0.4);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.klon-person + .klon-person {
+  margin-inline-start: calc(var(--person-overlap) * -1);
+}
+
+.klon-person-cloudberry {
+  background: var(--tint-cloudberry);
+  color: var(--tint-cloudberry-ink);
+}
+
+.klon-person-fjord {
+  background: var(--tint-fjord);
+  color: var(--tint-fjord-ink);
+}
+
+.klon-person-moss {
+  background: var(--tint-moss);
+  color: var(--tint-moss-ink);
+}
+
+.klon-person-lingonberry {
+  background: var(--tint-lingonberry);
+  color: var(--tint-lingonberry-ink);
+}
+
+.klon-person-sea {
+  background: var(--tint-sea);
+  color: var(--tint-sea-ink);
+}
+
 .klon-title {
   margin: 0;
   font: var(--text-title);
@@ -233,9 +309,13 @@ body {
   background: none;
   color: var(--action);
   font: var(--text-body);
-  font-weight: 600;
-  text-decoration: underline;
+  text-decoration: none; /* tappable text: the action colour, regular weight, never underlined (DESIGN.md § 3) */
   cursor: pointer;
+}
+
+/* A link inside a sentence ("Not right? Change it") is semi-bold too – so it isn't shown by colour alone. */
+.klon-inline .klon-link {
+  font-weight: 600;
 }
 
 .klon-visually-hidden {
@@ -375,7 +455,6 @@ body {
 .klon-resend .klon-button {
   min-height: var(--size-touch);
   margin-top: calc(var(--space-1) + (1lh - var(--size-touch)) / 2); /* 4 px between the words, the touch area kept */
-  color: var(--action); /* a way on, not a footnote (UX chat, 2026-12-25) */
   visibility: hidden;
   animation: klon-appear 0s 60s forwards;
 }
@@ -432,7 +511,8 @@ body {
 .klon-button-quiet {
   min-height: 48px;
   background: none;
-  color: var(--ink-muted);
+  color: var(--action); /* tappable text: the action colour, regular weight, never grey (DESIGN.md § 3, 2026-12-29) */
+  font: var(--text-body);
 }
 
 /* --- The grey box (InfoBox) and the amber note (AttentionNote) -------------------------------------------------- */

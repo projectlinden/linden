@@ -231,12 +231,12 @@ flowchart TD
     start([Login request]) --> cookie{Keycloak session<br/>and no prompt=login?}
     cookie -- yes --> back([Back to the app])
     cookie -- no --> hint{The app sent<br/>an address?<br/>joining}
-    hint -- no --> passkey[Passkey page<br/>fingerprint, face or phone code]
+    hint -- no --> passkey[Passkey page<br/>the way you unlock your phone]
     hint -- yes --> address[Address step<br/>filled in]
     passkey -- the phone's answer --> check{Keycloak's own<br/>passkey check}
     check -- good --> back
     check -- anything else --> passkey
-    passkey -- Use a code instead --> address
+    passkey -- Get a code by email --> address
     address -- Send me a code --> code[Code step<br/>the code by email]
     address -- ‹ Back --> passkey
     code -- the right code --> back
@@ -247,7 +247,7 @@ flowchart TD
   login starts from nobody (SEC-007, SEC-018).
 - **Keycloak checks the passkey** – challenge, origin, relying-party ID, user verification, signature, sign count.
   Ours (`PasskeyStep`) only decides what reaches that check – just the phone's answer, never a typed username – and
-  what the person sees: **one text for every failure** (*"That didn't work. Try again, or use a code instead."*),
+  what the person sees: **one text for every failure** (*"That didn't work. Try again, or get a code by email."*),
   never Keycloak's "not registered" or "disabled". Failures never reach Keycloak's lockout (it's off anyway).
 - **The code** (`CodeSteps`): the same page and the same time (2 seconds) for every typed address, an email only for
   an existing account; 3 codes per address per hour, 5 tries per code, 10 minutes.
