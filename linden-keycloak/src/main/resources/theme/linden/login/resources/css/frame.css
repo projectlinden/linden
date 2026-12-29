@@ -161,6 +161,82 @@ body {
   }
 }
 
+/*
+ * The people under the lockup (UX-003, 2026-12-27) – the app's AvatarCluster in plain CSS: overlapping circles with
+ * initials, a ring in the background's colour (a shadow, so it takes no room). Gone when there is very little height,
+ * like on the front door: the action never leaves the screen.
+ */
+.klon-people {
+  --person-size: var(--size-cluster-avatar);
+  --person-overlap: var(--size-cluster-overlap);
+
+  display: flex;
+  justify-content: center;
+}
+
+@media (width >= 600px) and (height >= 600px) {
+  .klon-people {
+    --person-size: var(--size-cluster-avatar-tablet);
+    --person-overlap: var(--size-cluster-overlap-tablet);
+  }
+}
+
+@media (height < 420px) {
+  .klon-people {
+    display: none;
+  }
+}
+
+.klon-typing .klon-people {
+  --person-size: var(--size-cluster-avatar-small);
+  --person-overlap: var(--size-cluster-overlap-small);
+
+  margin-top: var(--space-3);
+}
+
+.klon-person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--person-size);
+  height: var(--person-size);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 0 0 var(--size-cluster-ring) var(--front-bg-top);
+  font-family: var(--font-sans);
+  font-size: calc(var(--person-size) * 0.4);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.klon-person + .klon-person {
+  margin-inline-start: calc(var(--person-overlap) * -1);
+}
+
+.klon-person-cloudberry {
+  background: var(--tint-cloudberry);
+  color: var(--tint-cloudberry-ink);
+}
+
+.klon-person-fjord {
+  background: var(--tint-fjord);
+  color: var(--tint-fjord-ink);
+}
+
+.klon-person-moss {
+  background: var(--tint-moss);
+  color: var(--tint-moss-ink);
+}
+
+.klon-person-lingonberry {
+  background: var(--tint-lingonberry);
+  color: var(--tint-lingonberry-ink);
+}
+
+.klon-person-sea {
+  background: var(--tint-sea);
+  color: var(--tint-sea-ink);
+}
+
 .klon-title {
   margin: 0;
   font: var(--text-title);
