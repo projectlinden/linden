@@ -209,9 +209,13 @@ Keycloak's version sits in **two places that move together**: the image in `dock
 `keycloak.version` in `linden-keycloak/pom.xml` (our plugin is built against it). Dependabot opens one pull request
 per place – merge them as one, or bump both by hand.
 
-1. Bump both, then `./mvnw verify` – `KeycloakLoginIT` runs the whole login against the new version.
+1. Bump both, then `./mvnw verify` – `KeycloakLoginIT` runs the whole login against the new version. Its four
+   *unfinished logout* tests guard a fix that relies on Keycloak internals (`EarlierSession` – how Keycloak saves a
+   request's session changes): if one turns red after an update, look there first.
 2. **On a real phone** (a passkey can't be made in a test): log in with the passkey; *Use a code instead* and the
-   code from Mailpit; cancel the phone's prompt once (the page comes back without a word). Our passkey step builds on
+   code from Mailpit; cancel the phone's prompt once (the page comes back without a word); log in, stop Keycloak, log
+   out, start Keycloak, then log in **with the passkey as a second test user** – you get in (the code path is tested
+   automatically, the passkey path only here). Our passkey step builds on
    a Keycloak class it calls "temporary" – this is where a quiet change would show.
 3. Open the login pages with the browser's console: no red *"Refused to execute…"* lines.
 
