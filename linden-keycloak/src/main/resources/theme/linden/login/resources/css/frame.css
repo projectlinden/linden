@@ -309,9 +309,13 @@ body {
   background: none;
   color: var(--action);
   font: var(--text-body);
-  font-weight: 600;
-  text-decoration: underline;
+  text-decoration: none; /* tappable text: the action colour, regular weight, never underlined (DESIGN.md § 3) */
   cursor: pointer;
+}
+
+/* A link inside a sentence ("Not right? Change it") is semi-bold too – so it isn't shown by colour alone. */
+.klon-inline .klon-link {
+  font-weight: 600;
 }
 
 .klon-visually-hidden {
@@ -451,7 +455,6 @@ body {
 .klon-resend .klon-button {
   min-height: var(--size-touch);
   margin-top: calc(var(--space-1) + (1lh - var(--size-touch)) / 2); /* 4 px between the words, the touch area kept */
-  color: var(--action); /* a way on, not a footnote (UX chat, 2026-12-25) */
   visibility: hidden;
   animation: klon-appear 0s 60s forwards;
 }
@@ -508,7 +511,8 @@ body {
 .klon-button-quiet {
   min-height: 48px;
   background: none;
-  color: var(--ink-muted);
+  color: var(--action); /* tappable text: the action colour, regular weight, never grey (DESIGN.md § 3, 2026-12-29) */
+  font: var(--text-body);
 }
 
 /* --- The grey box (InfoBox) and the amber note (AttentionNote) -------------------------------------------------- */
