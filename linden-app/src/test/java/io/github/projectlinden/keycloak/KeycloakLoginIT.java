@@ -1,7 +1,5 @@
 package io.github.projectlinden.keycloak;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import io.github.projectlinden.core.account.EmailAddress;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -37,6 +35,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 /**
  * The login, end to end, against a real Keycloak with our plugin and the real realm file – and a real mail catcher
  * (Mailpit), so a code really travels by email (ADR-0012; the security chat's conditions, 2026-12-24).
@@ -46,6 +46,7 @@ import java.util.regex.Pattern;
  * Keycloak upgrade, {@code docs/local-setup.md}); a fake answer can.
  */
 class KeycloakLoginIT {
+
 
     private static final Path COMPOSE_FILE = Path.of("../docker-compose.yml");
     private static final Path REALM_FILE = Path.of("../keycloak/realm/app-realm.json");
@@ -57,6 +58,9 @@ class KeycloakLoginIT {
     private static final String REDIRECT_URI = "http://localhost:5173/auth/callback";
     private static final Pattern CODE_IN_SUBJECT = Pattern.compile("^(\\d{3}) (\\d{3}) ");
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String EARLIER_SESSION_ENDED = "an earlier session in this browser was ended";
+    private static final Pattern UUID_PATTERN =
+            Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     private static Network network;
     private static GenericContainer<?> mailpit;
@@ -237,6 +241,97 @@ class KeycloakLoginIT {
         assertThat(secondAuthTime).isGreaterThan(firstAuthTime);
     }
 
+    // --- A different person after an unfinished logout (bug found 2026-12-29) -----------------------------------------
+
+    @Test
+    @DisplayName("after an unfinished logout, a different person gets in on the same browser – and the earlier session is gone")
+    void aDifferentPersonAfterAnUnfinishedLogout_getsIn_andTheEarlierSessionIsGone() throws Exception {
+        // given – Anna logged in, and her logout never reached Keycloak: her session is still tied to this browser
+        createAccount("anna-shared@example.com");
+        String bobId = createAccount("bob-shared@example.com");
+        Browser tablet = new Browser();
+        JsonNode anna = tablet.tokensFor(tablet.logInWithACode("anna-shared@example.com"));
+        long annaStarted = startOfSession(sessionIdOf(anna));
+        Thread.sleep(1_100); // a session's start counts whole seconds
+
+        // when – Bob logs in on the same browser; the app asks for a fresh login after an unfinished logout (SEC-007)
+        JsonNode bob = tablet.tokensFor(tablet.logInWithACode("bob-shared@example.com", tablet.startLogin("&prompt=login")));
+
+        // then (a) – Anna's session is gone: her refresh token is refused
+        assertThat(refresh(anna.path("refresh_token").asString()).statusCode()).isEqualTo(400);
+        // (b) – Bob's tokens are Bob's, and his refresh token works
+        assertThat(claim(bob, "access_token", "sub")).isEqualTo(bobId);
+        assertThat(refresh(bob.path("refresh_token").asString()).statusCode()).isEqualTo(200);
+        // (c) – Keycloak reuses the browser's session id, so the id can't differ: the session behind it is Bob's, new
+        String sessionId = sessionIdOf(bob);
+        assertThat(sessionsOf(bobId)).extracting(session -> session.path("id").asString()).containsExactly(sessionId);
+        assertThat(startOfSession(sessionId)).isGreaterThan(annaStarted);
+
+        // (d) – the browser re-sends Anna's first logout (e.g. after a 502): it must not log Bob out
+        tablet.post(baseUrl + "/realms/app/protocol/openid-connect/logout", Map.of(
+                "client_id", "web",
+                "id_token_hint", anna.path("id_token").asString(),
+                "post_logout_redirect_uri", "http://localhost:5173/"));
+        assertThat(refresh(bob.path("refresh_token").asString()).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("after an unfinished logout, the same person logs in again and keeps their session")
+    void theSamePersonAfterAnUnfinishedLogout_logsIn_andKeepsTheirSession() throws Exception {
+        // given
+        createAccount("anna-again@example.com");
+        Browser browser = new Browser();
+        JsonNode first = browser.tokensFor(browser.logInWithACode("anna-again@example.com"));
+
+        // when
+        JsonNode second = browser.tokensFor(
+                browser.logInWithACode("anna-again@example.com", browser.startLogin("&prompt=login")));
+
+        // then – nothing was ended: the same session, and the first refresh token still works
+        assertThat(sessionIdOf(second)).isEqualTo(sessionIdOf(first));
+        assertThat(refresh(first.path("refresh_token").asString()).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("a wrong code ends nothing – the earlier person's session stays (security chat, condition 1)")
+    void aWrongCode_leavesTheEarlierSessionAlone() throws Exception {
+        // given – Anna's session on this browser; Bob reaches the code step
+        createAccount("anna-wrong@example.com");
+        createAccount("bob-wrong@example.com");
+        Browser tablet = new Browser();
+        JsonNode anna = tablet.tokensFor(tablet.logInWithACode("anna-wrong@example.com"));
+        int emailsBefore = emailsTo("bob-wrong@example.com").size();
+        HttpResponse<String> codeStep = tablet.sendCode(
+                tablet.useCodeInstead(tablet.startLogin("&prompt=login")), "bob-wrong@example.com");
+        String realCode = waitForANewCode("bob-wrong@example.com", emailsBefore);
+
+        // when – a wrong code
+        HttpResponse<String> answer = tablet.answerCode(codeStep, realCode.equals("000000") ? "111111" : "000000");
+
+        // then – still on the code page, and Anna's session untouched
+        assertThat(answer.headers().firstValue("Location")).isEmpty();
+        assertThat(refresh(anna.path("refresh_token").asString()).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("ending an earlier session logs one line – no ids, no emails (security chat, condition 5)")
+    void endingAnEarlierSession_logsOneLine_withoutIdsOrEmails() throws Exception {
+        // given
+        createAccount("anna-log@example.com");
+        createAccount("bob-log@example.com");
+        Browser tablet = new Browser();
+        tablet.tokensFor(tablet.logInWithACode("anna-log@example.com"));
+        int linesBefore = earlierSessionLogLines().size();
+
+        // when
+        tablet.tokensFor(tablet.logInWithACode("bob-log@example.com", tablet.startLogin("&prompt=login")));
+
+        // then
+        List<String> lines = earlierSessionLogLines();
+        assertThat(lines).hasSize(linesBefore + 1);
+        assertThat(lines.getLast()).doesNotContain("@").doesNotContainPattern(UUID_PATTERN);
+    }
+
     // --- helpers ----------------------------------------------------------------------------------------------------
 
     /**
@@ -270,22 +365,30 @@ class KeycloakLoginIT {
                     Map.of("action", "send", "address", address));
         }
 
-        /** The whole way in by code, from a fresh start. Returns the login code Keycloak sends back to the app. */
+        /**
+         * The whole way in by code, from a fresh start. Returns the login code Keycloak sends back to the app.
+         */
         String logInWithACode(String address) throws Exception {
             return logInWithACode(address, startLogin(""));
         }
 
-        /** The whole way in by code, from a passkey page that is already open. */
+        /**
+         * The whole way in by code, from a passkey page that is already open.
+         */
         String logInWithACode(String address, HttpResponse<String> passkeyPage) throws Exception {
             int emailsBefore = emailsTo(address).size();
             HttpResponse<String> codeStep = sendCode(useCodeInstead(passkeyPage), address);
             String code = waitForANewCode(address, emailsBefore);
-            HttpResponse<String> answer = post(formAction(codeStep.body(), "id=\"email-code-form\""),
-                    Map.of("action", "check", "code", code));
-            return loginCodeFrom(answer);
+            return loginCodeFrom(answerCode(codeStep, code));
         }
 
-        /** Follows Keycloak's own redirects until it sends the browser back to the app with a login code. */
+        HttpResponse<String> answerCode(HttpResponse<String> codeStep, String code) throws Exception {
+            return post(formAction(codeStep.body(), "id=\"email-code-form\""), Map.of("action", "check", "code", code));
+        }
+
+        /**
+         * Follows Keycloak's own redirects until it sends the browser back to the app with a login code.
+         */
         private String loginCodeFrom(HttpResponse<String> response) throws Exception {
             HttpResponse<String> current = response;
             for (int hop = 0; hop < 5; hop++) {
@@ -382,7 +485,9 @@ class KeycloakLoginIT {
         throw new AssertionError("no code email reached Mailpit for " + address);
     }
 
-    /** The emails Mailpit caught for one address, newest first. */
+    /**
+     * The emails Mailpit caught for one address, newest first.
+     */
     private static List<JsonNode> emailsTo(String address) throws Exception {
         HttpResponse<String> list = HttpClient.newHttpClient().send(
                 HttpRequest.newBuilder(URI.create(mailpitUrl + "/api/v1/messages?limit=200")).GET().build(),
@@ -398,9 +503,20 @@ class KeycloakLoginIT {
         return emails;
     }
 
-    /** Creates the account the way the API does, and returns its Keycloak id. */
+    /**
+     * Creates the account the way the API does, and returns its Keycloak id.
+     */
     private static String createAccount(String address) throws Exception {
         provisioning.createAccount(new EmailAddress(address));
+        JsonNode found = admin("/users?exact=true&email=" + encode(address));
+        assertThat(found.size()).as("accounts with " + address).isEqualTo(1);
+        return found.get(0).path("id").asString();
+    }
+
+    /**
+     * A GET on realm {@code app}'s Admin API, as the test's own master admin.
+     */
+    private static JsonNode admin(String path) throws Exception {
         HttpClient client = HttpClient.newHttpClient();
         HttpResponse<String> token = client.send(HttpRequest.newBuilder(
                         URI.create(baseUrl + "/realms/master/protocol/openid-connect/token"))
@@ -409,21 +525,72 @@ class KeycloakLoginIT {
                         + "&username=test-admin&password=fake-admin-password-000"))
                 .build(), HttpResponse.BodyHandlers.ofString());
         String adminToken = JSON.readTree(token.body()).path("access_token").asString();
-        HttpResponse<String> users = client.send(HttpRequest.newBuilder(
-                        URI.create(baseUrl + "/admin/realms/app/users?exact=true&email=" + encode(address)))
+        HttpResponse<String> answer = client.send(HttpRequest.newBuilder(URI.create(baseUrl + "/admin/realms/app" + path))
                 .header("Authorization", "Bearer " + adminToken)
                 .GET()
                 .build(), HttpResponse.BodyHandlers.ofString());
-        JsonNode found = JSON.readTree(users.body());
-        assertThat(found.size()).as("accounts with " + address).isEqualTo(1);
-        return found.get(0).path("id").asString();
+        assertThat(answer.statusCode()).as(answer.body()).isEqualTo(200);
+        return JSON.readTree(answer.body());
+    }
+
+    /**
+     * One person's sessions, as Keycloak's admin sees them.
+     */
+    private static List<JsonNode> sessionsOf(String userId) throws Exception {
+        List<JsonNode> sessions = new ArrayList<>();
+        admin("/users/" + userId + "/sessions").forEach(sessions::add);
+        return sessions;
+    }
+
+    /**
+     * When the session with this id started, in Keycloak's milliseconds – found through the client's sessions.
+     */
+    private static long startOfSession(String sessionId) throws Exception {
+        JsonNode client = admin("/clients?clientId=web").get(0);
+        for (JsonNode session : admin("/clients/" + client.path("id").asString() + "/user-sessions?max=1000")) {
+            if (sessionId.equals(session.path("id").asString())) {
+                return session.path("start").asLong();
+            }
+        }
+        throw new AssertionError("no session " + sessionId);
+    }
+
+    /**
+     * A refresh at the token endpoint, as the app does it – 200 while the session lives, 400 once it is gone.
+     */
+    private static HttpResponse<String> refresh(String refreshToken) throws Exception {
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                        URI.create(baseUrl + "/realms/app/protocol/openid-connect/token"))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString("grant_type=refresh_token&client_id=web&refresh_token="
+                        + encode(refreshToken)))
+                .build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    /**
+     * One claim of a token, read locally (never an online decoder) – {@code tokenName} is {@code access_token} or
+     * {@code id_token}. The session id ({@code sid}) is read from the ID token: OpenID Connect puts it there.
+     */
+    private static String claim(JsonNode tokens, String tokenName, String name) {
+        String[] parts = tokens.path(tokenName).asString().split("\\.");
+        JsonNode claims = JSON.readTree(new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8));
+        assertThat(claims.has(name)).as(name + " in the " + tokenName).isTrue();
+        return claims.path(name).asString();
+    }
+
+    private static String sessionIdOf(JsonNode tokens) {
+        return claim(tokens, "id_token", "sid");
     }
 
     private static long authTime(JsonNode tokens) {
-        String[] parts = tokens.path("access_token").asString().split("\\.");
-        JsonNode claims = JSON.readTree(new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8));
-        assertThat(claims.has("auth_time")).as("auth_time in the access token").isTrue();
-        return claims.path("auth_time").asLong();
+        return Long.parseLong(claim(tokens, "access_token", "auth_time"));
+    }
+
+    /**
+     * Keycloak's log lines that say an earlier session was ended – the container's whole log so far.
+     */
+    private static List<String> earlierSessionLogLines() {
+        return keycloak.getLogs().lines().filter(line -> line.contains(EARLIER_SESSION_ENDED)).toList();
     }
 
     private static String randomVerifier() {

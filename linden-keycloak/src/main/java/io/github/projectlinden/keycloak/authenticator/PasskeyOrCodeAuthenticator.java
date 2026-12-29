@@ -59,6 +59,7 @@ public final class PasskeyOrCodeAuthenticator implements Authenticator {
             case "change" -> codeSteps.change(context);
             default -> codeSteps.showAddressStep(context, null);
         }
+        EarlierSession.endIfSomeoneElse(context); // after a passkey or a code – both succeed here
     }
 
     private static void showPasskeyPage(AuthenticationFlowContext context) {
