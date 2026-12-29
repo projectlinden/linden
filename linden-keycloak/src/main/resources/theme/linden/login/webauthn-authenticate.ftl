@@ -9,15 +9,20 @@
 <#import "template.ftl" as layout>
 <@layout.registrationLayout displayMessage=false showAnotherWayIfPresent=false pageTitleKey="passkeyPageTitle"; section>
     <#if section = "form">
-        <#-- The line, low: in a browser without fingerprint or face passkey.js swaps it for the code's line. -->
+    <#-- The line, low: in a browser without fingerprint or face passkey.js swaps it for the code's line. -->
         <h1 class="klon-line">
             <span id="passkey-line">${msg("passkeyTitle")}</span>
             <span id="passkey-line-unsupported" hidden>${msg("passkeyTitleUnsupported")}</span>
         </h1>
-        <#if message?has_content>
-            <p class="klon-note" role="alert">${message.summary}</p>
+    <#--
+      Only a real failure gets the note, and always our one text (rule E). Keycloak also sends info messages here –
+      e.g. "Please re-authenticate to continue" after prompt=login – which are neither a failure nor ours.
+    -->
+        <#assign failed = message?has_content && message.type == "error">
+        <#if failed>
+            <p class="klon-note" role="alert">${msg("passkeyFailed")}</p>
         </#if>
-        <#-- What the phone answers goes into this form; passkey.js posts it. Never a list of passkeys here. -->
+    <#-- What the phone answers goes into this form; passkey.js posts it. Never a list of passkeys here. -->
         <form id="webauth" action="${url.loginAction}" method="post"
               data-challenge="${challenge}" data-rp-id="${rpId}"
               data-user-verification="${userVerification}" data-timeout="${createTimeout?c}">
@@ -31,18 +36,20 @@
         </form>
         <div id="passkey-ways" class="klon-buttons">
             <button type="button" id="passkey-log-in" class="klon-button klon-button-main" autofocus>
-                <#if message?has_content>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
+                <#if failed>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
             </button>
             <form class="klon-buttons" action="${url.loginAction}" method="post">
-                <button type="submit" name="action" value="code" class="klon-button klon-button-outlined">${msg("passkeyUseCode")}</button>
+                <button type="submit" name="action" value="code"
+                        class="klon-button klon-button-outlined">${msg("passkeyUseCode")}</button>
             </form>
         </div>
-        <#-- A browser without fingerprint or face: passkey.js swaps the two – the code becomes the main way in. -->
+    <#-- A browser without fingerprint or face: passkey.js swaps the two – the code becomes the main way in. -->
         <form id="passkey-unsupported" class="klon-buttons" action="${url.loginAction}" method="post" hidden>
             <p class="klon-note" role="alert">${msg("passkeyUnsupported")}</p>
-            <button type="submit" name="action" value="code" class="klon-button klon-button-main">${msg("passkeyUseCode")}</button>
+            <button type="submit" name="action" value="code"
+                    class="klon-button klon-button-main">${msg("passkeyUseCode")}</button>
         </form>
-        <#-- Our own file, never inline script: a strict Content-Security-Policy can allow it by origin alone. -->
+    <#-- Our own file, never inline script: a strict Content-Security-Policy can allow it by origin alone. -->
         <script src="${url.resourcesPath}/js/passkey.js" defer></script>
     </#if>
 </@layout.registrationLayout>

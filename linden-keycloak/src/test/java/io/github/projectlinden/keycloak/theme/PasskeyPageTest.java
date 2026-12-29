@@ -76,9 +76,13 @@ class PasskeyPageTest {
     }
 
     @Test
-    void theNote_isPlainlyEscaped() throws IOException {
-        // The page shows Keycloak's message itself – never with ?no_esc or kcSanitize, which would let HTML through.
-        assertThat(page()).contains("${message.summary}").doesNotContain("kcSanitize");
+    void theNote_isOurOwnText_neverKeycloaksMessage() throws IOException {
+        // Rule E, and a bug that got through (2026-12-29): Keycloak's "Please re-authenticate to continue" after
+        // prompt=login showed in the note as if the passkey had failed. The note is only ever our one failure text.
+        String page = page();
+
+        assertThat(page).doesNotContain("message.summary");
+        assertThat(page).containsSubsequence("<p class=\"klon-note\" role=\"alert\">${msg(\"passkeyFailed\")}</p>");
     }
 
     @Test
