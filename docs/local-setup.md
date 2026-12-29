@@ -133,7 +133,7 @@ the first two. Which lock a build gets is set by `VITE_LOCK` in `web/linden-web/
 address comes from `VITE_OIDC_ISSUER` in the same two `.env` files – checked when Vite starts: `https://…`, or
 `http://localhost…` (never `127.0.0.1`), always ending in `/realms/<name>`.
 
-- **How a login looks** (ADR-0012 – no passwords): Keycloak shows the **passkey page** first. *Use a code instead*
+- **How a login looks** (ADR-0012 – no passwords): Keycloak shows the **passkey page** first. *Doesn't work? Get a code by email*
   asks for an email address and sends a six-digit code – locally it never leaves the laptop: open **Mailpit** at
   http://localhost:8025 and copy the code from there ([Keycloak's plugin](#keycloaks-plugin--the-passkey-and-the-email-code)).
   A login that comes with an address (joining through an invitation) goes straight to the code step.
@@ -181,7 +181,7 @@ Runs in development mode (`start-dev`) on http://localhost:8180, with its data i
 ### Keycloak's plugin – the passkey and the email code
 
 The login is our own Keycloak plugin, `linden-keycloak` (ADR-0012): **one login step**, `passkey-or-code` – the
-passkey page first, *Use a code instead* for a new phone – plus the login pages' look (the theme `linden`). Keycloak
+passkey page first, *Doesn't work? Get a code by email* for a new phone – plus the login pages' look (the theme `linden`). Keycloak
 loads it from `linden-keycloak/target/keycloak-providers/linden-keycloak.jar`.
 
 - **Build it before Keycloak starts**, and again after every change to the plugin or its pages:
@@ -212,7 +212,7 @@ per place – merge them as one, or bump both by hand.
 1. Bump both, then `./mvnw verify` – `KeycloakLoginIT` runs the whole login against the new version. Its four
    *unfinished logout* tests guard a fix that relies on Keycloak internals (`EarlierSession` – how Keycloak saves a
    request's session changes): if one turns red after an update, look there first.
-2. **On a real phone** (a passkey can't be made in a test): log in with the passkey; *Use a code instead* and the
+2. **On a real phone** (a passkey can't be made in a test): log in with the passkey; *Doesn't work? Get a code by email* and the
    code from Mailpit; cancel the phone's prompt once (the page comes back without a word); log in, stop Keycloak, log
    out, start Keycloak, then log in **with the passkey as a second test user** – you get in (the code path is tested
    automatically, the passkey path only here). Our passkey step builds on
@@ -309,7 +309,7 @@ the environment: **Local** = `http://localhost:8180`; **Local HTTPS** reads it f
 ([local HTTPS](#local-https--testing-on-a-phone)). After switching the environment, clear the old token (collection →
 *Auth*) – a token from the other Keycloak address is refused with `401`.
 
-3. Click **Get Access Token**. Bruno opens a login window – *Use a code instead*, your test user's address, and the code from Mailpit (http://localhost:8025). Bruno catches the redirect to
+3. Click **Get Access Token**. Bruno opens a login window – *Doesn't work? Get a code by email*, your test user's address, and the code from Mailpit (http://localhost:8025). Bruno catches the redirect to
    `localhost:5173` itself (nothing needs to run there) and stores the token.
 4. In each request: **Auth → Inherit**. Bruno sends `Authorization: Bearer <token>`.
 

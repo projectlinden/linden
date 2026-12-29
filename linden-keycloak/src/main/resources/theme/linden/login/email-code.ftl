@@ -63,10 +63,11 @@
                 <@note/>
                 <button type="submit" name="action" value="send" class="klon-button klon-button-main">${msg("emailCodeSend")}</button>
             </form>
-            <#-- Back to the passkey page (UX-003 item 3) – not when joining: a new person has no passkey yet. -->
+            <#-- Back to the passkey page (UX-003, 2026-12-28: "Log in the way you unlock your phone") – not when joining: a new
+                 person has no passkey yet. -->
             <#if canGoBack!false>
                 <form class="klon-buttons" action="${url.loginAction}" method="post">
-                    <button type="submit" name="action" value="back" formnovalidate class="klon-button klon-button-quiet">‹ ${msg("emailCodeBack")}</button>
+                    <button type="submit" name="action" value="back" formnovalidate class="klon-button klon-button-quiet">${msg("emailCodeBack")}</button>
                 </form>
             </#if>
         </#if>

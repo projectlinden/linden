@@ -166,7 +166,7 @@ class KeycloakLoginIT {
 
         // then – the passkey page again with the one failure text; no way back to the app with a login code
         assertThat(after.statusCode()).isEqualTo(200);
-        assertThat(after.body()).contains("That didn’t work. Try again, or use a code instead.").contains("Try again");
+        assertThat(after.body()).contains("That didn’t work. Try again, or get a code by email.").contains("Try again");
         assertThat(after.headers().firstValue("Location")).isEmpty();
     }
 

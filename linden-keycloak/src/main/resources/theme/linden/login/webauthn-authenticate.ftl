@@ -1,7 +1,7 @@
 <#--
   The passkey page (UX-003 item 1, ADR-0012 point 7): the first page of every login that comes without an address.
   The lockup alone in the free space; low, where the thumb is: one quiet line, the amber note after a failure, then
-  Log in and Use a code instead – both full width (UX chat, 2026-12-25). Use a code instead works with scripts off.
+  Log in and the quiet link "Doesn't work? Get a code by email" (UX-003, 2026-12-28). The link works with scripts off.
   It never knows the account: no list of passkeys, so the page is the same for everyone (rule E). The challenge
   reaches js/passkey.js only through data- attributes, plainly escaped – no inline script (strict CSP).
   The page shows the note itself (displayMessage=false below), so it sits between the line and the buttons.
@@ -38,9 +38,9 @@
             <button type="button" id="passkey-log-in" class="klon-button klon-button-main" autofocus>
                 <#if failed>${msg("passkeyTryAgain")}<#else>${msg("passkeyLogIn")}</#if>
             </button>
+            <#-- The quiet way to the email code, always visible (UX-003, 2026-12-28) – a plain form, works without script. -->
             <form class="klon-buttons" action="${url.loginAction}" method="post">
-                <button type="submit" name="action" value="code"
-                        class="klon-button klon-button-outlined">${msg("passkeyUseCode")}</button>
+                <button type="submit" name="action" value="code" class="klon-link">${msg("passkeyGetCode")}</button>
             </form>
         </div>
     <#-- A browser without fingerprint or face: passkey.js swaps the two – the code becomes the main way in. -->
