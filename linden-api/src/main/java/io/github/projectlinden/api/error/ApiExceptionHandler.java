@@ -9,6 +9,8 @@ import io.github.projectlinden.core.circle.MemberNotFoundException;
 import io.github.projectlinden.core.circle.NotAMemberException;
 import io.github.projectlinden.core.circle.NotCircleOwnerException;
 import io.github.projectlinden.core.invitation.InvitationNotFoundException;
+import io.github.projectlinden.core.post.PostIdTakenException;
+import io.github.projectlinden.core.post.PostTooLargeException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -103,6 +105,28 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         LOGGER.debug("Circle id taken");
         return problem(HttpStatus.CONFLICT, "Circle id taken",
                 "This id is already in use. Choose a new one.", "circle_id_taken");
+    }
+
+    /**
+     * The id the phone chose for a new glimt belongs to a glimt that isn't the caller's own (SEC-024) – the phone
+     * chooses a new id and tries again. Neither the answer nor the log names the id.
+     */
+    @ExceptionHandler(PostIdTakenException.class)
+    ProblemDetail handlePostIdTaken(PostIdTakenException exception) {
+        LOGGER.debug("Post id taken");
+        return problem(HttpStatus.CONFLICT, "Post id taken",
+                "This id is already in use. Choose a new one.", "post_id_taken");
+    }
+
+    /**
+     * The sealed glimt is larger than the limit – nothing was stored. The phone checks this before sending, so this
+     * means an old app or a bug; the size is not logged.
+     */
+    @ExceptionHandler(PostTooLargeException.class)
+    ProblemDetail handlePostTooLarge(PostTooLargeException exception) {
+        LOGGER.debug("Post payload too large");
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "Post too large",
+                "This glimt is too large to post.", "post_too_large");
     }
 
     /**
