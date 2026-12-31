@@ -1,5 +1,6 @@
 package io.github.projectlinden.api.post;
 
+import io.github.projectlinden.api.security.RequestBodyLimitFilter;
 import io.github.projectlinden.api.security.SecurityConfig;
 import io.github.projectlinden.core.post.CreatedPost;
 import io.github.projectlinden.core.post.Post;
@@ -94,6 +95,22 @@ class PostControllerTest {
         mockMvc.perform(createRequest(createJson(POST_ID.toString(), 0)))
                 .andExpect(status().is(413))
                 .andExpect(jsonPath("$.code").value("post_too_large"));
+    }
+
+    // Decided 2026-12-31: a huge body is refused before Spring reads it into memory (RequestBodyLimitFilter) – this
+    // checks that the filter really runs in front of the controllers; its rules are in RequestBodyLimitFilterTest
+    @Test
+    @DisplayName("a request body over 128 KB → 413 request_too_large; the service is never called")
+    void create_withABodyOver128KB_returns413_beforeTheController() throws Exception {
+        // given – a well-formed request whose payload alone is larger than the whole limit
+        String json = "{\"id\": \"" + POST_ID + "\", \"payload\": \"" + "A".repeat(RequestBodyLimitFilter.MAX_BODY_BYTES)
+                + "\", \"photoCount\": 0}";
+
+        // when + then
+        mockMvc.perform(createRequest(json))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("request_too_large"));
+        verify(postService, never()).createPost(any(), any(), any(), any(), anyInt());
     }
 
     // Threat model 10: the author is always the token's sub – a field in the body can never make someone else the author
