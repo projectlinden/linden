@@ -1,15 +1,21 @@
 package io.github.projectlinden;
 
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
+import com.tngtech.archunit.core.domain.JavaPackage;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 import io.github.projectlinden.core.circle.CircleService;
+import org.jspecify.annotations.NullMarked;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.repository.Repository;
 
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -113,5 +119,21 @@ class ArchitectureTest {
                 .should().callMethod(CircleService.class, "addMember", UUID.class, UUID.class, byte[].class)
                 .because("if addMember is renamed or its parameters change, the rule above must change with it");
         rule.check(LINDEN_CLASSES);
+    }
+
+    @Test
+    @DisplayName("every package is @NullMarked – otherwise its @Nullable marks mean nothing and null checks stay silent")
+    void everyPackage_isNullMarked() {
+        // given – the packages that hold our classes (core, api, app and the Keycloak adapter)
+        Set<String> unmarked = LINDEN_CLASSES.stream()
+                .map(JavaClass::getPackage)
+                .filter(javaPackage -> !javaPackage.isAnnotatedWith(NullMarked.class))
+                .map(JavaPackage::getName)
+                .collect(Collectors.toCollection(TreeSet::new));
+
+        // then
+        assertThat(unmarked)
+                .as("packages without a package-info.java carrying @NullMarked – add one, like core/circle/package-info.java")
+                .isEmpty();
     }
 }
