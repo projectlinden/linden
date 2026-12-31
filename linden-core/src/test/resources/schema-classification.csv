@@ -23,3 +23,17 @@ invitation,used_at,metadata,When the link was used – makes it single use; who 
 invitation,cancelled_at,metadata,When the owner or a membership change cancelled the link – a cancelled link never works again
 invitation,account_requested_at,metadata,When an account was asked for through this invitation – at most one new account per invitation
 circle_member,profile,encrypted,The member's name for this circle – written by people, so it is content; sealed on the phone, the server can't read it
+post,id,metadata,The glimt's id – made on the phone (SEC-024), random; feed, photo files and deleting point to it
+post,circle_id,metadata,Which circle the glimt belongs to – the membership check and the feed need it
+post,author_id,metadata,Who posted it (the Keycloak sub) – only the author may delete it while a member; empty after the account is deleted (shown as "Former member")
+post,created_at,metadata,When it arrived, by the server's clock – the feed's order (newest first); the phone can't set it
+post,payload,encrypted,The text, the tiny blurs, the photo keys and the mentions – written by people, so it is content; sealed on the phone, the server can't read it
+post,photo_count,metadata,How many photos (0–4) – visible on purpose (SEC-015 rule 8); uploads stop at this number
+post,finished_at,metadata,When the last photo arrived (or at once without photos) – an unfinished glimt is shown in nobody's feed
+post_file,post_id,metadata,Which glimt the uploaded file belongs to
+post_file,position,metadata,The photo's place in the glimt (1–4) – together with size it makes each upload possible exactly once
+post_file,size,metadata,Preview or full – the feed loads previews, the full photo only when tapped
+post_file,byte_count,metadata,The file's size in bytes – the server sees it anyway while streaming; the limits need it
+file_to_delete,storage_key,metadata,Where a file still lies in object storage – built by the server from ids only, never from anything the phone sent
+file_to_delete,added_at,metadata,When the file was put on the list – lets the background job and the monitoring see how long it has waited
+file_to_delete,attempts,metadata,How often deleting it has failed so far – the background job retries, and a file that keeps failing can be found
