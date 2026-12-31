@@ -1,0 +1,42 @@
+info:
+  name: Post a glimt
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{newPostId}}",
+        "payload": "AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // SEC-024: the phone makes the glimt's id – a fresh UUID version 4 for every run. {{circleId}} comes from "Create a circle"
+        bru.setVar("newPostId", require("uuid").v4());
+    - type: after-response
+      code: |-
+        // The fake lock: format version 0, then {"v":1,"text":"Hej fra sommerhuset"} – NOT encrypted
+        if (res.getStatus() === 201) {
+          bru.setVar("postId", res.getBody().id);
+        }
+    - type: tests
+      code: |-
+        test("201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

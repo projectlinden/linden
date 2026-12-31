@@ -1,0 +1,41 @@
+info:
+  name: With 2 photos → 201, not finished yet
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{photoPostId}}",
+        "payload": "AHsidiI6MSwidGV4dCI6IlRvIGJpbGxlZGVyIn0=",
+        "photoCount": 2
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("photoPostId", require("uuid").v4());
+    - type: tests
+      code: |-
+        // Threat model 6: until its photos have arrived, a glimt is shown in nobody's feed
+        test("a glimt with photos → 201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+        test("photos still to come → not finished", function () {
+          expect(res.getBody().photoCount).to.equal(2);
+          expect(res.getBody().finished).to.equal(false);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,38 @@
+info:
+  name: Not a UUID version 4 → 400
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "7E3A9C51-2B4D-4F6E-8A1C-3D5E7F9B0A2C",
+        "payload": "AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // SEC-024: only a UUID version 4 in its one written form – capitals are refused
+        test("an id in capitals → 400", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(400);
+        });
+
+        test("the answer names the field, and never echoes the id", function () {
+          expect(res.getBody().errors[0].field).to.equal("id");
+          expect(JSON.stringify(res.getBody())).to.not.include("7E3A9C51");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
