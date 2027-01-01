@@ -1,0 +1,43 @@
+info:
+  name: First page of one → the newest glimt, and a cursor
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{API_URL}}/circles/{{circleId}}/posts?limit=1"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("feedCursor", res.getBody().next);
+    - type: tests
+      code: |-
+        test("200", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+        test("the newest finished glimt – never the unfinished one", function () {
+          expect(res.getBody().items.map(post => post.id)).to.deep.equal([bru.getVar("newerPostId")]);
+        });
+
+        test("a cursor for the older ones – opaque text, no id or time readable in it", function () {
+          const next = res.getBody().next;
+          expect(next).to.be.a("string").and.not.empty;
+          expect(next).to.not.include(bru.getVar("newerPostId"));
+        });
+
+        test("never cached – Cache-Control: no-store, private", function () {
+          const cacheControl = res.getHeader("cache-control");
+          expect(cacheControl).to.include("no-store");
+          expect(cacheControl).to.include("private");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

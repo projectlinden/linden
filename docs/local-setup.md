@@ -563,3 +563,15 @@ The phone on the **same Wi-Fi** (not a guest network), then `https://dev.example
 | lego: `badEABCredentials` / *illegal base64 data*                          | A trailing `=` or space in `LEGO_EAB_HMAC`                                                                                     |
 | lego: `401` from the DNS provider                                          | The API key is wrong, expired, or lacks the *dns* scope                                                                       |
 | A `_acme-challenge…` TXT record stays in DNS                               | A run was interrupted – delete the record by hand                                                                             |
+
+## Dependency updates (Dependabot)
+
+- **Before merging, let it take in the newest `main`:** comment `@dependabot rebase` (or press *Update branch*) and
+  wait for green – a green check from last week was run against last week's `main` (Keycloak 26.8.4, #127). The
+  branch rule for `main` requires it.
+- **Keycloak moves in one go:** the image in `docker-compose.yml` and `keycloak.version` in `linden-keycloak/pom.xml`
+  (see *Updating Keycloak*).
+- **After a Maven wrapper update, `mvnw.cmd` may show as modified** although you changed nothing: Dependabot stores it
+  with Windows line endings, and `.gitattributes` says `*.cmd` is stored with plain ones. Git notices on every checkout.
+  On `main`, `git fetch` and `git reset --hard origin/main` once the fix is merged; in the update's own pull request,
+  commit the file as Git shows it (line endings only – say so in the pull request).
