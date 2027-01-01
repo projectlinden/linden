@@ -16,8 +16,9 @@
   --edge-control: #8c8478;
   --ink: #1e292e;
   --ink-muted: #5b6870;
-  --action: #2e6650; /* spruce green (UX chat, 2027-01-01) */
+  --action: #36617a;
   --on-action: #ffffff;
+  --action-text: #36617a; /* every tappable text without a button – Cancel, Back, links (2027-01-01) */
   --info-bg: #efece5;
   --info-ink: #3f4a4f;
   --attention-bg: #f7e9d2;
@@ -68,11 +69,13 @@
   --screen-bg-top: #faf5ec;
   --info-bg-glass: rgba(239, 236, 229, 0.85);
   /* The Klön logo only (UX-017) – never buttons, links or decoration */
-  --brand: #0f6e56;
-  --brand-wordmark: #0f6e56;
+  --brand: #b5541c; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
+  --brand-horizon: #c17142;
+  --brand-wordmark: #b5541c;
   --brand-mark: #f6f4ef;
-  --brand-dot-1: #c58853;
-  --brand-dot-2: #9ec0d3;
+  --brand-dot-1: #f6d9a8;
+  --brand-dot-2: #c2d8e5;
+  --brand-edge: rgba(255, 255, 255, 0);
 
   /* Text styles – font shorthand: weight size/line-height family */
   /* The design system names the font "Figtree"; the self-hosted package (@fontsource-variable/figtree)
@@ -152,8 +155,9 @@
     --edge-control: #6b777c;
     --ink: #e3d7c1;
     --ink-muted: #a9a291;
-    --action: #8fc4a6; /* spruce green (UX chat, 2027-01-01) */
-    --on-action: #12181b;
+    --action: #44758f; /* deeper in dark, white text (2027-01-01) */
+    --on-action: #ffffff;
+    --action-text: #7fa8c2;
     --info-bg: #243035;
     --info-ink: #c9c1ae;
     --attention-bg: #3a3324;
@@ -203,11 +207,13 @@
     --screen-glow: rgba(232, 178, 110, 0.09);
     --screen-bg-top: #12181b;
     --info-bg-glass: rgba(36, 48, 53, 0.85);
-    --brand: #0f6e56;
-    --brand-wordmark: #5fb89a;
+    --brand: #b5541c; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
+    --brand-horizon: #c17142;
+    --brand-wordmark: #d9823f;
     --brand-mark: #f6f4ef;
-    --brand-dot-1: #c58853;
-    --brand-dot-2: #9ec0d3;
+    --brand-dot-1: #f6d9a8;
+    --brand-dot-2: #c2d8e5;
+    --brand-edge: rgba(255, 255, 255, 0.14);
   }
 }
 
@@ -220,8 +226,9 @@
   --edge-control: #6b777c;
   --ink: #e3d7c1;
   --ink-muted: #a9a291;
-  --action: #8fc4a6; /* spruce green (UX chat, 2027-01-01) */
-  --on-action: #12181b;
+  --action: #44758f; /* deeper in dark, white text (2027-01-01) */
+  --on-action: #ffffff;
+  --action-text: #7fa8c2;
   --info-bg: #243035;
   --info-ink: #c9c1ae;
   --attention-bg: #3a3324;
@@ -271,9 +278,11 @@
   --screen-glow: rgba(232, 178, 110, 0.09);
   --screen-bg-top: #12181b;
   --info-bg-glass: rgba(36, 48, 53, 0.85);
-  --brand: #0f6e56;
-  --brand-wordmark: #5fb89a;
+  --brand: #b5541c; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
+  --brand-horizon: #c17142;
+  --brand-wordmark: #d9823f;
   --brand-mark: #f6f4ef;
-  --brand-dot-1: #c58853;
-  --brand-dot-2: #9ec0d3;
+  --brand-dot-1: #f6d9a8;
+  --brand-dot-2: #c2d8e5;
+  --brand-edge: rgba(255, 255, 255, 0.14);
 }

@@ -94,7 +94,7 @@ body {
 }
 
 .klon-typing .klon-lockup {
-  height: var(--size-lockup-icon-typing);
+  height: calc(var(--size-lockup-icon-typing) * 737 / 723);
 }
 
 /*
@@ -152,12 +152,12 @@ body {
 .klon-lockup {
   display: block;
   width: auto;
-  height: var(--size-lockup-icon);
+  height: calc(var(--size-lockup-icon) * 737 / 723); /* the ö and the round letters reach a little past the icon */
 }
 
 @media (width >= 600px) and (height >= 600px) {
   .klon-lockup {
-    height: var(--size-lockup-icon-tablet);
+    height: calc(var(--size-lockup-icon-tablet) * 737 / 723);
   }
 }
 
@@ -339,9 +339,9 @@ body {
   padding: 0 var(--space-1);
   border: 0;
   background: none;
-  color: var(--action);
+  color: var(--action-text);
   font: var(--text-body);
-  text-decoration: none; /* tappable text: the action colour, regular weight, never underlined (DESIGN.md § 3) */
+  text-decoration: none; /* tappable text: action-text, regular weight, never underlined (DESIGN.md § 3) */
   cursor: pointer;
 }
 
@@ -469,7 +469,7 @@ body {
   font: var(--text-screen-title);
   font-variant-numeric: tabular-nums;
   letter-spacing: calc(var(--code-box) + var(--code-gap) - 1ch);
-  caret-color: var(--action);
+  caret-color: var(--action-text);
 }
 
 .klon-code-input:focus-visible {
@@ -543,7 +543,7 @@ body {
 .klon-button-quiet {
   min-height: 48px;
   background: none;
-  color: var(--action); /* tappable text: the action colour, regular weight, never grey (DESIGN.md § 3, 2026-12-29) */
+  color: var(--action-text); /* tappable text: action-text, regular weight, never grey (DESIGN.md § 3) */
   font: var(--text-body);
 }
 

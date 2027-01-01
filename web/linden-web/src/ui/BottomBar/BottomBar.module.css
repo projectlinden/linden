@@ -35,7 +35,7 @@
 }
 
 .current {
-  color: var(--action);
+  color: var(--action-text);
 }
 
 .emphasis {

@@ -1,6 +1,15 @@
-/* The app icon's colours – the brand-* tokens, for the logo only (UX-017). */
+/* The app icon's colours – the brand-* tokens, for the logo only, never buttons (UX-017). */
 .tile {
   fill: var(--brand);
+}
+
+.horizon {
+  fill: var(--brand-horizon);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--brand-mark);
 }
 
 .dotOne {
@@ -11,7 +20,9 @@
   fill: var(--brand-dot-2);
 }
 
-.mark {
+/* A faint lighter edge in dark mode, so the tile doesn't sink into the night background; none in light. */
+.edge {
   fill: none;
-  stroke: var(--brand-mark);
+  stroke: var(--brand-edge);
+  stroke-width: 2;
 }
