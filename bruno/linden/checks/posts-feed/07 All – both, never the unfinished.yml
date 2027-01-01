@@ -1,0 +1,42 @@
+info:
+  name: All → both glimt, never the unfinished one
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{API_URL}}/posts?limit=50"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // All = every kreds I am in now; other kredse of mine may add more glimt, so check only ours
+        test("200", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+        test("both finished glimt of this kreds, the newer first", function () {
+          const ids = res.getBody().items.map(post => post.id);
+          expect(ids).to.include(bru.getVar("newerPostId"));
+          expect(ids).to.include(bru.getVar("olderPostId"));
+          expect(ids.indexOf(bru.getVar("newerPostId"))).to.be.below(ids.indexOf(bru.getVar("olderPostId")));
+        });
+
+        test("never the unfinished glimt", function () {
+          expect(res.getBody().items.map(post => post.id)).to.not.include(bru.getVar("unfinishedPostId"));
+        });
+
+        test("never cached – Cache-Control: no-store, private", function () {
+          const cacheControl = res.getHeader("cache-control");
+          expect(cacheControl).to.include("no-store");
+          expect(cacheControl).to.include("private");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

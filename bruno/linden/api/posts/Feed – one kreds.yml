@@ -1,0 +1,25 @@
+info:
+  name: Feed – one kreds
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{API_URL}}/circles/{{circleId}}/posts?limit=20"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // The newest first; "next" is the cursor for the older ones – send it back as ?after=…
+        test("200", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,6 +1,7 @@
 package io.github.projectlinden.api.error;
 
 import io.github.projectlinden.api.logging.CorrelationIdFilter;
+import io.github.projectlinden.api.post.InvalidCursorException;
 import io.github.projectlinden.core.account.AccountProvisioningUnavailableException;
 import io.github.projectlinden.core.circle.AlreadyMemberException;
 import io.github.projectlinden.core.circle.CannotRemoveYourselfException;
@@ -127,6 +128,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         LOGGER.debug("Post payload too large");
         return problem(HttpStatus.CONTENT_TOO_LARGE, "Post too large",
                 "This glimt is too large to post.", "post_too_large");
+    }
+
+    /**
+     * The phone sent back a feed cursor the server never made (threat model 7). Neither the answer nor the log repeats
+     * it.
+     */
+    @ExceptionHandler(InvalidCursorException.class)
+    ProblemDetail handleInvalidCursor(InvalidCursorException exception) {
+        LOGGER.debug("Invalid feed cursor");
+        return problem(HttpStatus.BAD_REQUEST, "Invalid cursor",
+                "This page of the feed can't be found. Start again from the newest.", "invalid_cursor");
     }
 
     /**

@@ -5,6 +5,8 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -34,4 +36,45 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
     int insertIfMemberAndAbsent(@Param("id") UUID id, @Param("circleId") UUID circleId,
                                 @Param("authorId") UUID authorId, @Param("payload") byte[] payload,
                                 @Param("photoCount") int photoCount);
+
+    /**
+     * One circle's feed: its finished glimt older than the given position, newest first (the server's time, then id).
+     * The caller's membership is part of the same query (threat model 1) – someone removed a moment ago gets nothing,
+     * never another circle's glimt. Which circle is read comes only from {@code circleId}, never from the position
+     * (threat model 7).
+     *
+     * @param afterTime the position to continue after – for the first page, a time later than any glimt
+     * @param limit     how many rows at most – one more than the page size, to know whether there is more
+     */
+    @Query(value = """
+            SELECT p.* FROM post p
+            WHERE p.circle_id = :circleId
+              AND p.finished_at IS NOT NULL
+              AND EXISTS (SELECT 1 FROM circle_member m WHERE m.circle_id = p.circle_id AND m.user_id = :userId)
+              AND (p.created_at, p.id) < (:afterTime, :afterId)
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<Post> findCirclePage(@Param("userId") UUID userId, @Param("circleId") UUID circleId,
+                              @Param("afterTime") Instant afterTime, @Param("afterId") UUID afterId,
+                              @Param("limit") int limit);
+
+    /**
+     * The All feed: the finished glimt of every circle the caller is in <b>now</b>, older than the given position,
+     * newest first. Leaving a circle takes its glimt out of the next page at once.
+     *
+     * @param afterTime the position to continue after – for the first page, a time later than any glimt
+     * @param limit     how many rows at most – one more than the page size, to know whether there is more
+     */
+    @Query(value = """
+            SELECT p.* FROM post p
+            JOIN circle_member m ON m.circle_id = p.circle_id AND m.user_id = :userId
+            WHERE p.finished_at IS NOT NULL
+              AND (p.created_at, p.id) < (:afterTime, :afterId)
+            ORDER BY p.created_at DESC, p.id DESC
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<Post> findAllPage(@Param("userId") UUID userId,
+                           @Param("afterTime") Instant afterTime, @Param("afterId") UUID afterId,
+                           @Param("limit") int limit);
 }

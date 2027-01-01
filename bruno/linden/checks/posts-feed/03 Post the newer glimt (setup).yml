@@ -1,0 +1,35 @@
+info:
+  name: Post the newer glimt (setup) → 201
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{newerPostId}}",
+        "payload": "AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("newerPostId", require("uuid").v4());
+    - type: tests
+      code: |-
+        test("201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
