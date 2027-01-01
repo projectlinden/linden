@@ -1,5 +1,6 @@
 package io.github.projectlinden.core.circle;
 
+import io.github.projectlinden.core.storage.FileToDeleteRepository;
 import io.github.projectlinden.core.user.AppUserRepository;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -20,13 +21,15 @@ public class CircleService {
     private final CircleMemberRepository circleMemberRepository;
     private final AppUserRepository appUserRepository;
     private final ApplicationEventPublisher events;
+    private final FileToDeleteRepository fileToDeleteRepository;
 
     public CircleService(CircleRepository circleRepository, CircleMemberRepository circleMemberRepository,
-                         AppUserRepository appUserRepository, ApplicationEventPublisher events) {
+                         AppUserRepository appUserRepository, ApplicationEventPublisher events, FileToDeleteRepository fileToDeleteRepository) {
         this.circleRepository = circleRepository;
         this.circleMemberRepository = circleMemberRepository;
         this.appUserRepository = appUserRepository;
         this.events = events;
+        this.fileToDeleteRepository = fileToDeleteRepository;
     }
 
     /**
@@ -194,6 +197,8 @@ public class CircleService {
         }
         circleMemberRepository.delete(membership);
         if (others.isEmpty()) {
+            // the circle's glimt go with it – their photos in object storage must not be left behind (threat model 6)
+            fileToDeleteRepository.addEveryFileOfCircle(circleId);
             circleRepository.deleteById(circleId);   // nobody could ever reach it again
         }
     }

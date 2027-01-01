@@ -1,0 +1,41 @@
+info:
+  name: A glimt over 64 KB → 413
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{bigPostId}}",
+        "payload": "{{payloadOver64KB}}",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // About 70 KB of zero bytes as Base64 – over the glimt's 64 KB, under the request's 128 KB
+        bru.setVar("bigPostId", require("uuid").v4());
+        bru.setVar("payloadOver64KB", "A".repeat(93336));
+    - type: tests
+      code: |-
+        test("a sealed glimt over 64 KB → 413", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(413);
+        });
+
+        test("problem details with code post_too_large", function () {
+          expect(res.getBody().code).to.equal("post_too_large");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

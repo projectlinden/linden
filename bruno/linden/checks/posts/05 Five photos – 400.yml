@@ -1,0 +1,40 @@
+info:
+  name: Five photos → 400
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{fivePhotosPostId}}",
+        "payload": "AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==",
+        "photoCount": 5
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("fivePhotosPostId", require("uuid").v4());
+    - type: tests
+      code: |-
+        // At most 4 photos (decided 2026-12-31) – refused before anything is stored
+        test("a 5th photo → 400", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(400);
+        });
+
+        test("the answer names the field, never the value", function () {
+          expect(res.getBody().errors[0].field).to.equal("photoCount");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
