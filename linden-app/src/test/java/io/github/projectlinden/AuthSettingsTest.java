@@ -42,7 +42,7 @@ class AuthSettingsTest {
      * step is not on it: it would look up a typed username and say whether it exists (rule E) – ours hands only the
      * phone's answer to Keycloak's passkey check.
      */
-    private static final Set<String> ALLOWED_LOGIN_STEPS = Set.of("auth-cookie", "passkey-or-code");
+    private static final Set<String> ALLOWED_LOGIN_STEPS = Set.of("session-cookie", "passkey-or-code");
 
     private static Properties settings;
     private static JsonNode realm;
@@ -307,11 +307,12 @@ class AuthSettingsTest {
     @DisplayName("the login: the session cookie first, else our one step – which puts the passkey first (ADR-0012)")
     void loginFlow_isTheCookieThenOurOneStep() {
         // given
-        JsonNode cookie = execution(LOGIN_FLOW, "auth-cookie");
+        JsonNode cookie = execution(LOGIN_FLOW, "session-cookie");   // ours – never Keycloak's auth-cookie
         JsonNode forms = flow(LOGIN_FLOW).path("authenticationExecutions").get(1);
         JsonNode formSteps = flow("passkey or code - forms").path("authenticationExecutions");
 
-        // then – Keycloak's usual shape: a valid session skips the pages, otherwise the forms
+        // then – Keycloak's usual shape: a valid session skips the pages, otherwise the forms. Our cookie step selects
+        // nobody when a fresh login is required (prompt=login, max_age) – Keycloak 26.8.4 can't change a selected user
         assertThat(cookie.path("requirement").asString()).isEqualTo("ALTERNATIVE");
         assertThat(forms.path("flowAlias").asString()).isEqualTo("passkey or code - forms");
         assertThat(forms.path("requirement").asString()).isEqualTo("ALTERNATIVE");

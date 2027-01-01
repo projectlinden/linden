@@ -28,9 +28,8 @@ public final class PasskeyOrCodeAuthenticator implements Authenticator {
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
-        // With prompt=login Keycloak's cookie step names the account still logged in here. A fresh login starts from
-        // nobody: the passkey page lists no passkeys (rule E), and whoever logs in now may be someone else.
-        context.clearUser();
+        // Nobody is known here: with prompt=login or an exceeded max_age, SessionCookieStep selects nobody, so the
+        // passkey page lists no passkeys (rule E) and whoever logs in now may be someone else.
         Optional<String> joiningAddress = CodeSteps.addressFromHint(context);
         if (joiningAddress.isPresent()) {
             codeSteps.showAddressStep(context, joiningAddress.get()); // a new person has no passkey yet

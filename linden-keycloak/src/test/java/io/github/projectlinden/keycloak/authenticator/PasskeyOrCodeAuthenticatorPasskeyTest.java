@@ -52,6 +52,7 @@ import org.keycloak.sessions.AuthenticationSessionModel;
  * what our step adds around it: the page never names an account (rule E), every failure looks the same, and nothing
  * the browser sends besides the phone's answer is ever used to look someone up.
  */
+@SuppressWarnings("resource") // verify(page).createForm(…) only checks a call on a mock – no real Response is ever made
 class PasskeyOrCodeAuthenticatorPasskeyTest {
 
     private static final String ERIKS_ID = "fake-user-000";
@@ -120,25 +121,6 @@ class PasskeyOrCodeAuthenticatorPasskeyTest {
     }
 
     @Test
-    void authenticate_withSomeoneStillLoggedIn_startsFromNobody() {
-        // prompt=login (SEC-007, SEC-018): Keycloak's cookie step sets the account still logged in in this browser.
-        // The fresh login must not name it – and may be someone else on a shared tablet. Found by KeycloakLoginIT.
-        // Break check: remove context.clearUser() from PasskeyOrCodeAuthenticator.authenticate → red.
-        AtomicReference<UserModel> knownAccount = new AtomicReference<>(erik);
-        when(context.getUser()).thenAnswer(call -> knownAccount.get());
-        doAnswer(call -> {
-            knownAccount.set(null);
-            return null;
-        }).when(context).clearUser();
-
-        authenticator.authenticate(context);
-
-        verify(context).clearUser();
-        verify(page).setAttribute(WebAuthnConstants.IS_USER_IDENTIFIED, "false");
-        verify(page, never()).setAttribute(eq(WebAuthnConstants.ALLOWED_AUTHENTICATORS), any());
-    }
-
-    @Test
     void authenticate_withAnAddressThatIsNoAddress_stillShowsThePasskeyPage() {
         for (String hint : new String[] {"not-an-address", "a@b@c.dk", "   "}) {
             when(authSession.getClientNote("login_hint")).thenReturn(hint);
@@ -160,7 +142,6 @@ class PasskeyOrCodeAuthenticatorPasskeyTest {
         verify(page).setAttribute("step", "address");
         verify(page).setAttribute("typedAddress", ADDRESS);
         verify(page, never()).createLoginWebAuthn();
-        verify(context).clearUser(); // the code may log in someone other than who is still logged in here
         assertThat(windowNotes).doesNotContainKey(WebAuthnConstants.AUTH_CHALLENGE_NOTE);
     }
 
