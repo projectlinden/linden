@@ -1,0 +1,57 @@
+info:
+  name: Post a glimt without photos → 201, finished
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{newPostId}}",
+        "payload": "AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // SEC-024: the phone makes the glimt's id – a fresh UUID version 4 for every run
+        bru.setVar("newPostId", require("uuid").v4());
+    - type: tests
+      code: |-
+        // The payload is the fake lock: format version 0, then {"v":1,"text":"Hej fra sommerhuset"} – NOT encrypted
+        test("post a glimt → 201 Created", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+        test("the body holds the phone's id, this circle and the payload as it was sent", function () {
+          expect(res.getBody().id).to.equal(bru.getVar("newPostId"));
+          expect(res.getBody().circleId).to.equal(bru.getVar("circleId"));
+          expect(res.getBody().payload).to.equal("AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==");
+        });
+
+        test("the time is the server's – set, and within the last minute", function () {
+          const createdAt = Date.parse(res.getBody().createdAt);
+          expect(Math.abs(Date.now() - createdAt)).to.be.below(60 * 1000);
+        });
+
+        test("no photos to wait for → finished at once", function () {
+          expect(res.getBody().photoCount).to.equal(0);
+          expect(res.getBody().finished).to.equal(true);
+        });
+
+        test("an author is set – from the token, there is no field for it in the request", function () {
+          expect(res.getBody().authorId).to.match(/^[0-9a-f-]{36}$/);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

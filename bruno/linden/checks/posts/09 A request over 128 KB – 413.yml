@@ -1,0 +1,42 @@
+info:
+  name: A request over 128 KB → 413
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/{{circleId}}/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{hugePostId}}",
+        "payload": "{{payloadOver128KB}}",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // More than the whole request may hold – refused before the app reads it (RequestBodyLimitFilter)
+        bru.setVar("hugePostId", require("uuid").v4());
+        bru.setVar("payloadOver128KB", "A".repeat(140000));
+    - type: tests
+      code: |-
+        test("a request body over 128 KB → 413", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(413);
+        });
+
+        test("problem details with code request_too_large and the request's correlation id", function () {
+          expect(res.getBody().code).to.equal("request_too_large");
+          expect(res.getBody().correlationId).to.equal(res.getHeader("x-correlation-id"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

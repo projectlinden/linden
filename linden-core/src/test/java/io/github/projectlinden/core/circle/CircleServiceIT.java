@@ -1,6 +1,8 @@
 package io.github.projectlinden.core.circle;
 
 import io.github.projectlinden.core.PostgresTestConfiguration;
+import io.github.projectlinden.core.post.PhotoSize;
+import io.github.projectlinden.core.post.StorageKeys;
 import io.github.projectlinden.core.user.AppUserRepository;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
@@ -320,6 +322,38 @@ class CircleServiceIT {
         assertThat(circleRepository.findById(circle.getId())).as("the circle").isEmpty();
         assertThat(circleMemberRepository.count()).as("memberships").isZero();
         assertThat(appUserRepository.findById(CREATOR_ID)).as("the user row").isPresent();
+    }
+
+    // Threat model 6: the database deletes a circle's glimt with the circle – their photos in object storage must not
+    // stay behind for ever, where nobody could ever reach (or remove) them again
+    @Test
+    @DisplayName("the last member leaves → every uploaded photo of the circle goes onto the files-to-delete list")
+    void leaveCircle_asLastMember_putsEveryFileOfTheCircleOnTheDeleteList() {
+        // given – one glimt with two photos: the first one complete, of the second only the preview has arrived
+        Circle circle = circleService.createCircle(CREATOR_ID, UUID.randomUUID(), PAYLOAD).circle();
+        UUID postId = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO post (id, circle_id, author_id, payload, photo_count) VALUES (?, ?, ?, ?, 2)",
+                postId, circle.getId(), CREATOR_ID, PAYLOAD);
+        jdbcTemplate.update("""
+                INSERT INTO post_file (post_id, position, size, byte_count)
+                VALUES (?, 1, 'preview', 100), (?, 1, 'full', 2000), (?, 2, 'preview', 100)
+                """, postId, postId, postId);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        circleService.leaveCircle(circle.getId(), CREATOR_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(jdbcTemplate.queryForList("SELECT storage_key FROM file_to_delete", String.class))
+                .as("the files to delete – exactly the ones that were uploaded")
+                .containsExactlyInAnyOrder(
+                        StorageKeys.photo(circle.getId(), postId, 1, PhotoSize.PREVIEW),
+                        StorageKeys.photo(circle.getId(), postId, 1, PhotoSize.FULL),
+                        StorageKeys.photo(circle.getId(), postId, 2, PhotoSize.PREVIEW));
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM post", Integer.class)).as("glimt").isZero();
     }
 
     // A deadlock or a lost wake-up must fail the test, not hang the build: the test runs in its own thread and is

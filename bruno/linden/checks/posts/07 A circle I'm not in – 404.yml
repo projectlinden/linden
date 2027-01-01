@@ -1,0 +1,40 @@
+info:
+  name: A circle I'm not in → 404
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{API_URL}}/circles/00000000-0000-4000-8000-000000000000/posts"
+  body:
+    type: json
+    data: |-
+      {
+        "id": "{{strangerPostId}}",
+        "payload": "AHsidiI6MSwidGV4dCI6IkhlaiBmcmEgc29tbWVyaHVzZXQifQ==",
+        "photoCount": 0
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("strangerPostId", require("uuid").v4());
+    - type: tests
+      code: |-
+        // Threat model 1: an id nobody has must look exactly like a circle someone else owns
+        test("posting into a circle I am not in → 404", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(404);
+        });
+
+        test("problem details with code circle_not_found", function () {
+          expect(res.getBody().code).to.equal("circle_not_found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
