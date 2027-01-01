@@ -155,7 +155,7 @@ Run them in `web/`.
   files there too.** (`tokens.css` needs nothing: the Maven build copies it into the theme by itself.)
 - **Building blocks come from design system v1** – one folder per block in `src/ui/`, its look in a CSS module; a new screen reuses them instead of styling its own buttons or boxes.
 - **The `brand-*` colours belong to the logo only** – never buttons, links or decoration (UX-017). **Klön** appears only as visible text (the tab title, a label) – never in a file, folder, component or class name.
-- **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#36617a`; values live in
+- **Only design tokens for colours, sizes and radii** – `var(--action)`, never `#2e6650`; values live in
   `src/styles/tokens.css`, copied from design system v1 (UX-009).
 - **No `dangerouslySetInnerHTML`, no `eval`, no `console.log`** – ESLint stops them (ADR-0011, SEC-007).
 - **Imports go one way: pages → features → ui** (`docs/code-style.md` rule 5) – ESLint stops a `ui/` file that imports a page, a feature, the router, `app/`, `auth/`, `lock/`, `api/` or `sealed/`, and a feature that imports a page or the router. A `ui/` block gets what it needs as props.
