@@ -20,6 +20,7 @@ import org.springframework.test.context.transaction.TestTransaction;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -47,6 +48,12 @@ class PostServiceIT {
     private static final UUID CIRCLE_ID = UUID.fromString("5f0c2b7e-3d4a-4c1b-9e8f-1a2b3c4d5e6f");
     private static final UUID POST_ID = UUID.fromString("7e3a9c51-2b4d-4f6e-8a1c-3d5e7f9b0a2c");
     private static final UUID OTHER_POST_ID = UUID.fromString("2c4e6a8b-0d1f-4a3c-9e5b-7d9f1b3c5e7a");
+    private static final UUID SECOND_CIRCLE_ID = UUID.fromString("9a7c5e3b-1d2f-4b6a-8c0e-2f4a6c8e0b1d");
+    // For the feed's order: B's id sorts after A's, so with the same time B comes first
+    private static final UUID POST_A_ID = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa");
+    private static final UUID POST_B_ID = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+    private static final UUID OLDEST_POST_ID = UUID.fromString("0c1d2e3f-4a5b-4c6d-9e7f-8a9b0c1d2e3f");
+    private static final UUID UNFINISHED_POST_ID = UUID.fromString("f1e2d3c4-b5a6-4978-8a6b-5c4d3e2f1a0b");
     private static final byte[] CIRCLE_PAYLOAD = {0, 70, 97, 109};
     private static final byte[] PAYLOAD = {0, 72, 101, 106};
     private static final byte[] OTHER_PAYLOAD = {0, 66, 97, 100};
@@ -169,6 +176,96 @@ class PostServiceIT {
         assertThat(postRepository.count()).as("glimt").isZero();
     }
 
+    // The feed (decided 2026-12-31): newest first by the server's time, then by id – the id breaks ties, so a page
+    // boundary between two glimt with the same time can neither skip nor repeat one. A lost glimt would go unnoticed.
+    @Test
+    @DisplayName("the feed: newest first, ties by id, only finished glimt – page by page, each exactly once")
+    void findPosts_newestFirst_onlyFinished_pagesWithoutGapsOrDoubles() {
+        // given – A and B share a time (B's id sorts higher), the oldest one is older, the unfinished one the newest
+        postService.createPost(AUTHOR_ID, CIRCLE_ID, OLDEST_POST_ID, PAYLOAD, 0);
+        postService.createPost(AUTHOR_ID, CIRCLE_ID, POST_A_ID, PAYLOAD, 0);
+        postService.createPost(OTHER_MEMBER_ID, CIRCLE_ID, POST_B_ID, PAYLOAD, 0);
+        postService.createPost(AUTHOR_ID, CIRCLE_ID, UNFINISHED_POST_ID, PAYLOAD, 2);
+        Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        setCreatedAt(OLDEST_POST_ID, now.minus(2, ChronoUnit.MINUTES));
+        setCreatedAt(POST_A_ID, now.minus(1, ChronoUnit.MINUTES));
+        setCreatedAt(POST_B_ID, now.minus(1, ChronoUnit.MINUTES));
+        setCreatedAt(UNFINISHED_POST_ID, now);
+
+        // when
+        FeedPage firstPage = postService.findPosts(OTHER_MEMBER_ID, CIRCLE_ID, null, 2);
+        FeedPage secondPage = postService.findPosts(OTHER_MEMBER_ID, CIRCLE_ID, firstPage.next(), 2);
+
+        // then
+        assertThat(idsOf(firstPage)).as("the first page").containsExactly(POST_B_ID, POST_A_ID);
+        assertThat(firstPage.next()).as("there is more").isNotNull();
+        assertThat(idsOf(secondPage)).as("the second page").containsExactly(OLDEST_POST_ID);
+        assertThat(secondPage.next()).as("nothing after the last page").isNull();
+    }
+
+    // Threat model 1: reading is for members only – checked now, also for someone removed a moment ago
+    @Test
+    @DisplayName("the feed for a non-member, or a member who was removed → 'not a member'")
+    void findPosts_byANonMember_orARemovedMember_isNotFound() {
+        // given
+        postService.createPost(AUTHOR_ID, CIRCLE_ID, POST_ID, PAYLOAD, 0);
+        circleService.removeMember(CIRCLE_ID, AUTHOR_ID, OTHER_MEMBER_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when / then
+        assertThatExceptionOfType(NotAMemberException.class)
+                .as("never a member")
+                .isThrownBy(() -> postService.findPosts(STRANGER_ID, CIRCLE_ID, null, 20));
+        assertThatExceptionOfType(NotAMemberException.class)
+                .as("removed a moment ago")
+                .isThrownBy(() -> postService.findPosts(OTHER_MEMBER_ID, CIRCLE_ID, null, 20));
+    }
+
+    // Threat model 7: the cursor is only a position – which circle is read comes from the address, never from it
+    @Test
+    @DisplayName("a cursor taken from another circle's feed → still only this circle's glimt")
+    void findPosts_withACursorFromAnotherCircle_returnsOnlyThisCirclesGlimt() {
+        // given – a second circle with a newer glimt; its position is what the cursor carries
+        postService.createPost(AUTHOR_ID, CIRCLE_ID, POST_ID, PAYLOAD, 0);
+        circleService.createCircle(AUTHOR_ID, SECOND_CIRCLE_ID, CIRCLE_PAYLOAD);
+        postService.createPost(AUTHOR_ID, SECOND_CIRCLE_ID, OTHER_POST_ID, PAYLOAD, 0);
+        setCreatedAt(POST_ID, Instant.now().minus(1, ChronoUnit.MINUTES));
+        FeedPosition fromTheSecondCircle = postService.findPosts(AUTHOR_ID, SECOND_CIRCLE_ID, null, 1).posts().stream()
+                .map(FeedPosition::of)
+                .findFirst().orElseThrow();
+
+        // when
+        FeedPage page = postService.findPosts(AUTHOR_ID, CIRCLE_ID, fromTheSecondCircle, 20);
+
+        // then
+        assertThat(page.posts()).as("glimt").extracting(Post::getCircleId).containsOnly(CIRCLE_ID);
+        assertThat(idsOf(page)).containsExactly(POST_ID);
+    }
+
+    // The All feed (decided 2026-12-31): every circle the person is in now – and after leaving, nothing from it
+    @Test
+    @DisplayName("All: glimt from every circle I'm in now – never from one I'm not in, or have just left")
+    void findAllPosts_onlyFromCirclesIAmInNow() {
+        // given – the author is in both circles, the other member only in the first
+        postService.createPost(AUTHOR_ID, CIRCLE_ID, POST_ID, PAYLOAD, 0);
+        circleService.createCircle(AUTHOR_ID, SECOND_CIRCLE_ID, CIRCLE_PAYLOAD);
+        postService.createPost(AUTHOR_ID, SECOND_CIRCLE_ID, OTHER_POST_ID, PAYLOAD, 0);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when / then
+        assertThat(idsOf(postService.findAllPosts(AUTHOR_ID, null, 20))).as("the author's All")
+                .containsExactlyInAnyOrder(POST_ID, OTHER_POST_ID);
+        assertThat(idsOf(postService.findAllPosts(OTHER_MEMBER_ID, null, 20))).as("the other member's All")
+                .containsExactly(POST_ID);
+
+        circleService.leaveCircle(CIRCLE_ID, OTHER_MEMBER_ID);
+        entityManager.flush();
+        entityManager.clear();
+        assertThat(postService.findAllPosts(OTHER_MEMBER_ID, null, 20).posts()).as("after leaving").isEmpty();
+    }
+
     // SEC-024: two phones with the same id at the same moment – the primary key decides, and the one that loses gets
     // "taken", never a database error (a 500). A deadlock must fail the test, not hang the build.
     @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
@@ -219,5 +316,15 @@ class PostServiceIT {
             }
             throw new AssertionError("an error other than 'taken'", failure.getCause());
         }
+    }
+
+    private void setCreatedAt(UUID postId, Instant createdAt) {
+        entityManager.flush();
+        jdbcTemplate.update("UPDATE post SET created_at = ? WHERE id = ?", Timestamp.from(createdAt), postId);
+        entityManager.clear();
+    }
+
+    private static List<UUID> idsOf(FeedPage page) {
+        return page.posts().stream().map(Post::getId).toList();
     }
 }
