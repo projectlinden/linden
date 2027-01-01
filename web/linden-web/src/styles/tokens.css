@@ -68,11 +68,12 @@
   --screen-bg-top: #faf5ec;
   --info-bg-glass: rgba(239, 236, 229, 0.85);
   /* The Klön logo only (UX-017) – never buttons, links or decoration */
-  --brand: #0f6e56;
-  --brand-wordmark: #0f6e56;
+  --brand: #22375a; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
+  --brand-wordmark: #22375a;
   --brand-mark: #f6f4ef;
-  --brand-dot-1: #c58853;
-  --brand-dot-2: #9ec0d3;
+  --brand-light: #e9b97a;
+  --brand-ground: #9c7b55;
+  --brand-edge: transparent;
 
   /* Text styles – font shorthand: weight size/line-height family */
   /* The design system names the font "Figtree"; the self-hosted package (@fontsource-variable/figtree)
@@ -203,11 +204,12 @@
     --screen-glow: rgba(232, 178, 110, 0.09);
     --screen-bg-top: #12181b;
     --info-bg-glass: rgba(36, 48, 53, 0.85);
-    --brand: #0f6e56;
-    --brand-wordmark: #5fb89a;
+    --brand: #22375a; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
+    --brand-wordmark: #9fb4d8;
     --brand-mark: #f6f4ef;
-    --brand-dot-1: #c58853;
-    --brand-dot-2: #9ec0d3;
+    --brand-light: #e9b97a;
+    --brand-ground: #9c7b55;
+    --brand-edge: rgba(255, 255, 255, 0.14);
   }
 }
 
@@ -271,9 +273,10 @@
   --screen-glow: rgba(232, 178, 110, 0.09);
   --screen-bg-top: #12181b;
   --info-bg-glass: rgba(36, 48, 53, 0.85);
-  --brand: #0f6e56;
-  --brand-wordmark: #5fb89a;
+  --brand: #22375a; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
+  --brand-wordmark: #9fb4d8;
   --brand-mark: #f6f4ef;
-  --brand-dot-1: #c58853;
-  --brand-dot-2: #9ec0d3;
+  --brand-light: #e9b97a;
+  --brand-ground: #9c7b55;
+  --brand-edge: rgba(255, 255, 255, 0.14);
 }

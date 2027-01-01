@@ -1,4 +1,39 @@
+import { useId } from 'react';
 import styles from './AppIcon.module.css';
+
+interface DoorProps {
+  /** The small version – a wider door leaf and a bigger knob, so it still reads in a browser tab. */
+  readonly small: boolean;
+}
+
+/**
+ * The icon's shapes in a 100 × 100 box: the night-blue tile, the warm light in the open doorway and on the ground, the
+ * cream door leaf with its knob, and – in dark mode only – a faint lighter edge. Shared by {@link AppIcon} and
+ * `AppLockup`, so the icon is drawn in one place. The clip path's id is unique per icon on the page.
+ */
+export function DoorMark({ small }: DoorProps) {
+  const tile = useId();
+  return (
+    <>
+      <defs>
+        <clipPath id={tile}>
+          <rect width="100" height="100" rx="23" />
+        </clipPath>
+      </defs>
+      <rect className={styles.tile} width="100" height="100" rx="23" />
+      <g clipPath={`url(#${tile})`}>
+        <path className={styles.ground} d="M32 80 L70 80 L94 100 H18 Z" />
+        <path className={styles.light} d="M32 80 V38 Q32 20 51 20 Q70 20 70 38 V80 Z" />
+        <path
+          className={styles.leaf}
+          d={small ? 'M32 80 V38 Q32 22 44 21 L57 26 V86 Z' : 'M32 80 V38 Q32 22 44 21 L55 26 V86 Z'}
+        />
+        <circle className={styles.knob} cx="49" cy="56" r={small ? 4.2 : 2.8} />
+      </g>
+      <rect className={styles.edge} x="1" y="1" width="98" height="98" rx="22" />
+    </>
+  );
+}
 
 interface AppIconProps {
   /** Width and height in pixels. */
@@ -11,23 +46,19 @@ interface AppIconProps {
 }
 
 /**
- * The app icon (UX-017, design system v1 → assets → Logo): the simple ö – a teal tile, a cream o and two dots, two
- * people. The same in light and dark; the colours are the `brand-*` tokens. Below 48 px the small version is drawn
- * (bigger dots, a thicker o). Never recoloured, stretched or outlined.
+ * The app icon (UX-017, changed 2027-01-01): an open door with warm light on a night-blue tile – *come in, it's warm,
+ * only the people you invite*. The same in light and dark; the colours are the `brand-*` tokens. Below 48 px the small
+ * version is drawn. Never recoloured, stretched or outlined.
  */
 export function AppIcon({ size = 96, decorative = false }: AppIconProps) {
-  const small = size < 48;
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 96 96"
+      viewBox="0 0 100 100"
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': 'Klön' })}
     >
-      <rect className={styles.tile} width="96" height="96" rx="24" />
-      <circle className={styles.dotOne} cx="36" cy="24" r={small ? 9.5 : 8.5} />
-      <circle className={styles.dotTwo} cx="60" cy="24" r={small ? 9.5 : 8.5} />
-      <circle className={styles.mark} cx="48" cy="59" r="20" strokeWidth={small ? 11.5 : 10} />
+      <DoorMark small={size < 48} />
     </svg>
   );
 }

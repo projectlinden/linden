@@ -94,7 +94,7 @@ body {
 }
 
 .klon-typing .klon-lockup {
-  height: var(--size-lockup-icon-typing);
+  height: calc(var(--size-lockup-icon-typing) * 737 / 723);
 }
 
 /*
@@ -152,12 +152,12 @@ body {
 .klon-lockup {
   display: block;
   width: auto;
-  height: var(--size-lockup-icon);
+  height: calc(var(--size-lockup-icon) * 737 / 723); /* the ö and the round letters reach a little past the icon */
 }
 
 @media (width >= 600px) and (height >= 600px) {
   .klon-lockup {
-    height: var(--size-lockup-icon-tablet);
+    height: calc(var(--size-lockup-icon-tablet) * 737 / 723);
   }
 }
 
