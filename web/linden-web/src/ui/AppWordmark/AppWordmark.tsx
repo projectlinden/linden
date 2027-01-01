@@ -34,7 +34,7 @@ interface AppWordmarkProps {
 
 /**
  * The wordmark *Klön* (UX-017, changed 2027-01-01): Nunito 800 as outlines – no font to load. Its colour is the
- * `brand-wordmark` token: night blue on light, light night blue on dark. Read by screen readers as *"Klön"*. Always
+ * `brand-wordmark` token: orange on light, a lighter orange on dark. Read by screen readers as *"Klön"*. Always
  * with the ö – never "klon".
  */
 export function AppWordmark({ height = 40 }: AppWordmarkProps) {

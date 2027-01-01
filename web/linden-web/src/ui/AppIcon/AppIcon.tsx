@@ -1,17 +1,17 @@
 import { useId } from 'react';
 import styles from './AppIcon.module.css';
 
-interface DoorProps {
-  /** The small version – a wider door leaf and a bigger knob, so it still reads in a browser tab. */
+interface MarkProps {
+  /** The small version – a thicker ring and bigger dots, so it still reads in a browser tab. */
   readonly small: boolean;
 }
 
 /**
- * The icon's shapes in a 100 × 100 box: the night-blue tile, the warm light in the open doorway and on the ground, the
- * cream door leaf with its knob, and – in dark mode only – a faint lighter edge. Shared by {@link AppIcon} and
- * `AppLockup`, so the icon is drawn in one place. The clip path's id is unique per icon on the page.
+ * The icon's shapes in a 100 × 100 box: the orange tile with its lighter horizon band below, the cream ring and the two
+ * dots for two people – and, in dark mode only, a faint lighter edge. Shared by {@link AppIcon} and `AppLockup`, so the
+ * icon is drawn in one place. The clip path's id is unique per icon on the page.
  */
-export function DoorMark({ small }: DoorProps) {
+export function LogoMark({ small }: MarkProps) {
   const tile = useId();
   return (
     <>
@@ -22,13 +22,10 @@ export function DoorMark({ small }: DoorProps) {
       </defs>
       <rect className={styles.tile} width="100" height="100" rx="23" />
       <g clipPath={`url(#${tile})`}>
-        <path className={styles.ground} d="M32 80 L70 80 L94 100 H18 Z" />
-        <path className={styles.light} d="M32 80 V38 Q32 20 51 20 Q70 20 70 38 V80 Z" />
-        <path
-          className={styles.leaf}
-          d={small ? 'M32 80 V38 Q32 22 44 21 L57 26 V86 Z' : 'M32 80 V38 Q32 22 44 21 L55 26 V86 Z'}
-        />
-        <circle className={styles.knob} cx="49" cy="56" r={small ? 4.2 : 2.8} />
+        <rect className={styles.horizon} y="64" width="100" height="100" />
+        <circle className={styles.ring} cx="50" cy="56" r="18" strokeWidth={small ? 12 : 10} />
+        <circle className={styles.dotOne} cx="39" cy="25" r={small ? 8 : 6.5} />
+        <circle className={styles.dotTwo} cx="61" cy="25" r={small ? 8 : 6.5} />
       </g>
       <rect className={styles.edge} x="1" y="1" width="98" height="98" rx="22" />
     </>
@@ -46,9 +43,9 @@ interface AppIconProps {
 }
 
 /**
- * The app icon (UX-017, changed 2027-01-01): an open door with warm light on a night-blue tile – *come in, it's warm,
- * only the people you invite*. The same in light and dark; the colours are the `brand-*` tokens. Below 48 px the small
- * version is drawn. Never recoloured, stretched or outlined.
+ * The app icon (UX-017, changed 2027-01-01): the ö on a horizon – an orange tile with a lighter band below (like the
+ * avatars' horizon), a cream ring and two dots for two people. The same in light and dark; the colours are the
+ * `brand-*` tokens. Below 48 px the small version is drawn. Never recoloured, stretched or outlined.
  */
 export function AppIcon({ size = 96, decorative = false }: AppIconProps) {
   return (
@@ -58,7 +55,7 @@ export function AppIcon({ size = 96, decorative = false }: AppIconProps) {
       viewBox="0 0 100 100"
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': 'Klön' })}
     >
-      <DoorMark small={size < 48} />
+      <LogoMark small={size < 48} />
     </svg>
   );
 }

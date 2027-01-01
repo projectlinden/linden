@@ -1,4 +1,4 @@
-import { DoorMark } from '../AppIcon/AppIcon';
+import { LogoMark } from '../AppIcon/AppIcon';
 import { WordmarkGlyphs } from '../AppWordmark/AppWordmark';
 import styles from './AppLockup.module.css';
 
@@ -11,7 +11,7 @@ export function AppLockup() {
   return (
     <svg className={styles.lockup} viewBox="0 -726 3005 737" role="img" aria-label="Klön">
       <svg x="0" y="-714" width="723" height="723" viewBox="0 0 100 100" aria-hidden="true">
-        <DoorMark small={false} />
+        <LogoMark small={false} />
       </svg>
       <g transform="translate(854.44 0)">
         <WordmarkGlyphs />

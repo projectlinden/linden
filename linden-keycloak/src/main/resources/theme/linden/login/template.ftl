@@ -83,7 +83,7 @@
 </#macro>
 
 <#--
-  The logo with the name (UX-017, changed 2027-01-01): the open door beside "Klön" (Nunito 800), the icon as tall as
+  The logo with the name (UX-017, changed 2027-01-01): the ö on a horizon beside "Klön" (Nunito 800), the icon as tall as
   the K – the same drawing as the app's AppLockup, inline so its colours come from the tokens (light and dark, and later
   the app's own choice). Screen readers hear "Klön" once. No xmlns: inside an HTML page the browser knows
   an <svg> without it.
@@ -96,10 +96,10 @@
             </defs>
             <rect width="100" height="100" rx="23" fill="var(--brand)"/>
             <g clip-path="url(#klon-tile)">
-                <path d="M32 80 L70 80 L94 100 H18 Z" fill="var(--brand-ground)"/>
-                <path d="M32 80 V38 Q32 20 51 20 Q70 20 70 38 V80 Z" fill="var(--brand-light)"/>
-                <path d="M32 80 V38 Q32 22 44 21 L55 26 V86 Z" fill="var(--brand-mark)"/>
-                <circle cx="49" cy="56" r="2.8" fill="var(--brand)"/>
+                <rect y="64" width="100" height="100" fill="var(--brand-horizon)"/>
+                <circle cx="50" cy="56" r="18" fill="none" stroke="var(--brand-mark)" stroke-width="10"/>
+                <circle cx="39" cy="25" r="6.5" fill="var(--brand-dot-1)"/>
+                <circle cx="61" cy="25" r="6.5" fill="var(--brand-dot-2)"/>
             </g>
             <rect x="1" y="1" width="98" height="98" rx="22" fill="none" stroke="var(--brand-edge)" stroke-width="2"/>
         </svg>
