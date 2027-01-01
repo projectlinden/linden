@@ -211,7 +211,9 @@ per place – merge them as one, or bump both by hand.
 
 1. Bump both, then `./mvnw verify` – `KeycloakLoginIT` runs the whole login against the new version. Its four
    *unfinished logout* tests guard a fix that relies on Keycloak internals (`EarlierSession` – how Keycloak saves a
-   request's session changes): if one turns red after an update, look there first.
+   request's session changes): if one turns red after an update, look there first. They and
+   `promptLogin_asksAgain_andTheNewLoginHasANewAuthTime` also guard our cookie step `SessionCookieStep`, which wraps
+   Keycloak's `CookieAuthenticator` (Keycloak 26.8.4 made its own one loop on `prompt=login`).
 2. **On a real phone** (a passkey can't be made in a test): log in with the passkey; *Doesn't work? Get a code by email* and the
    code from Mailpit; cancel the phone's prompt once (the page comes back without a word); log in, stop Keycloak, log
    out, start Keycloak, then log in **with the passkey as a second test user** – you get in (the code path is tested

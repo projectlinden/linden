@@ -252,6 +252,15 @@ class KeycloakLoginIT {
     }
 
     /** A page with what must differ taken out: the typed address and the login's own form addresses. */
+    /**
+     * The passkey page without what differs on every request – its challenge and the login session in its form
+     * addresses – so two pages can be compared whole.
+     */
+    private static String withoutChallengeOrAddress(String page) {
+        return page.replaceAll("data-challenge=\"[^\"]*\"", "data-challenge=\"\"")
+                .replaceAll("action=\"[^\"]*\"", "action=\"\"");
+    }
+
     private static String comparable(String page, String address) {
         return page.replace(address, "ADDRESS").replaceAll("action=\"[^\"]*\"", "action=\"\"");
     }
@@ -274,8 +283,34 @@ class KeycloakLoginIT {
         // then – the passkey page, not the session; and the login done there is a new one
         assertThat(page.statusCode()).isEqualTo(200);
         assertThat(page.body()).contains("/js/passkey.js");
+        // rule E: the account the session cookie named is gone – the page is the one a fresh browser gets, with no
+        // address and no passkeys to pick from (passkey.js always asks the phone with an empty allowCredentials list)
+        assertThat(page.body()).as("the logged-in address").doesNotContain("prompt-login@example.com");
+        assertThat(withoutChallengeOrAddress(page.body()))
+                .as("the page after prompt=login, compared with a fresh browser's")
+                .isEqualTo(withoutChallengeOrAddress(new Browser().startLogin("").body()));
         long secondAuthTime = authTime(browser.tokensFor(browser.logInWithACode("prompt-login@example.com", page)));
         assertThat(secondAuthTime).isGreaterThan(firstAuthTime);
+    }
+
+    @Test
+    @DisplayName("a login older than max_age asks again too – the page a fresh browser gets, naming nobody")
+    void maxAgeExceeded_asksAgain_withThePageAFreshBrowserGets() throws Exception {
+        // given – logged in; then longer ago than the max_age the app asks for (security chat, 2027-01-01)
+        createAccount("max-age@example.com");
+        Browser browser = new Browser();
+        browser.tokensFor(browser.logInWithACode("max-age@example.com"));
+        Thread.sleep(2_100); // auth_time counts whole seconds
+
+        // when
+        HttpResponse<String> page = browser.startLogin("&max_age=1");
+
+        // then – the same check as prompt=login (Keycloak's requireReauthentication): nobody selected, the fresh page
+        assertThat(page.statusCode()).isEqualTo(200);
+        assertThat(page.body()).as("the logged-in address").doesNotContain("max-age@example.com");
+        assertThat(withoutChallengeOrAddress(page.body()))
+                .as("the page after max_age, compared with a fresh browser's")
+                .isEqualTo(withoutChallengeOrAddress(new Browser().startLogin("").body()));
     }
 
     // --- A different person after an unfinished logout (bug found 2026-12-29) -----------------------------------------
