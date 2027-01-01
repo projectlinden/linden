@@ -5,6 +5,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtensionContext;
+import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.api.extension.TestWatcher;
 import org.springframework.web.client.RestClient;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
@@ -61,6 +64,22 @@ class KeycloakLoginIT {
     private static final String EARLIER_SESSION_ENDED = "an earlier session in this browser was ended";
     private static final Pattern UUID_PATTERN =
             Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
+    /**
+     * When a test fails, Keycloak's warnings and errors go below the failure – the container's own log is thrown away
+     * with it, and a 500 or 400 says nothing. Nothing is printed when the tests are green. Only test data can appear:
+     * fake accounts ({@code example.com}), fake keys and the test network's addresses.
+     */
+    @RegisterExtension
+    static final TestWatcher KEYCLOAKS_LOG_ON_FAILURE = new TestWatcher() {
+        @Override
+        public void testFailed(ExtensionContext test, Throwable cause) {
+            if (keycloak != null && keycloak.isRunning()) {
+                System.out.println("----- Keycloak's warnings and errors (" + test.getDisplayName() + ") -----\n"
+                        + warningsAndErrors(keycloak.getLogs()));
+            }
+        }
+    };
 
     private static Network network;
     private static GenericContainer<?> mailpit;
@@ -259,6 +278,26 @@ class KeycloakLoginIT {
     private static String withoutChallengeOrAddress(String page) {
         return page.replaceAll("data-challenge=\"[^\"]*\"", "data-challenge=\"\"")
                 .replaceAll("action=\"[^\"]*\"", "action=\"\"");
+    }
+
+    /**
+     * The WARN and ERROR lines of a log, each with the stack trace lines that follow it – the last 200 lines at most.
+     */
+    static String warningsAndErrors(String log) {
+        List<String> kept = new ArrayList<>();
+        boolean inAProblem = false;
+        for (String line : log.split("\\R")) {
+            boolean stackLine = line.startsWith("\t") || line.startsWith("Caused by:");
+            if (line.contains(" WARN ") || line.contains(" ERROR ")) {
+                inAProblem = true;
+                kept.add(line);
+            } else if (inAProblem && stackLine) {
+                kept.add(line);
+            } else {
+                inAProblem = false;
+            }
+        }
+        return String.join("\n", kept.subList(Math.max(0, kept.size() - 200), kept.size()));
     }
 
     private static String comparable(String page, String address) {
