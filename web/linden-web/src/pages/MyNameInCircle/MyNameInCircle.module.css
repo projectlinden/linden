@@ -13,6 +13,7 @@
 /* Your own picture, large – it follows the typing. */
 .avatar {
   --avatar-size: calc(var(--size-avatar) * 1.8);
+  --avatar-ring-width: 2.5px; /* 56px and larger (UX-014) */
 
   display: flex;
   justify-content: center;

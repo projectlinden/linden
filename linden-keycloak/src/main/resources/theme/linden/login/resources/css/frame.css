@@ -190,51 +190,83 @@ body {
 .klon-typing .klon-people {
   --person-size: var(--size-cluster-avatar-small);
   --person-overlap: var(--size-cluster-overlap-small);
+  --person-ring-width: 0px; /* 28px faces: only the horizon, no ring (UX-014) */
+  --person-ring-gap: 0px;
 
   margin-top: var(--space-3);
 }
 
+/*
+ * The same face as the app's Avatar (UX-014): initials a little above the middle, the lower 40 % the horizon, a 2px
+ * gap and a thin ring (none on the 28px faces); the separating ring in the page's top colour lies outside it.
+ */
 .klon-person {
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
   width: var(--person-size);
   height: var(--person-size);
+  padding-bottom: calc(var(--person-size) * 0.2);
   border-radius: var(--radius-pill);
-  box-shadow: 0 0 0 var(--size-cluster-ring) var(--front-bg-top);
+  background: linear-gradient(
+    to top,
+    var(--person-horizon) var(--size-avatar-horizon),
+    var(--person-sky) var(--size-avatar-horizon)
+  );
+  box-shadow:
+    0 0 0 var(--person-ring-gap, 2px) var(--front-bg-top),
+    0 0 0 calc(var(--person-ring-gap, 2px) + var(--person-ring-width, var(--size-avatar-ring-width))) var(--person-ring),
+    0 0 0 calc(var(--person-ring-gap, 2px) + var(--person-ring-width, var(--size-avatar-ring-width)) + var(--size-cluster-ring))
+      var(--front-bg-top);
   font-family: var(--font-sans);
   font-size: calc(var(--person-size) * 0.4);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
+  color: var(--person-ink);
 }
 
+/* Each face's gap and ring lie outside its box, so the boxes move apart by both – the rings overlap by the token. */
 .klon-person + .klon-person {
-  margin-inline-start: calc(var(--person-overlap) * -1);
+  margin-inline-start: calc(
+    (var(--person-overlap) - 2 * (var(--person-ring-gap, 2px) + var(--person-ring-width, var(--size-avatar-ring-width)))) *
+      -1
+  );
 }
 
 .klon-person-cloudberry {
-  background: var(--tint-cloudberry);
-  color: var(--tint-cloudberry-ink);
+  --person-sky: var(--tint-cloudberry);
+  --person-horizon: var(--tint-cloudberry-horizon);
+  --person-ring: var(--tint-cloudberry-ring);
+  --person-ink: var(--tint-cloudberry-ink);
 }
 
 .klon-person-fjord {
-  background: var(--tint-fjord);
-  color: var(--tint-fjord-ink);
+  --person-sky: var(--tint-fjord);
+  --person-horizon: var(--tint-fjord-horizon);
+  --person-ring: var(--tint-fjord-ring);
+  --person-ink: var(--tint-fjord-ink);
 }
 
 .klon-person-moss {
-  background: var(--tint-moss);
-  color: var(--tint-moss-ink);
+  --person-sky: var(--tint-moss);
+  --person-horizon: var(--tint-moss-horizon);
+  --person-ring: var(--tint-moss-ring);
+  --person-ink: var(--tint-moss-ink);
 }
 
 .klon-person-lingonberry {
-  background: var(--tint-lingonberry);
-  color: var(--tint-lingonberry-ink);
+  --person-sky: var(--tint-lingonberry);
+  --person-horizon: var(--tint-lingonberry-horizon);
+  --person-ring: var(--tint-lingonberry-ring);
+  --person-ink: var(--tint-lingonberry-ink);
 }
 
 .klon-person-sea {
-  background: var(--tint-sea);
-  color: var(--tint-sea-ink);
+  --person-sky: var(--tint-sea);
+  --person-horizon: var(--tint-sea-horizon);
+  --person-ring: var(--tint-sea-ring);
+  --person-ink: var(--tint-sea-ink);
 }
 
 .klon-title {

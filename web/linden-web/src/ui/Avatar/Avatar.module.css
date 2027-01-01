@@ -1,55 +1,89 @@
-/* A circle with the initials in the middle; the size from --avatar-size, the letters about 40 % of it. */
+/*
+ * A circle with the initials a little above the middle, in the sky (UX-014): the lower 40 % is the horizon, a deeper
+ * shade of the person's colour; around it a 2px gap in the screen background, then a thin ring. The size comes from
+ * --avatar-size. Avatars under 36px (--size-avatar-ring-min) set --avatar-ring-width: 0px – no ring, only the horizon;
+ * 56px and larger set it to 2.5px. The ring is a shadow: it takes no room, so sizes and overlaps stay the tokens'.
+ */
 .avatar {
+  --avatar-ring-gap: 2px;
+
   display: inline-flex;
   flex: none;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
   width: var(--avatar-size, var(--size-avatar));
   height: var(--avatar-size, var(--size-avatar));
+  padding-bottom: calc(var(--avatar-size, var(--size-avatar)) * 0.2); /* lifts the letters 10 % of the size */
   border-radius: var(--radius-pill);
+  background: linear-gradient(
+    to top,
+    var(--avatar-horizon) var(--size-avatar-horizon),
+    var(--avatar-sky) var(--size-avatar-horizon)
+  );
+  box-shadow:
+    0 0 0 var(--avatar-ring-gap) var(--avatar-gap-colour, var(--bg)),
+    0 0 0 calc(var(--avatar-ring-gap) + var(--avatar-ring-width, var(--size-avatar-ring-width))) var(--avatar-ring);
   font-family: var(--font-sans);
   font-size: calc(var(--avatar-size, var(--size-avatar)) * 0.4);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
+  color: var(--avatar-ink);
 }
 
-/* One class per person colour – the circle and its initials (UX-014). */
+/* One class per person colour – sky, horizon, ring and initials (UX-014). */
 .moss {
-  background: var(--tint-moss);
-  color: var(--tint-moss-ink);
+  --avatar-sky: var(--tint-moss);
+  --avatar-horizon: var(--tint-moss-horizon);
+  --avatar-ring: var(--tint-moss-ring);
+  --avatar-ink: var(--tint-moss-ink);
 }
 
 .fjord {
-  background: var(--tint-fjord);
-  color: var(--tint-fjord-ink);
+  --avatar-sky: var(--tint-fjord);
+  --avatar-horizon: var(--tint-fjord-horizon);
+  --avatar-ring: var(--tint-fjord-ring);
+  --avatar-ink: var(--tint-fjord-ink);
 }
 
 .birch {
-  background: var(--tint-birch);
-  color: var(--tint-birch-ink);
+  --avatar-sky: var(--tint-birch);
+  --avatar-horizon: var(--tint-birch-horizon);
+  --avatar-ring: var(--tint-birch-ring);
+  --avatar-ink: var(--tint-birch-ink);
 }
 
 .heather {
-  background: var(--tint-heather);
-  color: var(--tint-heather-ink);
+  --avatar-sky: var(--tint-heather);
+  --avatar-horizon: var(--tint-heather-horizon);
+  --avatar-ring: var(--tint-heather-ring);
+  --avatar-ink: var(--tint-heather-ink);
 }
 
 .lingonberry {
-  background: var(--tint-lingonberry);
-  color: var(--tint-lingonberry-ink);
+  --avatar-sky: var(--tint-lingonberry);
+  --avatar-horizon: var(--tint-lingonberry-horizon);
+  --avatar-ring: var(--tint-lingonberry-ring);
+  --avatar-ink: var(--tint-lingonberry-ink);
 }
 
 .cloudberry {
-  background: var(--tint-cloudberry);
-  color: var(--tint-cloudberry-ink);
+  --avatar-sky: var(--tint-cloudberry);
+  --avatar-horizon: var(--tint-cloudberry-horizon);
+  --avatar-ring: var(--tint-cloudberry-ring);
+  --avatar-ink: var(--tint-cloudberry-ink);
 }
 
 .sea {
-  background: var(--tint-sea);
-  color: var(--tint-sea-ink);
+  --avatar-sky: var(--tint-sea);
+  --avatar-horizon: var(--tint-sea-horizon);
+  --avatar-ring: var(--tint-sea-ring);
+  --avatar-ink: var(--tint-sea-ink);
 }
 
 .granite {
-  background: var(--tint-granite);
-  color: var(--tint-granite-ink);
+  --avatar-sky: var(--tint-granite);
+  --avatar-horizon: var(--tint-granite-horizon);
+  --avatar-ring: var(--tint-granite-ring);
+  --avatar-ink: var(--tint-granite-ink);
 }

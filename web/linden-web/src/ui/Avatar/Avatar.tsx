@@ -13,8 +13,9 @@ interface AvatarProps {
 }
 
 /**
- * A person as their initials on their own soft colour (UX-014, design system v1 → Avatar). Its size comes from
- * `--avatar-size` (default `--size-avatar`, 40 px). Hidden from screen readers – it always stands next to the
+ * A person as their initials on their own soft colour, on a horizon, inside a ring (UX-014, design system v1 → Avatar,
+ * changed 2027-01-01). Its size comes from `--avatar-size` (default `--size-avatar`, 40 px); under 36 px the caller
+ * sets `--avatar-ring-width: 0px`, from 56 px `2.5px`. Hidden from screen readers – it always stands next to the
  * person's name, or is only decoration.
  */
 export function Avatar({ initials, colour }: AvatarProps) {

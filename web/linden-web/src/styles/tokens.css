@@ -16,7 +16,7 @@
   --edge-control: #8c8478;
   --ink: #1e292e;
   --ink-muted: #5b6870;
-  --action: #36617a;
+  --action: #2e6650; /* spruce green (UX chat, 2027-01-01) */
   --on-action: #ffffff;
   --info-bg: #efece5;
   --info-ink: #3f4a4f;
@@ -44,6 +44,23 @@
   --tint-sea-ink: #2f5f59;
   --tint-granite: #e1e3e5;
   --tint-granite-ink: #41474e;
+  /* The avatar's horizon (its lower 40 %) and its ring – UX-014, decided 2027-01-01 */
+  --tint-moss-horizon: #beccb2;
+  --tint-moss-ring: #a6b896;
+  --tint-fjord-horizon: #acc4d2;
+  --tint-fjord-ring: #8eaec0;
+  --tint-birch-horizon: #d0c3ae;
+  --tint-birch-ring: #bead90;
+  --tint-heather-horizon: #c5b3cb;
+  --tint-heather-ring: #af97b7;
+  --tint-lingonberry-horizon: #d4aab0;
+  --tint-lingonberry-ring: #c38b92;
+  --tint-cloudberry-horizon: #dfbd9f;
+  --tint-cloudberry-ring: #d2a47c;
+  --tint-sea-horizon: #afcfcb;
+  --tint-sea-ring: #91bdb7;
+  --tint-granite-horizon: #bbbfc3;
+  --tint-granite-ring: #a1a7ad;
   /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
   --front-glow: rgba(232, 178, 110, 0.26);
   --front-bg-top: #faf5ec;
@@ -95,6 +112,9 @@
   --size-touch: 44px;
   --size-button: 56px;
   --size-avatar: 40px;
+  --size-avatar-ring-min: 36px; /* smaller avatars (the 28px cluster faces) get no ring – UX-014 */
+  --size-avatar-ring-width: 2px; /* 2.5px at 56px and larger */
+  --size-avatar-horizon: 40%;
   --size-bar-action: 34px; /* the filled glimt + circle in the bottom bar – every icon sits in a row this high */
 
   /* The front door (UX-016) – a phone; the -tablet sizes from 600px wide (a media query can't read a variable) */
@@ -132,7 +152,7 @@
     --edge-control: #6b777c;
     --ink: #e3d7c1;
     --ink-muted: #a9a291;
-    --action: #9ec0d3;
+    --action: #8fc4a6; /* spruce green (UX chat, 2027-01-01) */
     --on-action: #12181b;
     --info-bg: #243035;
     --info-ink: #c9c1ae;
@@ -160,6 +180,23 @@
     --tint-sea-ink: #accdc9;
     --tint-granite: #303336;
     --tint-granite-ink: #b8bdc1;
+    /* The avatar's horizon (its lower 40 %) and its ring – UX-014, decided 2027-01-01 */
+    --tint-moss-horizon: #424f38;
+    --tint-moss-ring: #4e5d42;
+    --tint-fjord-horizon: #324754;
+    --tint-fjord-ring: #3c5463;
+    --tint-birch-horizon: #524734;
+    --tint-birch-ring: #62543d;
+    --tint-heather-horizon: #48394d;
+    --tint-heather-ring: #56445c;
+    --tint-lingonberry-horizon: #563035;
+    --tint-lingonberry-ring: #66393f;
+    --tint-cloudberry-horizon: #5f4127;
+    --tint-cloudberry-ring: #714e2e;
+    --tint-sea-horizon: #35514d;
+    --tint-sea-ring: #3f605c;
+    --tint-granite-horizon: #3f4347;
+    --tint-granite-ring: #4b4f54;
     /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
     --front-glow: rgba(197, 136, 83, 0.18);
     --front-bg-top: #1a2124;
@@ -183,7 +220,7 @@
   --edge-control: #6b777c;
   --ink: #e3d7c1;
   --ink-muted: #a9a291;
-  --action: #9ec0d3;
+  --action: #8fc4a6; /* spruce green (UX chat, 2027-01-01) */
   --on-action: #12181b;
   --info-bg: #243035;
   --info-ink: #c9c1ae;
@@ -211,6 +248,23 @@
   --tint-sea-ink: #accdc9;
   --tint-granite: #303336;
   --tint-granite-ink: #b8bdc1;
+  /* The avatar's horizon (its lower 40 %) and its ring – UX-014, decided 2027-01-01 */
+  --tint-moss-horizon: #424f38;
+  --tint-moss-ring: #4e5d42;
+  --tint-fjord-horizon: #324754;
+  --tint-fjord-ring: #3c5463;
+  --tint-birch-horizon: #524734;
+  --tint-birch-ring: #62543d;
+  --tint-heather-horizon: #48394d;
+  --tint-heather-ring: #56445c;
+  --tint-lingonberry-horizon: #563035;
+  --tint-lingonberry-ring: #66393f;
+  --tint-cloudberry-horizon: #5f4127;
+  --tint-cloudberry-ring: #714e2e;
+  --tint-sea-horizon: #35514d;
+  --tint-sea-ring: #3f605c;
+  --tint-granite-horizon: #3f4347;
+  --tint-granite-ring: #4b4f54;
   /* Front door only (UX-016) – the warm glow, the background gradient's top, the see-through grey box */
   --front-glow: rgba(197, 136, 83, 0.18);
   --front-bg-top: #1a2124;

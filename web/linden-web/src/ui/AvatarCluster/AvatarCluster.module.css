@@ -14,13 +14,20 @@
   }
 }
 
-/* The ring is a shadow, not a border: it takes no room, so the overlap stays exactly the token's value. */
+/*
+ * The separating ring is a shadow, not a border: it takes no room, so the overlap stays exactly the token's value. It
+ * lies outside each avatar's own gap and ring (UX-014), so neighbours never touch.
+ */
 .person {
+  --avatar-gap-colour: var(--cluster-ring-colour, var(--bg));
+
   display: flex;
   border-radius: var(--radius-pill);
-  box-shadow: 0 0 0 var(--size-cluster-ring) var(--cluster-ring-colour, var(--bg));
+  box-shadow: 0 0 0 calc(2px + var(--size-avatar-ring-width) + var(--size-cluster-ring))
+    var(--cluster-ring-colour, var(--bg));
 }
 
+/* Each avatar's gap and ring lie outside its box (UX-014), so the boxes move apart by both – the rings overlap by the token. */
 .person + .person {
-  margin-inline-start: calc(var(--overlap) * -1);
+  margin-inline-start: calc((var(--overlap) - 2 * (2px + var(--size-avatar-ring-width))) * -1);
 }
