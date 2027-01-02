@@ -4,6 +4,7 @@ import { FrontDoor } from '../pages/FrontDoor/FrontDoor';
 import { Home } from '../pages/Home/Home';
 import { NewCircle } from '../pages/NewCircle/NewCircle';
 import { NewGlimt } from '../pages/NewGlimt/NewGlimt';
+import { You } from '../pages/You/You';
 import { LoginCallback } from '../pages/LoginCallback/LoginCallback';
 import { RequireLogin } from './RequireLogin';
 import { RouteError } from '../pages/RouteError/RouteError';
@@ -25,6 +26,7 @@ export const router = createBrowserRouter(
         <Route element={<AppLayoutRoute />}>
           <Route path="/stuen" element={<Home />} />
         </Route>
+        <Route path="/you" element={<You />} />
         <Route path="/circles/new" element={<NewCircle />} />
         <Route path="/glimt/new" element={<NewGlimt />} />
         <Route path="/circles/:circleId/my-name" element={<MyNameInCircle />} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { circleNameToBytes, readCircleName } from '@/features/circles/circle-name';
+import { circleNameToBytes, isSameCircleName, readCircleName } from '@/features/circles/circle-name';
 
 function bytesOf(text: string): Uint8Array {
   return new TextEncoder().encode(text);
@@ -36,5 +36,16 @@ describe('readCircleName with foreign content', () => {
     const json = JSON.stringify({ v: 1, name: `Fam\u202Eylim ${'x'.repeat(50)}` });
 
     expect(readCircleName(bytesOf(json))).toBe(`Famylim ${'x'.repeat(32)}`);
+  });
+});
+
+// Promise: one person never has two kredse whose names look the same (decided 2027-01-02). An invisible character
+// would slip past unnoticed and give two identical chips (test rule 2).
+describe('isSameCircleName', () => {
+  it('treats names that look the same as the same name – case, spaces and invisible characters', () => {
+    expect(isSameCircleName('Friends', 'friends')).toBe(true);
+    expect(isSameCircleName('Friends', '  Friends ')).toBe(true);
+    expect(isSameCircleName('Friends', 'Fri\u200Bends')).toBe(true);
+    expect(isSameCircleName('Familie', 'Família')).toBe(false);
   });
 });

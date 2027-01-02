@@ -1,0 +1,17 @@
+/* The back link (DESIGN.md § 4): chevron + name, a finger's height, never underlined (DESIGN.md § 3). */
+.link {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  padding-inline-end: var(--space-2);
+  color: var(--action-text);
+  font: var(--text-post); /* 16 px */
+  text-decoration: none;
+}
+
+/* The chevron's line as in the design (2.2) – a little stronger than the bar's icons, so it reads at 20 px. */
+.link svg {
+  stroke-width: 2.2;
+}
