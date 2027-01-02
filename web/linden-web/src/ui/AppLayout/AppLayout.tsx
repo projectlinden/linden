@@ -10,7 +10,7 @@ interface AppLayoutProps {
 
 /**
  * The frame of every screen after logging in: the whole height below the test banner, the screen in it, the bottom
- * bar at the bottom – also while the screen scrolls. Each screen brings its own header.
+ * bar at the bottom – only the screen scrolls, inside the frame. Each screen brings its own header.
  */
 export function AppLayout({ children, bottomBar }: AppLayoutProps) {
   return (

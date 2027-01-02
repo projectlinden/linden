@@ -61,7 +61,9 @@ export function GlimtCard({ postId, author, circleName, createdAt, now, text }: 
     if (!next) {
       requestAnimationFrame(() => {
         const card = cardRef.current;
-        if (card !== null && card.getBoundingClientRect().top < 0) {
+        // The screen scrolls inside its frame (AppLayout) – "scrolled off" means above the top of that, not the window.
+        const screenTop = card?.closest('main')?.getBoundingClientRect().top ?? 0;
+        if (card !== null && card.getBoundingClientRect().top < screenTop) {
           card.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
         }
       });
