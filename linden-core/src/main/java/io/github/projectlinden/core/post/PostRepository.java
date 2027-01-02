@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -77,4 +78,45 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
     List<Post> findAllPage(@Param("userId") UUID userId,
                            @Param("afterTime") Instant afterTime, @Param("afterId") UUID afterId,
                            @Param("limit") int limit);
+
+    /**
+     * The glimt a photo file is for – only if the caller is its author <b>and</b> a member of its circle now, in one
+     * query (threat model 1: not found and not yours look the same). Locks the row until the transaction ends, so the
+     * uploads of one glimt follow each other: two files can never both think they were the last.
+     */
+    @Query(value = """
+            SELECT p.* FROM post p
+            WHERE p.id = :postId
+              AND p.author_id = :userId
+              AND EXISTS (SELECT 1 FROM circle_member m WHERE m.circle_id = p.circle_id AND m.user_id = :userId)
+            FOR UPDATE
+            """, nativeQuery = true)
+    Optional<Post> findOwnPostForUpload(@Param("postId") UUID postId, @Param("userId") UUID userId);
+
+    /**
+     * Claims one slot of a glimt (position and size) – never overwrites: the primary key allows each slot once.
+     *
+     * @return 1 if the slot was free and is now taken; 0 if it was taken already
+     */
+    @Modifying
+    @Query(value = """
+            INSERT INTO post_file (post_id, position, size, byte_count)
+            VALUES (:postId, :position, :size, :byteCount)
+            ON CONFLICT DO NOTHING
+            """, nativeQuery = true)
+    int insertFileIfAbsent(@Param("postId") UUID postId, @Param("position") int position,
+                           @Param("size") String size, @Param("byteCount") int byteCount);
+
+    /**
+     * How many files of a glimt have arrived.
+     */
+    @Query(value = "SELECT count(*) FROM post_file WHERE post_id = :postId", nativeQuery = true)
+    int countFiles(@Param("postId") UUID postId);
+
+    /**
+     * Marks a glimt finished – from now on it shows in the feed. Only once: a finished glimt keeps its time.
+     */
+    @Modifying
+    @Query(value = "UPDATE post SET finished_at = now() WHERE id = :postId AND finished_at IS NULL", nativeQuery = true)
+    int markFinished(@Param("postId") UUID postId);
 }
