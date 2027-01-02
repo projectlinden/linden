@@ -1,7 +1,7 @@
 .frame {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - var(--test-banner-height, 0px));
+  height: calc(100dvh - var(--test-banner-height, 0px));
 
   /* The warm light at the top of every screen after logging in – a lamp in a window (DESIGN.md § 2), fainter in dark. */
   background:
@@ -9,14 +9,21 @@
     linear-gradient(var(--screen-bg-top), var(--bg) 40%);
 }
 
+/*
+ * The screen scrolls inside the frame, not the browser page – like an app. The page itself never moves, so Chrome on
+ * Android keeps its own bars in place, and the bottom bar can't hop or let the page peek out below it while they
+ * slide (seen on a phone, 2027-01-02 – a sticky and a fixed bar both did).
+ */
 .screen {
   display: flex;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
-/* Stays at the bottom of the window while a long screen scrolls underneath. */
+/* Under the screen, always at the bottom – it is simply the frame's last row. */
 .bottomBar {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
 }
