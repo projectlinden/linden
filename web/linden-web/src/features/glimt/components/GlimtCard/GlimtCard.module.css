@@ -1,0 +1,66 @@
+/* A glimt in Stuen (UX-011, UX-024 item 9) – every value from the tokens. */
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  scroll-margin-top: var(--space-4); /* Show less never lands the card flush against the screen's edge */
+}
+
+.header {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.byline {
+  margin: 0;
+  min-width: 0;
+}
+
+.name {
+  font: var(--text-label);
+}
+
+.meta {
+  font: var(--text-meta);
+  color: var(--ink-muted);
+}
+
+.text {
+  margin: var(--space-3) 0 0;
+  font: var(--text-post);
+  white-space: pre-wrap; /* the person's own line breaks */
+  overflow-wrap: anywhere; /* a very long word or link never pushes the card wider than the screen */
+}
+
+/* Said calmly where the words would be (UX-008 item 5) – never an error look. */
+.unreadable {
+  margin: var(--space-3) 0 0;
+  font: var(--text-post);
+  color: var(--ink-muted);
+}
+
+/* 6 lines, then "…" (UX-024 item 9). Visual only – the whole text stays in the page for screen readers. */
+.folded {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+}
+
+/* Show more / Show less: action-text, semi-bold, never underlined (UX-024 item 9, DESIGN.md § 3). */
+.more {
+  display: block;
+  min-height: var(--size-touch);
+  margin: 0 0 calc(-1 * var(--space-3));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--action-text);
+  font: var(--text-body);
+  font-weight: 600;
+  cursor: pointer;
+}

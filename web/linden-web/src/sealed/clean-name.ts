@@ -39,7 +39,8 @@ export function visibleLength(text: string): number {
 }
 
 /** The text cut to at most `count` characters as a person sees them – never in the middle of an emoji. */
-function firstGraphemes(text: string, count: number): string {
+/** The first `count` characters as a person sees them – an emoji stays whole. */
+export function firstGraphemes(text: string, count: number): string {
   let kept = '';
   let seen = 0;
   for (const { segment } of graphemes.segment(text)) {

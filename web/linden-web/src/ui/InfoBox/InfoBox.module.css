@@ -5,6 +5,7 @@
   align-items: flex-start;
   padding: 14px var(--space-4);
   border-radius: var(--radius-md);
+  border: 1px solid var(--info-edge); /* the edge, not a darker box, sets it apart (UX chat, 2027-01-02) */
   background: var(--info-box-bg, var(--info-bg));
   color: var(--info-ink);
   text-align: left;
@@ -24,4 +25,16 @@
   margin: 0;
   font: var(--text-label);
   font-weight: 400;
+}
+
+/* Faces in place of the icon: centred beside the sentence, their separating ring in the box's own colour. */
+.withLeading {
+  --cluster-ring-colour: var(--info-box-bg, var(--info-bg));
+
+  align-items: center;
+}
+
+/* A name in the sentence – *Only **Family** can see this glimt.* */
+.text strong {
+  font-weight: 600;
 }

@@ -1,0 +1,67 @@
+/* A row of chips where exactly one is chosen (design system v1 → Chip). */
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0; /* a fieldset would otherwise refuse to get narrower than its widest row */
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font: var(--text-label);
+  color: var(--ink);
+}
+
+/* Heard, not seen: kept in the page for screen readers, drawn nowhere. */
+.legendHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--edge-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: var(--text-label);
+  cursor: pointer;
+}
+
+/* The chosen chip: filled in the action colour – the only place the colour means "chosen" here. */
+.chip:has(.radio:checked) {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
+}
+
+/* Keyboard focus sits on the hidden radio button – shown on its chip. */
+.chip:has(.radio:focus-visible) {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* The radio button's circle is hidden, the button itself stays – for the keyboard and screen readers. */
+.radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
