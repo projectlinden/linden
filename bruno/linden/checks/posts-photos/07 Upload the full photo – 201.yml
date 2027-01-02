@@ -1,0 +1,39 @@
+info:
+  name: Upload the full photo → 201, finished
+  type: http
+  seq: 7
+
+http:
+  method: PUT
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/1/full"
+  headers:
+    - name: Content-Type
+      value: application/octet-stream
+  body:
+    type: text
+    data: |-
+      {{sealedFull}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("sealedFull", "AAAA" + "C".repeat(500000));
+    - type: tests
+      code: |-
+        test("the full photo → 201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+        // Threat model 6: the last file finishes the glimt – now it shows in Stuen
+        test("the last file → finished", function () {
+          expect(res.getBody().glimtFinished).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

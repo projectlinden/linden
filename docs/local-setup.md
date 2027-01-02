@@ -51,12 +51,14 @@ app does not start – it fails fast with a clear error.
 
 Run configuration for `LindenApplication` → **Modify options → Environment variables**:
 
-| Variable                 | Value                                            | Needed?                  |
-|--------------------------|--------------------------------------------------|--------------------------|
-| `LINDEN_DB_PASSWORD`     | the same value as `LINDEN_DB_PASSWORD` in `.env` | yes                      |
-| `LINDEN_DB_URL`          | `jdbc:postgresql://localhost:5432/linden`        | no – that is the default |
-| `LINDEN_DB_USER`         | `linden`                                         | no – that is the default |
-| `LINDEN_AUTH_ISSUER_URI` | `http://localhost:8180/realms/app`            | no – that is the default |
+| Variable                           | Value                                                                                    | Needed?                  |
+|------------------------------------|------------------------------------------------------------------------------------------|--------------------------|
+| `LINDEN_DB_PASSWORD`               | the same value as `LINDEN_DB_PASSWORD` in `.env`                                         | yes                      |
+| `LINDEN_DB_URL`                    | `jdbc:postgresql://localhost:5432/linden`                                                | no – that is the default |
+| `LINDEN_DB_USER`                   | `linden`                                                                                 | no – that is the default |
+| `LINDEN_AUTH_ISSUER_URI`           | `http://localhost:8180/realms/app`                                                       | no – that is the default |
+| `LINDEN_STORAGE_ACCESS_KEY_ID`     | `GARAGE_ACCESS_KEY_ID` from `.env` ([Garage](#garage-s3-object-storage--one-time-setup)) | for photos               |
+| `LINDEN_STORAGE_SECRET_ACCESS_KEY` | `GARAGE_SECRET_ACCESS_KEY` from `.env`                                                   | for photos               |
 
 For [local HTTPS](#local-https--testing-on-a-phone), keep a **copy** of the run configuration (e.g.
 `linden-app (HTTPS)`) with `LINDEN_AUTH_ISSUER_URI` set to the HTTPS address – then switching is picking it in the

@@ -1,0 +1,36 @@
+info:
+  name: Upload a photo file
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/1/preview"
+  headers:
+    - name: Content-Type
+      value: application/octet-stream
+  body:
+    type: text
+    data: |-
+      {{sealedPreview}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // {{photoPostId}}: a glimt of yours posted with "photoCount" 1 or more. Position 1–4, size preview or full.
+        // The fake lock's "sealed" file – any bytes will do: the server never looks inside
+        bru.setVar("sealedPreview", "AAAA" + "B".repeat(1000));
+    - type: tests
+      code: |-
+        test("201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

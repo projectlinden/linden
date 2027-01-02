@@ -10,8 +10,12 @@ import io.github.projectlinden.core.circle.MemberNotFoundException;
 import io.github.projectlinden.core.circle.NotAMemberException;
 import io.github.projectlinden.core.circle.NotCircleOwnerException;
 import io.github.projectlinden.core.invitation.InvitationNotFoundException;
+import io.github.projectlinden.core.post.FileSlotTakenException;
+import io.github.projectlinden.core.post.PhotoTooLargeException;
 import io.github.projectlinden.core.post.PostIdTakenException;
+import io.github.projectlinden.core.post.PostNotFoundException;
 import io.github.projectlinden.core.post.PostTooLargeException;
+import io.github.projectlinden.core.storage.FileStorageUnavailableException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,6 +132,49 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         LOGGER.debug("Post payload too large");
         return problem(HttpStatus.CONTENT_TOO_LARGE, "Post too large",
                 "This glimt is too large to post.", "post_too_large");
+    }
+
+    /**
+     * The glimt doesn't exist, isn't the caller's, or the caller left its circle – all the same 404 (threat model 1).
+     * Neither the answer nor the log names the id.
+     */
+    @ExceptionHandler(PostNotFoundException.class)
+    ProblemDetail handlePostNotFound(PostNotFoundException exception) {
+        LOGGER.debug("Post not found (or not the caller's)");
+        return problem(HttpStatus.NOT_FOUND, "Glimt not found",
+                "This glimt doesn't exist, or it isn't yours.", "post_not_found");
+    }
+
+    /**
+     * This photo file has arrived already (threat model 2) – never overwritten. The phone counts it as done.
+     */
+    @ExceptionHandler(FileSlotTakenException.class)
+    ProblemDetail handleFileSlotTaken(FileSlotTakenException exception) {
+        LOGGER.debug("Photo file slot taken");
+        return problem(HttpStatus.CONFLICT, "Photo already uploaded",
+                "This photo has arrived already.", "file_slot_taken");
+    }
+
+    /**
+     * A photo file larger than its size allows – nothing was stored. The phone makes the sizes, so this means an old
+     * app or a bug; the size is not logged.
+     */
+    @ExceptionHandler(PhotoTooLargeException.class)
+    ProblemDetail handlePhotoTooLarge(PhotoTooLargeException exception) {
+        LOGGER.debug("Photo file too large");
+        return problem(HttpStatus.CONTENT_TOO_LARGE, "Photo too large",
+                "This photo is too large to upload.", "photo_too_large");
+    }
+
+    /**
+     * Object storage can't take or give a file right now: 503, so the app can say "try again". Nothing was kept. The
+     * cause goes to the log; it never carries a file's bytes.
+     */
+    @ExceptionHandler(FileStorageUnavailableException.class)
+    ProblemDetail handleStorageUnavailable(FileStorageUnavailableException exception) {
+        LOGGER.warn("Object storage unavailable", exception);
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable",
+                "We can't store your photo right now. Please try again in a moment.", "service_unavailable");
     }
 
     /**

@@ -1,0 +1,25 @@
+info:
+  name: Download a photo file
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/1/preview"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("200, only bytes", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(200);
+          expect(res.getHeader("content-type")).to.equal("application/octet-stream");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

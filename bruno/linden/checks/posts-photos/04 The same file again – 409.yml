@@ -1,0 +1,33 @@
+info:
+  name: The same file again → 409
+  type: http
+  seq: 4
+
+http:
+  method: PUT
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/1/preview"
+  headers:
+    - name: Content-Type
+      value: application/octet-stream
+  body:
+    type: text
+    data: |-
+      different bytes
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Threat model 2: a file is stored once – never overwritten
+        test("the same slot again → 409 file_slot_taken", function () {
+          expect(res.getStatus()).to.equal(409);
+          expect(res.getBody().code).to.equal("file_slot_taken");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

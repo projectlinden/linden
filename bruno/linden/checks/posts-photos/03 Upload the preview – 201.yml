@@ -1,0 +1,39 @@
+info:
+  name: Upload the preview → 201, not finished yet
+  type: http
+  seq: 3
+
+http:
+  method: PUT
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/1/preview"
+  headers:
+    - name: Content-Type
+      value: application/octet-stream
+  body:
+    type: text
+    data: |-
+      {{sealedPreview}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        // The fake lock's "sealed" file – any bytes will do: the server never looks inside
+        bru.setVar("sealedPreview", "AAAA" + "B".repeat(70000));
+    - type: tests
+      code: |-
+        test("the preview → 201", function () {
+          expect(res.getStatus(), res.getHeader("www-authenticate")).to.equal(201);
+        });
+
+        test("the full photo is still missing → not finished", function () {
+          expect(res.getBody().glimtFinished).to.equal(false);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
