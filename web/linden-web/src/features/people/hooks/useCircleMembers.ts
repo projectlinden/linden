@@ -27,6 +27,8 @@ export interface MemberToShow {
   /** When they joined the kreds, ISO 8601 – for "the three who joined earliest". */
   readonly joinedAt: string;
   readonly name: string | null;
+  /** The name they chose for every kreds – without a nickname for this one. What gets copied into a new kreds. */
+  readonly ownName: string | null;
   readonly initials: string | null;
   readonly colour: PersonColour;
 }
@@ -64,8 +66,8 @@ export function useMembersOfCircles(circleIds: readonly string[]) {
   });
 }
 
-/** One kreds's member list – shared by both hooks, so they fill the same cache. */
-function circleMembersQuery(api: ApiClient, lock: CircleLock, circleId: string) {
+/** One kreds's member list – shared by the hooks, so they fill the same cache. */
+export function circleMembersQuery(api: ApiClient, lock: CircleLock, circleId: string) {
   return queryOptions({
     queryKey: ['circles', circleId, 'members'],
     queryFn: async ({ signal }): Promise<readonly MemberToShow[]> => {
@@ -88,6 +90,7 @@ async function memberToShow(lock: CircleLock, circleId: string, member: MemberRe
       userId: member.userId,
       joinedAt: member.joinedAt,
       name,
+      ownName: profile.name,
       initials: name === null ? null : initialsFrom(name),
       colour: profile.colour,
     };
@@ -102,6 +105,7 @@ async function asMember(member: MemberResponse): Promise<MemberToShow> {
     userId: member.userId,
     joinedAt: member.joinedAt,
     name: null,
+    ownName: null,
     initials: null,
     colour: await automaticColourFor(member.userId),
   };
