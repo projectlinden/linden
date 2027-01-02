@@ -1,0 +1,32 @@
+info:
+  name: Photo 2 of a glimt with 1 photo → 400
+  type: http
+  seq: 5
+
+http:
+  method: PUT
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/2/preview"
+  headers:
+    - name: Content-Type
+      value: application/octet-stream
+  body:
+    type: text
+    data: |-
+      AAAA
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        // Threat model 2: only the slots the glimt declared
+        test("a position beyond the photo count → 400", function () {
+          expect(res.getStatus()).to.equal(400);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

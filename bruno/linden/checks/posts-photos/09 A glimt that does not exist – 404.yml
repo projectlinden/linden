@@ -1,0 +1,29 @@
+info:
+  name: A glimt that does not exist → 404
+  type: http
+  seq: 9
+
+http:
+  method: GET
+  url: "{{API_URL}}/posts/{{unknownPostId}}/files/1/preview"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("unknownPostId", require("uuid").v4());
+    - type: tests
+      code: |-
+        // Threat model 1: not found and not yours look the same
+        test("unknown glimt → 404 post_not_found", function () {
+          expect(res.getStatus()).to.equal(404);
+          expect(res.getBody().code).to.equal("post_not_found");
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

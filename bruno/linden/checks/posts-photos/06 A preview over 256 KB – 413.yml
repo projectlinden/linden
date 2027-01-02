@@ -1,0 +1,35 @@
+info:
+  name: A preview over 256 KB → 413
+  type: http
+  seq: 6
+
+http:
+  method: PUT
+  url: "{{API_URL}}/posts/{{photoPostId}}/files/1/preview"
+  headers:
+    - name: Content-Type
+      value: application/octet-stream
+  body:
+    type: text
+    data: |-
+      {{previewOver256KB}}
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("previewOver256KB", "A".repeat(270000));
+    - type: tests
+      code: |-
+        // Threat model 5: counted on the way in – refused before anything is stored
+        test("over 256 KB → 413", function () {
+          expect(res.getStatus()).to.equal(413);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
