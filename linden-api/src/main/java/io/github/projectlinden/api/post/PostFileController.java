@@ -7,10 +7,14 @@ import io.github.projectlinden.core.post.PostFileService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * The photo files of a glimt. Every rule lives in {@link PostFileService}; this class only speaks HTTP.
+ * The photo files of a glimt – up and down. Every rule lives in {@link PostFileService}; this class only speaks HTTP.
  */
 @RestController
 @RequestMapping("/api/v1/posts/{postId}/files")
@@ -49,7 +53,32 @@ class PostFileController {
                                   @PathVariable("size") @Pattern(regexp = "preview|full") String size,
                                   @RequestBody byte[] content) {
         FileUpload upload = postFileService.uploadFile(AuthenticatedUser.idOf(token), postId, position,
-                "preview".equals(size) ? PhotoSize.PREVIEW : PhotoSize.FULL, content);
+                photoSize(size), content);
         return new FileUploadResponse(upload.glimtFinished());
+    }
+
+    /**
+     * Downloads one sealed photo file – for every member of the circle, once the glimt is finished. Whatever was
+     * uploaded, the browser is told it is only bytes (threat model 3): don't guess the type ({@code nosniff}), save it
+     * instead of showing it ({@code attachment}), run nothing in it ({@code sandbox}) – so a file made to look like a
+     * web page can never run on our address. Never cached (threat model 8).
+     */
+    @GetMapping("/{position}/{size}")
+    ResponseEntity<byte[]> downloadFile(@AuthenticationPrincipal Jwt token,
+                                        @PathVariable("postId") UUID postId,
+                                        @PathVariable("position") @Min(1) @Max(4) int position,
+                                        @PathVariable("size") @Pattern(regexp = "preview|full") String size) {
+        byte[] content = postFileService.readFile(AuthenticatedUser.idOf(token), postId, position, photoSize(size));
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment")
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "sandbox")
+                .cacheControl(CacheControl.noStore().cachePrivate())
+                .body(content);
+    }
+
+    private static PhotoSize photoSize(String size) {
+        return "preview".equals(size) ? PhotoSize.PREVIEW : PhotoSize.FULL;
     }
 }

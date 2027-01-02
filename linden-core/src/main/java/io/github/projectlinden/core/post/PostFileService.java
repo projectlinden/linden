@@ -62,4 +62,18 @@ public class PostFileService {
         boolean allArrived = postRepository.countFiles(postId) == post.getPhotoCount() * PhotoSize.values().length;
         return new FileUpload(allArrived && postRepository.markFinished(postId) == 1);
     }
+
+    /**
+     * Reads one sealed photo file – for every member of the glimt's circle, once the glimt is finished. Not in a
+     * transaction on purpose: the check is one query, and no database connection waits while storage answers.
+     *
+     * @throws PostNotFoundException           if the file, or its glimt, doesn't exist, isn't finished, or the caller
+     *                                         isn't a member of its circle now – all deliberately the same
+     * @throws FileStorageUnavailableException if storage can't give it right now
+     */
+    public byte[] readFile(UUID userId, UUID postId, int position, PhotoSize size) {
+        UUID circleId = postRepository.findCircleOfReadableFile(postId, position, size.storedName(), userId)
+                .orElseThrow(PostNotFoundException::new);
+        return fileStorage.read(StorageKeys.photo(circleId, postId, position, size));
+    }
 }

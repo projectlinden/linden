@@ -203,6 +203,57 @@ class PostFileServiceIT {
         }
     }
 
+    // Reading: a finished glimt's photos are for everyone in its kreds – not only its author
+    @Test
+    @DisplayName("another member reads a photo of a finished glimt → the stored bytes")
+    void readFile_byAnotherMemberOfTheKreds_returnsTheStoredBytes() {
+        // given
+        uploadAllFourFiles();
+
+        // when
+        byte[] read = postFileService.readFile(OTHER_MEMBER_ID, POST_ID, 2, PhotoSize.FULL);
+
+        // then
+        assertThat(read).isEqualTo(SEALED_FILE);
+    }
+
+    @Test
+    @DisplayName("a non-member, or a member who was removed → 'not found', like a file that doesn't exist")
+    void readFile_byANonMember_orARemovedMember_isNotFound() {
+        // given
+        uploadAllFourFiles();
+        circleService.removeMember(CIRCLE_ID, AUTHOR_ID, OTHER_MEMBER_ID);
+        entityManager.flush();
+        entityManager.clear();
+
+        // when / then
+        assertThatExceptionOfType(PostNotFoundException.class)
+                .as("never a member")
+                .isThrownBy(() -> postFileService.readFile(STRANGER_ID, POST_ID, 1, PhotoSize.PREVIEW));
+        assertThatExceptionOfType(PostNotFoundException.class)
+                .as("removed a moment ago")
+                .isThrownBy(() -> postFileService.readFile(OTHER_MEMBER_ID, POST_ID, 1, PhotoSize.PREVIEW));
+        assertThatNoException().as("control: the author still reads it")
+                .isThrownBy(() -> postFileService.readFile(AUTHOR_ID, POST_ID, 1, PhotoSize.PREVIEW));
+    }
+
+    // Threat model 6: a half-uploaded glimt stays invisible – also through its files
+    @Test
+    @DisplayName("a file of a glimt that isn't finished → 'not found', for everyone")
+    void readFile_ofAGlimtThatIsNotFinished_isNotFound() {
+        // given – 3 of 4 files
+        postFileService.uploadFile(AUTHOR_ID, POST_ID, 1, PhotoSize.PREVIEW, SEALED_FILE);
+        postFileService.uploadFile(AUTHOR_ID, POST_ID, 1, PhotoSize.FULL, SEALED_FILE);
+        postFileService.uploadFile(AUTHOR_ID, POST_ID, 2, PhotoSize.PREVIEW, SEALED_FILE);
+
+        // when / then
+        assertThatExceptionOfType(PostNotFoundException.class)
+                .isThrownBy(() -> postFileService.readFile(OTHER_MEMBER_ID, POST_ID, 1, PhotoSize.PREVIEW));
+        assertThatExceptionOfType(PostNotFoundException.class)
+                .as("not even its author – the phone shows what it just sealed from its own memory")
+                .isThrownBy(() -> postFileService.readFile(AUTHOR_ID, POST_ID, 1, PhotoSize.PREVIEW));
+    }
+
     // Threat model 2: a double tap or a retry racing the first upload – one file, the other "taken", never a 500
     @Timeout(value = 60, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     @Test
@@ -256,6 +307,15 @@ class PostFileServiceIT {
     private void deleteCommittedData() {
         jdbcTemplate.update("DELETE FROM circle WHERE id = ?", CIRCLE_ID);
         jdbcTemplate.update("DELETE FROM app_user WHERE id IN (?, ?, ?)", AUTHOR_ID, OTHER_MEMBER_ID, STRANGER_ID);
+    }
+
+    private void uploadAllFourFiles() {
+        for (int position = 1; position <= 2; position++) {
+            postFileService.uploadFile(AUTHOR_ID, POST_ID, position, PhotoSize.PREVIEW, SEALED_FILE);
+            postFileService.uploadFile(AUTHOR_ID, POST_ID, position, PhotoSize.FULL, SEALED_FILE);
+        }
+        entityManager.flush();
+        entityManager.clear();
     }
 
     private int filesStoredFor(UUID postId) {

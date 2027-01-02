@@ -119,4 +119,19 @@ public interface PostRepository extends JpaRepository<Post, UUID> {
     @Modifying
     @Query(value = "UPDATE post SET finished_at = now() WHERE id = :postId AND finished_at IS NULL", nativeQuery = true)
     int markFinished(@Param("postId") UUID postId);
+
+    /**
+     * The circle of a photo file the caller may read: the file has arrived, its glimt is finished (threat model 6)
+     * and the caller is a member of its circle now (threat model 1) – all in one query. Empty for every other case,
+     * deliberately alike.
+     */
+    @Query(value = """
+            SELECT p.circle_id FROM post p
+            JOIN post_file f ON f.post_id = p.id AND f.position = :position AND f.size = :size
+            WHERE p.id = :postId
+              AND p.finished_at IS NOT NULL
+              AND EXISTS (SELECT 1 FROM circle_member m WHERE m.circle_id = p.circle_id AND m.user_id = :userId)
+            """, nativeQuery = true)
+    Optional<UUID> findCircleOfReadableFile(@Param("postId") UUID postId, @Param("position") int position,
+                                            @Param("size") String size, @Param("userId") UUID userId);
 }
