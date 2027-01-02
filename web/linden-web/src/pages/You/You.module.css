@@ -1,0 +1,53 @@
+/* You – the app's column, top down (DESIGN.md § 4). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: var(--size-front-column);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4) var(--space-8);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+/* The large face: 88 px, with the thicker ring from 56 px (UX-014). */
+.face {
+  --avatar-size: 88px;
+  --avatar-ring-width: 2.5px;
+
+  display: flex;
+  margin-bottom: var(--space-2);
+}
+
+.name {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--ink);
+}
+
+.email {
+  margin: 0;
+  font: var(--text-meta);
+  color: var(--ink-muted);
+}
+
+.soonLine {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-2) 0 0;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+.logOut {
+  width: 100%;
+  min-height: var(--size-button);
+}

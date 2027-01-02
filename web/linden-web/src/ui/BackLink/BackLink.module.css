@@ -1,0 +1,10 @@
+/* Tappable text, never underlined (DESIGN.md § 3) – at least a finger's height. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  color: var(--action-text);
+  font: var(--text-body);
+  text-decoration: none;
+}

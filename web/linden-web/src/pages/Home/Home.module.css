@@ -11,10 +11,6 @@
   text-align: center;
 }
 
-.logOut {
-  align-self: center;
-}
-
 /* The filter and the cards, with the screen's side margin. */
 .feed {
   display: flex;

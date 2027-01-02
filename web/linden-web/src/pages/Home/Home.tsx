@@ -1,9 +1,8 @@
-import { useAuth } from '../../auth/auth-context';
 import { failureMessageFor } from '../../api/failure-message';
 import { useCircleNames } from '../../features/circles/hooks/useCircleNames';
 import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
 import { AppIcon } from '../../ui/AppIcon/AppIcon';
-import { Button, ButtonLink } from '../../ui/Button/Button';
+import { ButtonLink } from '../../ui/Button/Button';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { QuietMode } from '../../ui/QuietMode/QuietMode';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
@@ -13,8 +12,6 @@ import styles from './Home.module.css';
 
 /** Stuen – home after logging in: the header, and what is true right now about your circles. */
 export function Home() {
-  const { logout } = useAuth();
-
   return (
     <>
       <ScreenHeader
@@ -29,16 +26,6 @@ export function Home() {
         }
       />
       <HomeContent />
-      {/* Temporary – Log out moves to You (web item 9b). */}
-      <Button
-        variant="quiet"
-        className={styles.logOut}
-        onClick={() => {
-          void logout();
-        }}
-      >
-        Log out
-      </Button>
     </>
   );
 }

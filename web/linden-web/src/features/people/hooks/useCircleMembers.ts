@@ -24,6 +24,8 @@ interface MemberListResponse {
 /** A member as this phone shows them: the name from their sealed profile, or `null` ("Member"), and their face. */
 export interface MemberToShow {
   readonly userId: string;
+  /** `owner` – they started the kreds (or it was handed to them); `member` otherwise. */
+  readonly role: string;
   /** When they joined the kreds, ISO 8601 – for "the three who joined earliest". */
   readonly joinedAt: string;
   readonly name: string | null;
@@ -88,6 +90,7 @@ async function memberToShow(lock: CircleLock, circleId: string, member: MemberRe
     const name = profile.nickname ?? profile.name;
     return {
       userId: member.userId,
+      role: member.role,
       joinedAt: member.joinedAt,
       name,
       ownName: profile.name,
@@ -103,6 +106,7 @@ async function memberToShow(lock: CircleLock, circleId: string, member: MemberRe
 async function asMember(member: MemberResponse): Promise<MemberToShow> {
   return {
     userId: member.userId,
+    role: member.role,
     joinedAt: member.joinedAt,
     name: null,
     ownName: null,

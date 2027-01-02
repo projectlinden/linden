@@ -9,6 +9,7 @@ const ANNE = '00000000-0000-4000-8000-00000000000b';
 
 const member = (userId: string, fields: Partial<MemberToShow>): MemberToShow => ({
   userId,
+  role: 'member',
   joinedAt: '2026-12-01T10:00:00Z',
   name: null,
   ownName: null,
