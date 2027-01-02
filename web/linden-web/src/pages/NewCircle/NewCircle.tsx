@@ -10,13 +10,15 @@ import { InfoBox } from '../../ui/InfoBox/InfoBox';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { TextField } from '../../ui/TextField/TextField';
 import { failureMessageFor } from '../../api/failure-message';
+import { isSameCircleName } from '../../features/circles/circle-name';
+import { useCircleNames } from '../../features/circles/hooks/useCircleNames';
 import { isCircleIdTaken, useCreateCircle } from '../../features/circles/hooks/useCreateCircle';
 import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
 import { useMe } from '../../features/account/hooks/useMe';
 import { useCopyMyNameToCircle } from '../../features/people/hooks/useCopyMyNameToCircle';
 import styles from './NewCircle.module.css';
 
-const NAME_IDEAS = ['Family', 'Friends', 'Neighbours'];
+const NAME_IDEAS = ['Family', 'Friends', 'Neighbours', 'Board games'];
 
 /** New kreds (UX-011): give it a name, then create it – locked on this phone before it is sent. */
 export function NewCircle() {
@@ -31,6 +33,7 @@ export function NewCircle() {
   const me = useMe();
   // Your name comes once – after the first kreds. Not known yet counts as first: asking once too often is harmless.
   const earlierCircles = useMyCircles().data ?? [];
+  const earlierNames = useCircleNames(earlierCircles).data;
   const isFirstCircle = earlierCircles.length === 0;
   const isWorking = createCircle.isPending || copyMyName.isPending;
 
@@ -46,6 +49,14 @@ export function NewCircle() {
     event.preventDefault();
     if (cleanName(name) === null) {
       setNameError('Give your kreds a name first.');
+      return;
+    }
+    // Only among the names this phone can open – one that can't be shown can't be compared (UX-008 item 5).
+    const taken = [...(earlierNames?.values() ?? [])].find(
+      (earlier): earlier is string => earlier !== null && isSameCircleName(earlier, name),
+    );
+    if (taken !== undefined) {
+      setNameError(`You already have a kreds called ${taken}.`);
       return;
     }
     send(circleId, { isSecondTry: false });
