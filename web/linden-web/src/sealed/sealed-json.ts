@@ -1,15 +1,16 @@
-/** The server refuses bigger sealed packages; a bigger one on this phone didn't come through our server. */
+/** A kreds name or a profile – the server refuses bigger ones; a bigger one didn't come through our server. */
 const MAX_SEALED_BYTES = 4096;
 
 /**
- * Opened bytes from a sealed package as a plain JSON object – or `null` for anything else: too big, not UTF-8, not
- * JSON, or JSON that isn't an object. Never throws: another phone wrote these bytes, maybe not our app.
+ * Opened bytes from a sealed package as a plain JSON object – or `null` for anything else: bigger than `maxBytes` (the
+ * server's limit for this kind of package), not UTF-8, not JSON, or JSON that isn't an object. Never throws: another
+ * phone wrote these bytes, maybe not our app.
  *
  * Read the result only with `ownField` and copy the values you need into a fresh object – never spread or merge it,
  * so a field like `__proto__` can't reach the app's objects.
  */
-export function readSealedObject(bytes: Uint8Array): object | null {
-  if (bytes.length > MAX_SEALED_BYTES) {
+export function readSealedObject(bytes: Uint8Array, maxBytes: number = MAX_SEALED_BYTES): object | null {
+  if (bytes.length > maxBytes) {
     return null;
   }
   try {

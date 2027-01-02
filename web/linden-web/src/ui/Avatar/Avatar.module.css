@@ -4,9 +4,8 @@
  * --avatar-size. Avatars under 36px (--size-avatar-ring-min) set --avatar-ring-width: 0px – no ring, only the horizon;
  * 56px and larger set it to 2.5px. The ring is a shadow: it takes no room, so sizes and overlaps stay the tokens'.
  */
+/* --avatar-ring-gap (default 2px) and --avatar-ring-width can be set by whoever places the avatar. */
 .avatar {
-  --avatar-ring-gap: 2px;
-
   display: inline-flex;
   flex: none;
   box-sizing: border-box;
@@ -22,8 +21,8 @@
     var(--avatar-sky) var(--size-avatar-horizon)
   );
   box-shadow:
-    0 0 0 var(--avatar-ring-gap) var(--avatar-gap-colour, var(--bg)),
-    0 0 0 calc(var(--avatar-ring-gap) + var(--avatar-ring-width, var(--size-avatar-ring-width))) var(--avatar-ring);
+    0 0 0 var(--avatar-ring-gap, 2px) var(--avatar-gap-colour, var(--bg)),
+    0 0 0 calc(var(--avatar-ring-gap, 2px) + var(--avatar-ring-width, var(--size-avatar-ring-width))) var(--avatar-ring);
   font-family: var(--font-sans);
   font-size: calc(var(--avatar-size, var(--size-avatar)) * 0.4);
   font-weight: 600;

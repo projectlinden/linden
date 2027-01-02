@@ -1,0 +1,41 @@
+/*
+ * New glimt – a page where you type, built top down (DESIGN.md § 4), but with Share at the end of the page: a long text
+ * doesn't fit above the keyboard, so the page scrolls (decided 2026-12-28).
+ */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  max-width: var(--size-front-column);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+  box-sizing: border-box;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.question {
+  margin: 0;
+  font: var(--text-label);
+  color: var(--ink);
+  text-align: center;
+}
+
+.questionText {
+  margin: 0 0 var(--space-2);
+  font: var(--text-body);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.problem {
+  margin: var(--space-8) var(--space-6);
+  font: var(--text-body);
+  color: var(--ink);
+}

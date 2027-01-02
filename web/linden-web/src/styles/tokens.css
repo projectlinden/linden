@@ -19,7 +19,8 @@
   --action: #36617a;
   --on-action: #ffffff;
   --action-text: #36617a; /* every tappable text without a button – Cancel, Back, links (2027-01-01) */
-  --info-bg: #efece5;
+  --info-bg: #e9e3d6; /* warm oat (UX chat, 2027-01-02) */
+  --info-edge: #d8cfbe; /* the box's 1px edge – what sets it apart */
   --info-ink: #3f4a4f;
   --attention-bg: #f7e9d2;
   --attention-ink: #5a4220;
@@ -67,7 +68,7 @@
   --front-bg-top: #faf5ec;
   --screen-glow: rgba(232, 178, 110, 0.26); /* every app screen's warm light at the top (DESIGN.md § 2) */
   --screen-bg-top: #faf5ec;
-  --info-bg-glass: rgba(239, 236, 229, 0.85);
+  --info-bg-glass: rgba(233, 227, 214, 0.85);
   /* The Klön logo only (UX-017) – never buttons, links or decoration */
   --brand: #b5541c; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
   --brand-horizon: #c17142;
@@ -158,7 +159,8 @@
     --action: #44758f; /* deeper in dark, white text (2027-01-01) */
     --on-action: #ffffff;
     --action-text: #7fa8c2;
-    --info-bg: #243035;
+    --info-bg: #352f26;
+    --info-edge: #4a4235;
     --info-ink: #c9c1ae;
     --attention-bg: #3a3324;
     --attention-ink: #ebd9b8;
@@ -206,7 +208,7 @@
     --front-bg-top: #1a2124;
     --screen-glow: rgba(232, 178, 110, 0.09);
     --screen-bg-top: #12181b;
-    --info-bg-glass: rgba(36, 48, 53, 0.85);
+    --info-bg-glass: rgba(53, 47, 38, 0.85);
     --brand: #b5541c; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
     --brand-horizon: #c17142;
     --brand-wordmark: #d9823f;
@@ -229,7 +231,8 @@
   --action: #44758f; /* deeper in dark, white text (2027-01-01) */
   --on-action: #ffffff;
   --action-text: #7fa8c2;
-  --info-bg: #243035;
+  --info-bg: #352f26;
+  --info-edge: #4a4235;
   --info-ink: #c9c1ae;
   --attention-bg: #3a3324;
   --attention-ink: #ebd9b8;
@@ -277,7 +280,7 @@
   --front-bg-top: #1a2124;
   --screen-glow: rgba(232, 178, 110, 0.09);
   --screen-bg-top: #12181b;
-  --info-bg-glass: rgba(36, 48, 53, 0.85);
+  --info-bg-glass: rgba(53, 47, 38, 0.85);
   --brand: #b5541c; /* the Klön logo only (UX-017, changed 2027-01-01) – never buttons */
   --brand-horizon: #c17142;
   --brand-wordmark: #d9823f;

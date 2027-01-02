@@ -23,11 +23,43 @@
 
   display: flex;
   border-radius: var(--radius-pill);
-  box-shadow: 0 0 0 calc(2px + var(--size-avatar-ring-width) + var(--size-cluster-ring))
+  box-shadow: 0 0 0
+    calc(
+      var(--avatar-ring-gap, 2px) + var(--avatar-ring-width, var(--size-avatar-ring-width)) + var(--size-cluster-ring)
+    )
     var(--cluster-ring-colour, var(--bg));
 }
 
 /* Each avatar's gap and ring lie outside its box (UX-014), so the boxes move apart by both – the rings overlap by the token. */
 .person + .person {
-  margin-inline-start: calc((var(--overlap) - 2 * (2px + var(--size-avatar-ring-width))) * -1);
+  margin-inline-start: calc(
+    (var(--overlap) - 2 * (var(--avatar-ring-gap, 2px) + var(--avatar-ring-width, var(--size-avatar-ring-width)))) * -1
+  );
+}
+
+/* The 28px faces (UX-014): only the horizon – no gap, no ring; after the tablet rule, so it wins there too. */
+.small {
+  --avatar-size: var(--size-cluster-avatar-small);
+  --avatar-ring-gap: 0px;
+  --avatar-ring-width: 0px;
+  --overlap: var(--size-cluster-overlap-small);
+
+  justify-content: flex-start;
+}
+
+/* +N: as big as a face, quiet – the box's edge colour with its text colour. */
+.more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: var(--radius-pill);
+  background: var(--info-edge);
+  color: var(--info-ink);
+  font-family: var(--font-sans);
+  font-size: calc(var(--avatar-size) * 0.4);
+  font-weight: 600;
+  line-height: 1;
 }

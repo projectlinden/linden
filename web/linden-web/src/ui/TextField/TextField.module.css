@@ -10,6 +10,12 @@
   color: var(--ink);
 }
 
+/* The quiet note after a label – regular weight, muted, never a second label. */
+.labelNote {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
 .question {
   font: var(--text-title);
   color: var(--ink);
@@ -25,6 +31,18 @@
   background: var(--surface);
   color: var(--ink);
   font: var(--text-body);
+}
+
+/*
+ * A glimt: starts five lines high and grows with the text (field-sizing – Chrome, Edge and Safari 26; Firefox keeps
+ * the five lines and scrolls inside). The page scrolls, never the field in a browser that can grow it.
+ */
+.multiline {
+  display: block;
+  min-height: calc(5lh + 2 * var(--space-3));
+  padding: var(--space-3) var(--space-4);
+  resize: none;
+  field-sizing: content;
 }
 
 .input::placeholder {
@@ -47,6 +65,11 @@
 .error {
   margin: 0;
   color: var(--attention-ink);
+}
+
+.note {
+  margin: 0;
+  color: var(--ink-muted);
 }
 
 .counter {

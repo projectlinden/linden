@@ -1,5 +1,6 @@
 import { useAuth } from '../../auth/auth-context';
 import { failureMessageFor } from '../../api/failure-message';
+import { useCircleNames } from '../../features/circles/hooks/useCircleNames';
 import { useMyCircles } from '../../features/circles/hooks/useMyCircles';
 import { AppIcon } from '../../ui/AppIcon/AppIcon';
 import { Button, ButtonLink } from '../../ui/Button/Button';
@@ -7,6 +8,7 @@ import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { QuietMode } from '../../ui/QuietMode/QuietMode';
 import { ScreenHeader } from '../../ui/ScreenHeader/ScreenHeader';
 import { YouLink } from '../../ui/YouLink/YouLink';
+import { Feed } from './Feed';
 import styles from './Home.module.css';
 
 /** Stuen – home after logging in: the header, and what is true right now about your circles. */
@@ -41,9 +43,10 @@ export function Home() {
   );
 }
 
-/** One of: a failure line, the empty state, or – with circles – a calm line until the posts come. */
+/** One of: a failure line, the empty state, or – with circles – the glimt. */
 function HomeContent() {
   const circles = useMyCircles();
+  const circleNames = useCircleNames(circles.data);
 
   if (circles.isSuccess && circles.data.length === 0) {
     return (
@@ -54,9 +57,8 @@ function HomeContent() {
       />
     );
   }
-  if (circles.isSuccess) {
-    // Working text until the posts exist – not designed yet.
-    return <EmptyState title="It's quiet here" text="Glimt from your kredse will show up here." />;
+  if (circles.isSuccess && circleNames.data !== undefined) {
+    return <Feed circles={circles.data} circleNames={circleNames.data} />;
   }
   const problem = circles.error ?? circles.failureReason;
   if (problem !== null) {
