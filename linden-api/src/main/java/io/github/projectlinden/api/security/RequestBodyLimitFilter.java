@@ -1,6 +1,7 @@
 package io.github.projectlinden.api.security;
 
 import io.github.projectlinden.api.logging.CorrelationIdFilter;
+import io.github.projectlinden.core.post.PhotoSize;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -25,6 +26,8 @@ import java.io.InputStreamReader;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * At most {@value #MAX_BODY_BYTES} bytes per request body – before anything else reads it (decided 2026-12-31). Without
@@ -36,8 +39,11 @@ import java.util.Objects;
  * chunks, without any {@code Content-Length}. What passes is handed on unchanged.
  *
  * <p>Runs right after {@link CorrelationIdFilter} (so the answer carries a correlation id) and before Spring Security
- * (so nobody, logged in or not, can send a huge body). The photo uploads will stream with their own limits and get
- * their own exception here, in the pull request that adds them.
+ * (so nobody, logged in or not, can send a huge body).
+ *
+ * <p>The one exception: a photo upload ({@code PUT /api/v1/posts/…/files/{position}/preview|full}) may be as large as
+ * its size allows – 256 KB for a preview, 8 MB for a full photo ({@link PhotoSize#maxBytes()}). Read into memory the
+ * same way, so the 8 MB is also the most one request can cost.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -50,19 +56,39 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RequestBodyLimitFilter.class);
 
+    /**
+     * A photo upload's address – the last part names the size, and with it the limit.
+     */
+    private static final Pattern PHOTO_UPLOAD = Pattern.compile("^/api/v1/posts/[^/]+/files/[^/]+/(preview|full)$");
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (request.getContentLengthLong() > MAX_BODY_BYTES) {
+        int limit = limitFor(request);
+        if (request.getContentLengthLong() > limit) {
             refuse(response);
             return;
         }
-        byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
-        if (body.length > MAX_BODY_BYTES) {
+        byte[] body = request.getInputStream().readNBytes(limit + 1);
+        if (body.length > limit) {
             refuse(response);
             return;
         }
         chain.doFilter(new AlreadyReadBody(request, body), response);
+    }
+
+    /**
+     * {@value #MAX_BODY_BYTES} bytes – or, for a photo upload, what its size allows.
+     */
+    private static int limitFor(HttpServletRequest request) {
+        if (!"PUT".equals(request.getMethod())) {
+            return MAX_BODY_BYTES;
+        }
+        Matcher upload = PHOTO_UPLOAD.matcher(request.getRequestURI());
+        if (!upload.matches()) {
+            return MAX_BODY_BYTES;
+        }
+        return "preview".equals(upload.group(1)) ? PhotoSize.PREVIEW.maxBytes() : PhotoSize.FULL.maxBytes();
     }
 
     /**

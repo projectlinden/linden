@@ -18,6 +18,8 @@ class RequestBodyLimitFilterTest {
 
     // The limit decided 2026-12-31, written as a number on purpose: a wrong constant must not pass unnoticed
     private static final int ONE_HUNDRED_TWENTY_EIGHT_KB = 128 * 1024;
+    private static final int TWO_HUNDRED_FIFTY_SIX_KB = 256 * 1024;
+    private static final String PREVIEW_UPLOAD = "/api/v1/posts/7e3a9c51-2b4d-4f6e-8a1c-3d5e7f9b0a2c/files/1/preview";
 
     private final RequestBodyLimitFilter filter = new RequestBodyLimitFilter();
     private final MockHttpServletResponse response = new MockHttpServletResponse();
@@ -61,11 +63,37 @@ class RequestBodyLimitFilterTest {
         assertThat(bodyBehindTheFilter.get()).as("the body behind the filter").isEqualTo(body);
     }
 
-    /**
-     * A POST whose body arrives in chunks: the server doesn't know its length in advance.
-     */
+    // Threat model 5 for photos: a preview may be 256 KB – counted while reading, whatever the phone announces
+    @Test
+    @DisplayName("a photo preview over 256 KB without any Content-Length → 413, and nothing behind the filter runs")
+    void upload_previewOver256KB_withoutContentLength_returns413_andStoresNothing() throws Exception {
+        // given
+        MockHttpServletRequest tooLarge = chunked("PUT", PREVIEW_UPLOAD, new byte[TWO_HUNDRED_FIFTY_SIX_KB + 1]);
+        MockHttpServletRequest atTheLimit = chunked("PUT", PREVIEW_UPLOAD, new byte[TWO_HUNDRED_FIFTY_SIX_KB]);
+
+        // when
+        filter.doFilter(tooLarge, response, chain);
+
+        // then
+        assertThat(response.getStatus()).isEqualTo(413);
+        assertThat(bodyBehindTheFilter.get()).as("the body behind the filter").isNull();
+
+        // control – exactly 256 KB passes: the upload's own limit, not the 128 KB of every other request
+        MockHttpServletResponse passed = new MockHttpServletResponse();
+        filter.doFilter(atTheLimit, passed, chain);
+        assertThat(passed.getStatus()).isEqualTo(200);
+        assertThat(bodyBehindTheFilter.get()).hasSize(TWO_HUNDRED_FIFTY_SIX_KB);
+    }
+
     private static MockHttpServletRequest chunked(byte[] body) {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/circles") {
+        return chunked("POST", "/api/v1/circles", body);
+    }
+
+    /**
+     * A request whose body arrives in chunks: the server doesn't know its length in advance.
+     */
+    private static MockHttpServletRequest chunked(String method, String uri, byte[] body) {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, uri) {
             @Override
             public int getContentLength() {
                 return -1;
